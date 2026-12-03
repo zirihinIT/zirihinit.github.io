@@ -11,10 +11,10 @@
 <meta name="twitter:card" content="summary">
 <style>
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#0e0e0f;overflow:hidden;touch-action:none;
+  html,body{margin:0;height:100%;background:#2a2926;overflow:hidden;touch-action:none;
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:#e9e4da;
     font-family:"Helvetica Neue","Hiragino Sans",system-ui,sans-serif}
-  #app{position:relative;width:100%;max-width:430px;height:100%;margin:0 auto;overflow:hidden;background:#161617}
+  #app{position:relative;width:100%;max-width:430px;height:100%;margin:0 auto;overflow:hidden;background:#3a3935}
   #stage{position:absolute;inset:-12px}
   #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #danger{position:absolute;inset:0;pointer-events:none;opacity:0;
@@ -27,7 +27,7 @@
   .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;transition:opacity .8s}
   .hidden{display:none!important}
   button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-  .line-btn{border:1px solid rgba(233,228,218,.45);padding:13px 46px;font-size:13px;letter-spacing:.4em;text-indent:.4em;
+  .line-btn{border:1px solid rgba(233,228,218,.55);padding:13px 46px;font-size:14px;letter-spacing:.4em;text-indent:.4em;
     font-weight:300;transition:background .3s,border-color .3s}
   .line-btn:active{background:rgba(233,228,218,.1);border-color:rgba(233,228,218,.8)}
   /* タイトル */
@@ -39,14 +39,15 @@
     font-size:12px;letter-spacing:.5em;text-indent:.5em;color:#8d877d}
   #err{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 5vh);left:0;right:0;text-align:center;font-size:11px;letter-spacing:.1em;color:#b9645a}
   /* 結果 */
-  #result{justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(14,14,15,.55),rgba(14,14,15,.88));opacity:0}
+  #result{justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(30,29,27,.45),rgba(30,29,27,.72));opacity:0}
   #result.show{opacity:1}
   .r-time{font-weight:200;font-size:76px;line-height:1;letter-spacing:.02em;font-variant-numeric:tabular-nums}
   .r-time small{font-size:14px;letter-spacing:.2em;margin-left:6px;color:#a39c90}
   .r-meta{margin-top:18px;font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;font-size:13px;letter-spacing:.18em;color:#b8b1a5}
   .r-stats{margin-top:10px;font-size:10px;letter-spacing:.2em;color:#6f6a62}
   #newBest{margin-top:8px;font-size:10px;letter-spacing:.4em;color:#c8553d}
-  #retry{margin-top:46px}
+  #retry{margin-top:46px;min-width:220px}
+  .sub-btn{display:block;margin-top:14px;min-width:220px;text-align:center;text-decoration:none;color:rgba(233,228,218,.75);border-color:rgba(233,228,218,.25);font-size:12px;letter-spacing:.25em;text-indent:.25em;padding:11px 20px}
   #share{position:absolute;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 18px);
     width:38px;height:38px;border-radius:50%;border:1px solid rgba(233,228,218,.3);font-size:14px;line-height:36px;text-align:center;color:rgba(233,228,218,.75)}
   #rotate{position:absolute;inset:0;z-index:50;background:#161617;display:none;align-items:center;justify-content:center;font-size:13px;letter-spacing:.3em}
@@ -78,7 +79,8 @@
     <div class="r-meta"><span id="rTitle"></span>　―　<span id="rCause"></span></div>
     <div class="r-stats" id="rStats"></div>
     <div id="newBest" class="hidden">NEW BEST</div>
-    <button class="line-btn" id="retry">RETRY</button>
+    <button class="line-btn" id="retry">もう一度</button>
+    <a class="line-btn sub-btn" id="others" href="https://zirihinit.github.io/">他のゲームで遊ぶ</a>
     <button id="share" aria-label="Xでシェア">𝕏</button>
   </div>
   <div id="rotate">縦画面で</div>
@@ -238,7 +240,7 @@ let W=430,H=800;
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.05;
+renderer.toneMappingExposure=1.3;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.insertBefore(renderer.domElement,$('fx'));
@@ -273,7 +275,7 @@ function makeEnv(){
 scene.environment=makeEnv();
 
 /* --- ライト --- */
-scene.add(new THREE.HemisphereLight(0x9a9488,0x080808,.35));
+scene.add(new THREE.HemisphereLight(0xb8b2a6,0x1a1814,.8));
 const key=new THREE.DirectionalLight(0xfff0da,2.6);
 const KEY_POS=new THREE.Vector3(-2.2,5.2,-1.6);
 key.position.copy(KEY_POS);
@@ -287,15 +289,15 @@ const flashL=new THREE.PointLight(0xdff2ff,0,4,2);scene.add(flashL);
 
 /* --- 床（影だけ受ける） --- */
 const FLOOR=-1.35;
-const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.5}));
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),new THREE.ShadowMaterial({opacity:.38}));
 floor.rotation.x=-Math.PI/2;floor.position.y=FLOOR;floor.receiveShadow=true;scene.add(floor);
 
 /* --- 盆（黒漆） --- */
 const tray=new THREE.Group();scene.add(tray);
 const prof=[[0,-.075],[1.04,-.075],[1.095,-.05],[1.11,0],[1.105,.07],[1.085,.092],[1.06,.09],[1.035,.06],[1.01,.012],[.98,0],[0,0]]
   .map(p=>new THREE.Vector2(p[0],p[1]));
-const lacquer=new THREE.MeshPhysicalMaterial({color:0x0a0909,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.035,
-  envMapIntensity:1.1,side:THREE.DoubleSide});
+const lacquer=new THREE.MeshPhysicalMaterial({color:0x15110f,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.035,
+  envMapIntensity:1.6,side:THREE.DoubleSide});
 const trayMesh=new THREE.Mesh(new THREE.LatheGeometry(prof,160),lacquer);
 trayMesh.castShadow=true;trayMesh.receiveShadow=true;tray.add(trayMesh);
 // 蒔絵の細い金線（安定ゾーン）
@@ -413,7 +415,7 @@ function drawBG(){
   const w=SW,h=SH;
   bgc.setTransform(DPR,0,0,DPR,0,0);
   let gr=bgc.createLinearGradient(0,0,0,h);
-  gr.addColorStop(0,'#202022');gr.addColorStop(.55,'#19191a');gr.addColorStop(1,'#101011');
+  gr.addColorStop(0,'#4a4844');gr.addColorStop(.5,'#3d3b37');gr.addColorStop(1,'#2a2926');
   bgc.fillStyle=gr;bgc.fillRect(0,0,w,h);
   // 墨のにじみ
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -421,16 +423,20 @@ function drawBG(){
     const x=rnd()*w,y=rnd()*h,r=40+rnd()*200,a=.025+rnd()*.05;
     gr=bgc.createRadialGradient(x,y,0,x,y,r);
     const light=rnd()<.35;
-    gr.addColorStop(0,light?`rgba(70,68,64,${a})`:`rgba(0,0,0,${a*1.6})`);gr.addColorStop(1,'rgba(0,0,0,0)');
+    gr.addColorStop(0,light?`rgba(120,116,108,${a*1.4})`:`rgba(0,0,0,${a*1.3})`);gr.addColorStop(1,'rgba(0,0,0,0)');
     bgc.fillStyle=gr;bgc.fillRect(x-r,y-r,r*2,r*2);
   }
   // 和紙の繊維
-  bgc.strokeStyle='rgba(255,250,240,.018)';bgc.lineWidth=1;
+  bgc.strokeStyle='rgba(255,250,240,.04)';bgc.lineWidth=1;
   for(let i=0;i<160;i++){const x=rnd()*w,y=rnd()*h,l=10+rnd()*40,a=rnd()*Math.PI;
     bgc.beginPath();bgc.moveTo(x,y);bgc.quadraticCurveTo(x+Math.cos(a)*l*.5+rnd()*6,y+Math.sin(a)*l*.5,x+Math.cos(a)*l,y+Math.sin(a)*l);bgc.stroke();}
+  // 盆の下の光だまり
+  gr=bgc.createRadialGradient(w/2,h*.52,0,w/2,h*.52,Math.min(w,h)*.75);
+  gr.addColorStop(0,'rgba(235,225,205,.22)');gr.addColorStop(.6,'rgba(235,225,205,.06)');gr.addColorStop(1,'rgba(235,225,205,0)');
+  bgc.fillStyle=gr;bgc.fillRect(0,0,w,h);
   // 周辺減光
-  gr=bgc.createRadialGradient(w/2,h*.48,Math.min(w,h)*.2,w/2,h*.48,Math.max(w,h)*.75);
-  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.6)');
+  gr=bgc.createRadialGradient(w/2,h*.48,Math.min(w,h)*.3,w/2,h*.48,Math.max(w,h)*.8);
+  gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');
   bgc.fillStyle=gr;bgc.fillRect(0,0,w,h);
 }
 
@@ -450,7 +456,7 @@ function resize(){
 window.addEventListener('resize',resize);resize();
 
 /* --- 画面効果（霧・波紋・衝撃） --- */
-const mists=[],ripples=[];
+const mists=[],ripples=[],leaves=[];let gustFx={a:0,dx:1,dy:0};
 const tmpV=new THREE.Vector3();
 function toScreen(v){tmpV.copy(v).project(camera);return{x:(tmpV.x+1)/2*SW,y:(1-tmpV.y)/2*SH};}
 function screenDir(dx,dy){
@@ -462,17 +468,43 @@ function spawnMist(dir,strength){
   const off=rand(-1,1)*Math.max(SW,SH)*.55;
   const sp=rand(260,520)*(.6+strength*.6);
   mists.push({x:SW/2-d.x*SW*.75-d.y*off,y:SH/2-d.y*SH*.6+d.x*off,vx:d.x*sp,vy:d.y*sp,len:rand(80,220),
-    wav:rand(6,18),ph:rand(0,6),t:0,life:rand(1.4,2.2),a:rand(.05,.13)*strength});
+    wav:rand(6,18),ph:rand(0,6),t:0,life:rand(1.4,2.2),a:rand(.22,.42)*Math.min(1,strength),lw:rand(1.2,2.6)});
+}
+function spawnLeaf(dir,strength){
+  const d=screenDir(dir.x,dir.y);
+  const off=rand(-1,1)*Math.max(SW,SH)*.5;
+  const sp=rand(220,420)*(.5+strength*.7);
+  const cols=['#a8452c','#c27a2e','#8a5a2b','#b9963f'];
+  leaves.push({x:SW/2-d.x*SW*.7-d.y*off,y:SH/2-d.y*SH*.6+d.x*off,vx:d.x*sp,vy:d.y*sp,rot:rand(0,6),vr:rand(-6,6),
+    s:rand(6,11),ph:rand(0,6),t:0,life:rand(2,3),col:cols[Math.floor(Math.random()*cols.length)]});
 }
 function drawFX(dt){
   fxc.setTransform(DPR,0,0,DPR,0,0);fxc.clearRect(0,0,SW,SH);
   fxc.lineCap='round';
+  // 風上側の陰り
+  if(gustFx.a>.01){
+    const d=screenDir(gustFx.dx,gustFx.dy);
+    const gr=fxc.createLinearGradient(SW/2-d.x*SW*.7,SH/2-d.y*SH*.7,SW/2,SH/2);
+    gr.addColorStop(0,`rgba(205,215,225,${.22*gustFx.a})`);gr.addColorStop(1,'rgba(205,215,225,0)');
+    fxc.fillStyle=gr;fxc.fillRect(0,0,SW,SH);
+  }
+  for(let i=leaves.length-1;i>=0;i--){
+    const l=leaves[i];l.t+=dt;
+    if(l.t>l.life){leaves.splice(i,1);continue;}
+    const sp=Math.hypot(l.vx,l.vy)||1;
+    l.x+=l.vx*dt-l.vy/sp*Math.sin(l.t*5+l.ph)*40*dt;l.y+=l.vy*dt+l.vx/sp*Math.sin(l.t*5+l.ph)*40*dt;l.rot+=l.vr*dt;
+    fxc.save();fxc.globalAlpha=Math.min(1,l.t*4,(l.life-l.t)*2)*.9;
+    fxc.translate(l.x,l.y);fxc.rotate(l.rot);fxc.scale(1,.35+.65*Math.abs(Math.sin(l.t*6+l.ph)));
+    fxc.fillStyle=l.col;fxc.beginPath();fxc.ellipse(0,0,l.s,l.s*.45,0,0,Math.PI*2);fxc.fill();
+    fxc.strokeStyle='rgba(60,30,15,.6)';fxc.lineWidth=.8;fxc.beginPath();fxc.moveTo(-l.s*1.3,0);fxc.lineTo(l.s,0);fxc.stroke();
+    fxc.restore();
+  }
   for(let i=mists.length-1;i>=0;i--){
     const m=mists[i];m.t+=dt;m.x+=m.vx*dt;m.y+=m.vy*dt;
     if(m.t>m.life){mists.splice(i,1);continue;}
     const k=Math.sin(Math.PI*m.t/m.life);
     const sp=Math.hypot(m.vx,m.vy)||1,ux=m.vx/sp,uy=m.vy/sp;
-    fxc.strokeStyle=`rgba(225,228,232,${m.a*k})`;fxc.lineWidth=1.2;
+    fxc.strokeStyle=`rgba(240,243,247,${m.a*k})`;fxc.lineWidth=m.lw;
     fxc.beginPath();
     for(let s=0;s<=12;s++){
       const f=s/12,w=Math.sin(f*Math.PI*2+m.ph+m.t*3)*m.wav*f;
@@ -491,9 +523,9 @@ function drawFX(dt){
 }
 
 /* --- 演出の同期 --- */
-const RIM_COL={gust:0x8fb8d6,trip:0xd49a4e,cat:0x9d8bc4,quake:0xc2452c};
+const RIM_COL={gust:0xbfe6ff,trip:0xd49a4e,cat:0x9d8bc4,quake:0xc2452c};
 const qTmp=new THREE.Quaternion(),axTmp=new THREE.Vector3();
-let realTime=0,dangerVis=0,ripT=0,mistT=0;
+let realTime=0,dangerVis=0,ripT=0,mistT=0,leafT=0;
 const demo={x:0,y:0,vx:0,vy:0};
 function rollBall(vx,vy,dt){
   const sp=Math.hypot(vx,vy);
@@ -531,7 +563,7 @@ function syncVisual(dt){
   // 予告・イベントの演出
   let rimI=0,rimDirAmt=0,rimCol=0xffffff,rimDx=1,rimDy=0;
   const lightOff=new THREE.Vector3();
-  let tremor=0;
+  let tremor=0,gustTarget=0;
   if(S&&mode==='play'){
     const w=S.warn,e=S.ev;
     if(w){
@@ -539,7 +571,10 @@ function syncVisual(dt){
       rimCol=RIM_COL[w.type];
       rimI=(.35+.65*p)*(.55+.45*Math.sin(realTime*(8+p*10)));
       if(w.type==='gust'){rimDirAmt=1;rimDx=-w.dir.x;rimDy=-w.dir.y;
-        mistT-=dt;if(mistT<=0){spawnMist(w.dir,.4+p*.6);mistT=.12;}}
+        mistT-=dt;if(mistT<=0){spawnMist(w.dir,.5+p*.6);mistT=.07-p*.03;}
+        leafT-=dt;if(leafT<=0){spawnLeaf(w.dir,.5+p*.5);leafT=.22-p*.12;}
+        gustTarget=.4+.6*p;gustFx.dx=w.dir.x;gustFx.dy=w.dir.y;
+        tray.rotation.z+=Math.sin(realTime*31)*.004*p;tray.rotation.x+=Math.sin(realTime*27)*.004*p;}
       if(w.type==='trip'){rimDirAmt=1;rimDx=w.dir.x;rimDy=w.dir.y;lightOff.set(-w.dir.x,0,-w.dir.y).multiplyScalar(2.4*p);}
       if(w.type==='cat'){rimDirAmt=.85;const l=Math.hypot(w.side*.6,w.edge);rimDx=-w.side*.6/l;rimDy=w.edge/l;
         catVis.side=w.side;catVis.edge=w.edge;catVis.x=-w.side*(2.5-1*p);catVis.a=p;}
@@ -550,7 +585,9 @@ function syncVisual(dt){
       const s=S.t-e.t0,k=1-s/e.dur;
       rimCol=RIM_COL[e.type];rimI=.35*k;
       if(e.type==='gust'){rimDirAmt=1;rimDx=-e.dir.x;rimDy=-e.dir.y;
-        mistT-=dt;if(mistT<=0){spawnMist(e.dir,1.3);mistT=.04;}}
+        mistT-=dt;if(mistT<=0){spawnMist(e.dir,1.3);mistT=.03;}
+        leafT-=dt;if(leafT<=0){spawnLeaf(e.dir,1.3);leafT=.06;}
+        gustTarget=k;gustFx.dx=e.dir.x;gustFx.dy=e.dir.y;}
       if(e.type==='trip'){rimDirAmt=1;rimDx=e.dir.x;rimDy=e.dir.y;lightOff.set(-e.dir.x,0,-e.dir.y).multiplyScalar(2.4*k);}
       if(e.type==='cat'){rimDirAmt=.85;catVis.x=e.cx!=null?e.cx:catVis.x;catVis.a=1;catVis.side=e.side;catVis.edge=e.edge;}
       if(e.type==='quake'){ripT-=dt;if(ripT<=0){const c=toScreen(new THREE.Vector3(0,FLOOR,0));
@@ -560,6 +597,7 @@ function syncVisual(dt){
   if(!(S&&mode==='play'&&((S.warn&&S.warn.type==='cat')||(S.ev&&S.ev.type==='cat')))&&catVis.a>0){
     catVis.x+=catVis.side*1.3*dt;catVis.a=Math.max(0,catVis.a-dt*1.4);
   }
+  gustFx.a+=(gustTarget-gustFx.a)*Math.min(1,dt*5);
   rimUni.uI.value+=(rimI-rimUni.uI.value)*Math.min(1,dt*14);
   rimUni.uColor.value.setHex(rimCol);
   rimUni.uDir.value.set(rimDx,rimDy).normalize();
@@ -598,7 +636,7 @@ function startCountdown(){
   $('title').classList.add('hidden');
   const r=$('result');r.classList.remove('show');r.classList.add('hidden');
   S=newState();mode='count';inTX=inTY=0;
-  clearShards();mists.length=0;ripples.length=0;
+  clearShards();mists.length=0;ripples.length=0;leaves.length=0;gustFx.a=0;
   tray.attach(ballG);ballG.rotation.set(0,0,0);ballG.visible=true;
   timerEl.style.opacity=1;
   hintEl.style.opacity=1;clearTimeout(hintTimer);hintTimer=setTimeout(()=>hintEl.style.opacity=0,3000);
