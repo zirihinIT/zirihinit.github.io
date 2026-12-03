@@ -516,9 +516,11 @@ function drawFX(dt){
   for(let i=ripples.length-1;i>=0;i--){
     const r=ripples[i];r.t+=dt;
     if(r.t>r.life){ripples.splice(i,1);continue;}
+    if(r.t<0)continue;
     const k=r.t/r.life;
     fxc.strokeStyle=`rgba(${r.col},${r.a*(1-k)})`;fxc.lineWidth=r.lw*(1-k*.6);
-    fxc.beginPath();fxc.ellipse(r.x,r.y,r.r0+r.grow*k,(r.r0+r.grow*k)*r.sq,0,0,Math.PI*2);fxc.stroke();
+    const rr=Math.max(.1,r.r0+r.grow*k);
+    fxc.beginPath();fxc.ellipse(r.x,r.y,rr,rr*r.sq,0,0,Math.PI*2);fxc.stroke();
   }
 }
 
@@ -710,11 +712,11 @@ function update(dt){
 let last=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  update(dt);
-  syncVisual(dt);
-  renderer.render(scene,camera);
-  drawFX(dt);
   requestAnimationFrame(loop);
+  // 1つの処理で例外が出ても、ゲーム進行（結果画面への遷移）は止めない
+  try{update(dt);}catch(e){console.error(e);}
+  try{syncVisual(dt);renderer.render(scene,camera);}catch(e){console.error(e);}
+  try{drawFX(dt);}catch(e){console.error(e);}
 }
 requestAnimationFrame(loop);
 
