@@ -18,7 +18,7 @@
   #stage{position:absolute;inset:-12px}
   #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
   #danger{position:absolute;inset:0;pointer-events:none;opacity:0;
-    background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(120,0,0,0) 55%,rgba(150,18,14,.55) 85%,rgba(170,20,16,.85) 100%)}
+    background:radial-gradient(ellipse 75% 65% at 50% 50%,rgba(255,236,190,0) 55%,rgba(255,232,180,.5) 82%,rgba(255,246,225,.92) 100%)}
   #timer{position:absolute;top:calc(env(safe-area-inset-top) + 22px);left:0;right:0;text-align:center;
     font-weight:200;font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:rgba(233,228,218,.85);
     pointer-events:none;transition:opacity .6s}
@@ -296,13 +296,13 @@ floor.rotation.x=-Math.PI/2;floor.position.y=FLOOR;floor.receiveShadow=true;scen
 const tray=new THREE.Group();scene.add(tray);
 const prof=[[0,-.075],[1.04,-.075],[1.095,-.05],[1.11,0],[1.105,.07],[1.085,.092],[1.06,.09],[1.035,.06],[1.01,.012],[.98,0],[0,0]]
   .map(p=>new THREE.Vector2(p[0],p[1]));
-const lacquer=new THREE.MeshPhysicalMaterial({color:0x15110f,roughness:.2,metalness:0,clearcoat:1,clearcoatRoughness:.035,
+const lacquer=new THREE.MeshPhysicalMaterial({color:0x86200f,roughness:.26,metalness:0,clearcoat:1,clearcoatRoughness:.035,
   envMapIntensity:1.6,side:THREE.DoubleSide});
 const trayMesh=new THREE.Mesh(new THREE.LatheGeometry(prof,160),lacquer);
 trayMesh.castShadow=true;trayMesh.receiveShadow=true;tray.add(trayMesh);
 // 蒔絵の細い金線（安定ゾーン）
 const makie=new THREE.Mesh(new THREE.RingGeometry(CENTER_R-.003,CENTER_R+.003,160),
-  new THREE.MeshStandardMaterial({color:0xa8874a,metalness:1,roughness:.35,transparent:true,opacity:.45}));
+  new THREE.MeshStandardMaterial({color:0xd4ad5c,metalness:1,roughness:.3,transparent:true,opacity:.8}));
 makie.rotation.x=-Math.PI/2;makie.position.y=.0012;tray.add(makie);
 
 /* --- 盆の縁の光（予告用） --- */
@@ -523,9 +523,9 @@ function drawFX(dt){
 }
 
 /* --- 演出の同期 --- */
-const RIM_COL={gust:0xbfe6ff,trip:0xd49a4e,cat:0x9d8bc4,quake:0xc2452c};
+const RIM_COL={gust:0xbfe6ff,trip:0xd49a4e,cat:0x9d8bc4,quake:0xfff4dc};
 const qTmp=new THREE.Quaternion(),axTmp=new THREE.Vector3();
-let realTime=0,dangerVis=0,ripT=0,mistT=0,leafT=0;
+let realTime=0,dangerVis=0,dangerPh=0,ripT=0,mistT=0,leafT=0;
 const demo={x:0,y:0,vx:0,vy:0};
 function rollBall(vx,vy,dt){
   const sp=Math.hypot(vx,vy);
@@ -558,7 +558,7 @@ function syncVisual(dt){
     ringBg.position.set(bx,.003,by);ringFg.position.set(bx,.004,by);
     setRing(S.t>0?S.centerT/S.t:1);
     const inC=Math.hypot(bx,by)<CENTER_R;
-    ringFgMat.opacity+=((inC?.8:.35)-ringFgMat.opacity)*Math.min(1,dt*6);
+    ringFgMat.opacity+=((inC?.85:.55)-ringFgMat.opacity)*Math.min(1,dt*6);
   }
   // 予告・イベントの演出
   let rimI=0,rimDirAmt=0,rimCol=0xffffff,rimDx=1,rimDy=0;
@@ -623,7 +623,8 @@ function syncVisual(dt){
   // 危険の縁
   const target=mode==='play'?S.danger:0;
   dangerVis+=(target-dangerVis)*Math.min(1,dt*8);
-  $('danger').style.opacity=(dangerVis*(.85+.15*Math.sin(realTime*6))).toFixed(3);
+  dangerPh+=dt*(3+dangerVis*14);
+  $('danger').style.opacity=(dangerVis*(.45+.55*(.5+.5*Math.sin(dangerPh)))).toFixed(3);
   flashL.intensity*=Math.exp(-7*dt);
 }
 
