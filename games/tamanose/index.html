@@ -114,7 +114,7 @@ const EVENTS={
   cat  :{dur:2.5,cause:'猫に盆を持ち上げられた'},
   quake:{dur:3.8,cause:'地震に揺さぶられた'},
 };
-const TITLES=[{min:0,name:'バランス見習い'},{min:20,name:'盆の使い手'},{min:45,name:'曲芸師'},{min:90,name:'玉のせの達人'}];
+const TITLES=[{min:0,name:'バランス見習い'},{min:20,name:'盆の使い手'},{min:45,name:'曲芸師'},{min:90,name:'玉のせの達人'},{min:130,name:'不動の心'},{min:170,name:'明鏡止水'}];
 let best=LS.get('tamanose_best',{time:0,score:0});
 
 const ori={b:0,g:0,ok:false};
@@ -145,9 +145,18 @@ function readInput(dt){
 let mode='title'; // title | count | play | fall | result
 let S=null;
 let shake=0;
+// 60秒以降の第2段階。60秒未満は従来の式をそのまま使う
+const PHASE2=60, OVERLAP_T=75, OVERLAP_P=.15;
+function sensAt(t){return t<PHASE2?1+Math.min(.5,t/120):1.5+(t-PHASE2)/200;}
+function wobbleAt(t){return t<PHASE2?Math.min(.3,.035+t*.004):.275+(t-PHASE2)*.0025;}
+function intervalAt(t){
+  if(t<PHASE2)return Math.max(1.6,5-t/30)+rand(0,2.2);
+  const f=Math.max(.45,1-(t-PHASE2)/60);
+  return Math.max(1,3-(t-PHASE2)/20)+rand(0,2.2*f);
+}
 function newState(){
   return{t:0,x:0,y:0,vx:0,vy:0,px:0,py:0,tiltX:0,tiltY:0,centerT:0,
-    nextEv:rand(3.5,5),warn:null,ev:null,lastEv:null,lastType:null,survived:0,
+    nextEv:rand(3.5,5),warn:null,ev:null,warn2:null,ev2:null,lastEv:null,lastType:null,survived:0,
     w:[rand(0,6),rand(0,6),rand(0,6),rand(0,6)],count:2.4,fall:null,danger:0};
 }
 function startWarn(){
@@ -171,13 +180,63 @@ function fireEvent(){
 function endEvent(){
   S.lastEv={type:S.ev.type,end:S.t};
   S.ev=null;S.survived++;
-  const interval=Math.max(1.6,5-S.t/30)+rand(0,2.2);
+  const interval=intervalAt(S.t);
   S.nextEv=S.t+interval;
 }
+// 4. 75秒以降：まれに2つ目のイベントが重なる（主イベントの最中に発火）
+function maybeOverlap(){
+  const e=S.ev;
+  if(S.t<OVERLAP_T||!e||e.dur<1.5||Math.random()>=OVERLAP_P)return;
+  const types=Object.keys(EVENTS).filter(k=>k!==e.type);
+  const type=types[Math.floor(Math.random()*types.length)];
+  const a=rand(0,Math.PI*2);
+  S.warn2={type,fireAt:S.t+rand(.35,Math.min(1.3,e.dur-.6)),dir:{x:Math.cos(a),y:Math.sin(a)},
+    side:Math.random()<.5?-1:1,edge:-e.edge||(Math.random()<.5?-1:1)};
+}
+function fireEvent2(){
+  const w=S.warn2;S.warn2=null;
+  S.ev2={type:w.type,t0:S.t,dur:EVENTS[w.type].dur,dir:w.dir,side:w.side,edge:w.edge};
+  if(w.type==='trip')shake=22;
+  vib(200);
+}
+function endEvent2(){
+  S.lastEv={type:S.ev2.type,end:S.t};
+  S.ev2=null;S.survived++;
+  S.nextEv=Math.max(S.nextEv,S.t+intervalAt(S.t));
+}
+// 1つのイベントの力を加算。終わっていたら false
+function applyEv(e,t,lvl,F){
+  const s=t-e.t0,D=e.dur,k=Math.sqrt(lvl);
+  if(s>=D)return false;
+  switch(e.type){
+    case 'gust':{
+      const env=Math.min(1,s/.25)*Math.min(1,(D-s)/.35);
+      const gst=1+.35*Math.sin(s*13);
+      F.ax+=e.dir.x*1.9*k*env*gst;F.ay+=e.dir.y*1.9*k*env*gst;break;}
+    case 'trip':{
+      const env=Math.min(1,s*18)*Math.exp(-s*3.5);
+      F.addX+=e.dir.x*1.25*k*env;F.addY+=e.dir.y*1.25*k*env;break;}
+    case 'cat':{
+      const p=s/D;
+      const cx=e.side*(-1.5+3*p);
+      e.cx=cx;
+      const near=Math.max(0,1-Math.abs(cx)/1.25);
+      const amp=.85*k*near;
+      F.addX+=-cx*amp*.55;F.addY+=-e.edge*amp;break;}
+    case 'quake':{
+      const env=Math.min(1,s/.3)*Math.min(1,(D-s)/.4);
+      const amp=.5*k*env;
+      F.addX+=amp*(Math.sin(s*37)*.6+(Math.random()*2-1)*.5);
+      F.addY+=amp*(Math.sin(s*29+1)*.6+(Math.random()*2-1)*.5);
+      shake=Math.max(shake,7*env);break;}
+  }
+  return true;
+}
 function causeText(){
+  if(S.ev2)return EVENTS[S.ev2.type].cause;
   if(S.ev)return EVENTS[S.ev.type].cause;
   if(S.lastEv&&S.t-S.lastEv.end<1.6)return EVENTS[S.lastEv.type].cause;
-  if(S.warn)return '予告にビビって傾けすぎた';
+  if(S.warn||S.warn2)return '予告にビビって傾けすぎた';
   if(S.t<4)return '開始早々、手がすべった';
   if(S.t>40)return 'じわじわ増すグラつきに飲まれた';
   return '自分で傾けすぎて落とした';
@@ -186,39 +245,18 @@ function updatePlay(dt){
   S.t+=dt;const t=S.t;
   readInput(dt);
   const lvl=1+t/50;
-  const sens=1+Math.min(.5,t/120);
-  const wa=Math.min(.3,.035+t*.004);
+  const sens=sensAt(t);
+  const wa=wobbleAt(t);
   const wx=wa*(Math.sin(t*1.3+S.w[0])*.6+Math.sin(t*3.1+S.w[1])*.4);
   const wy=wa*(Math.sin(t*1.1+S.w[2])*.6+Math.sin(t*2.7+S.w[3])*.4);
   let ax=0,ay=0,addX=0,addY=0;
-  if(!S.warn&&!S.ev&&t>=S.nextEv)startWarn();
-  if(S.warn&&t>=S.warn.fireAt)fireEvent();
-  if(S.ev){
-    const e=S.ev,s=t-e.t0,D=e.dur,k=Math.sqrt(lvl);
-    if(s>=D)endEvent();
-    else switch(e.type){
-      case 'gust':{
-        const env=Math.min(1,s/.25)*Math.min(1,(D-s)/.35);
-        const gst=1+.35*Math.sin(s*13);
-        ax+=e.dir.x*1.9*k*env*gst;ay+=e.dir.y*1.9*k*env*gst;break;}
-      case 'trip':{
-        const env=Math.min(1,s*18)*Math.exp(-s*3.5);
-        addX+=e.dir.x*1.25*k*env;addY+=e.dir.y*1.25*k*env;break;}
-      case 'cat':{
-        const p=s/D;
-        const cx=e.side*(-1.5+3*p);
-        e.cx=cx;
-        const near=Math.max(0,1-Math.abs(cx)/1.25);
-        const amp=.85*k*near;
-        addX+=-cx*amp*.55;addY+=-e.edge*amp;break;}
-      case 'quake':{
-        const env=Math.min(1,s/.3)*Math.min(1,(D-s)/.4);
-        const amp=.5*k*env;
-        addX+=amp*(Math.sin(s*37)*.6+(Math.random()*2-1)*.5);
-        addY+=amp*(Math.sin(s*29+1)*.6+(Math.random()*2-1)*.5);
-        shake=Math.max(shake,7*env);break;}
-    }
-  }
+  if(!S.warn&&!S.ev&&!S.warn2&&!S.ev2&&t>=S.nextEv)startWarn();
+  if(S.warn&&t>=S.warn.fireAt){fireEvent();maybeOverlap();}
+  if(S.warn2&&t>=S.warn2.fireAt)fireEvent2();
+  const F={ax:0,ay:0,addX:0,addY:0};
+  if(S.ev&&!applyEv(S.ev,t,lvl,F))endEvent();
+  if(S.ev2&&!applyEv(S.ev2,t,lvl,F))endEvent2();
+  ax=F.ax;ay=F.ay;addX=F.addX;addY=F.addY;
   S.tiltX=inTX*sens+wx+addX;
   S.tiltY=inTY*sens+wy+addY;
   const n=3,h=dt/n;
@@ -297,6 +335,7 @@ floor.rotation.x=-Math.PI/2;floor.position.y=FLOOR;floor.receiveShadow=true;scen
 const tray=new THREE.Group();scene.add(tray);
 const prof=[[0,-.075],[1.04,-.075],[1.095,-.05],[1.11,0],[1.105,.07],[1.085,.092],[1.06,.09],[1.035,.06],[1.01,.012],[.98,0],[0,0]]
   .map(p=>new THREE.Vector2(p[0],p[1]));
+const SHU_BASE=new THREE.Color(0x86200f),SHU_DEEP=new THREE.Color(0x4a0c05);
 const lacquer=new THREE.MeshPhysicalMaterial({color:0x86200f,roughness:.26,metalness:0,clearcoat:1,clearcoatRoughness:.035,
   envMapIntensity:1.6,side:THREE.DoubleSide});
 const trayMesh=new THREE.Mesh(new THREE.LatheGeometry(prof,160),lacquer);
@@ -567,8 +606,8 @@ function syncVisual(dt){
   let rimI=0,rimDirAmt=0,rimCol=0xffffff,rimDx=1,rimDy=0;
   const lightOff=new THREE.Vector3();
   let tremor=0,gustTarget=0;
-  if(S&&mode==='play'){
-    const w=S.warn,e=S.ev;
+  const slots=S&&mode==='play'?[[S.warn,S.ev],[S.warn2,S.ev2]]:[];
+  for(const[w,e]of slots){
     if(w){
       const p=clamp(1-(w.fireAt-S.t)/1.3,0,1);
       rimCol=RIM_COL[w.type];
@@ -597,10 +636,13 @@ function syncVisual(dt){
           ripples.push({x:c.x,y:c.y,r0:SW*.15,grow:SW*.55,sq:.42,t:0,life:1.1,a:.3,lw:1.5,col:'225,215,200'});ripT=.18;}}
     }
   }
-  if(!(S&&mode==='play'&&((S.warn&&S.warn.type==='cat')||(S.ev&&S.ev.type==='cat')))&&catVis.a>0){
+  const catOn=slots.some(([w,e])=>(w&&w.type==='cat')||(e&&e.type==='cat'));
+  if(!catOn&&catVis.a>0){
     catVis.x+=catVis.side*1.3*dt;catVis.a=Math.max(0,catVis.a-dt*1.4);
   }
   gustFx.a+=(gustTarget-gustFx.a)*Math.min(1,dt*5);
+  const deep=S&&mode!=='title'&&mode!=='count'&&S.t>=PHASE2;
+  lacquer.color.lerp(deep?SHU_DEEP:SHU_BASE,Math.min(1,dt*(deep?1.1:6)));
   rimUni.uI.value+=(rimI-rimUni.uI.value)*Math.min(1,dt*14);
   rimUni.uColor.value.setHex(rimCol);
   rimUni.uDir.value.set(rimDx,rimDy).normalize();
