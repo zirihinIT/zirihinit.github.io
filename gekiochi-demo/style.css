@@ -303,9 +303,18 @@ a.btn{display:inline-block;box-sizing:border-box;text-decoration:none;text-align
 @media(max-width:480px),(max-height:620px){.stat{font-size:12px}}
 .subBar{gap:8px}.subBar button{white-space:nowrap;letter-spacing:-.02em}.subBar button svg{flex:none}.subBar button span{font-size:13px}
 @media(max-width:360px){.subBar button span{font-size:12px;letter-spacing:-.06em}}
-/* ===== ボタン文字の太さ修正（デモ版）：レイアウト・色・大きさは変えず、字の太さ・字間だけ ===== */
-#title .btn.mode{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:700;letter-spacing:.06em;-webkit-text-stroke:0;text-shadow:none}
-#title .btn.mode small{font-family:'M PLUS Rounded 1c',sans-serif;font-size:15px;font-weight:500;letter-spacing:.04em;opacity:1;-webkit-text-stroke:0;text-shadow:none}
-.subBar button,.subBar button span{font-weight:700;letter-spacing:.02em}
-@media(max-width:360px){.subBar button span{letter-spacing:-.03em}}
+/* ===== 主ボタンの副文は出さない（デモ版） ===== */
+#title .btn.mode small{display:none}
 #abilPop small{display:block;font-size:.42em;-webkit-text-stroke:0;text-align:center;letter-spacing:.06em}
+/* ランク帯は色の絵文字だけ */
+.rtier,.btier,.vtier,.meBar .mbTier{border:0!important;-webkit-text-stroke:0!important;padding:0!important;background:transparent!important;font-size:18px;line-height:1}
+.btier{font-size:16px}.rtier{font-size:34px}
+.meBar .mbName{background:none;border:0;padding:0;color:#fff;font:inherit;cursor:pointer;text-decoration:underline dotted rgba(255,255,255,.6);text-underline-offset:3px}
+.meBar .mbName::after{content:' ✎';font-size:.85em;opacity:.8}
+/* 消しゴムの説明：紹介文と能力を分ける */
+#pickInfo .ab{grid-column:2;background:#fff6d6;border:2px solid var(--ink);border-radius:10px;padding:4px 8px;font-size:13px;line-height:1.5;font-weight:600;word-break:auto-phrase;text-wrap:pretty}
+#pickInfo .ab .abN{display:block;font-weight:800;color:#d8302a}
+@media(max-width:480px),(max-height:620px){#pickInfo .ab{grid-column:1/-1}}
+.hwE{margin:8px 0;padding-left:0;text-indent:0}.hwE small{font-weight:600;color:#8a7f99;margin-left:4px}
+.hwD,.hwA{word-break:auto-phrase;text-wrap:pretty}.hwA{background:#fff6d6;border-radius:8px;padding:2px 8px;margin-top:2px;font-weight:600}
+#abilPop.zushi{background:#e0a800}
