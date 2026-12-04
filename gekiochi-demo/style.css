@@ -318,3 +318,15 @@ a.btn{display:inline-block;box-sizing:border-box;text-decoration:none;text-align
 .hwE{margin:8px 0;padding-left:0;text-indent:0}.hwE small{font-weight:600;color:#8a7f99;margin-left:4px}
 .hwD,.hwA{word-break:auto-phrase;text-wrap:pretty}.hwA{background:#fff6d6;border-radius:8px;padding:2px 8px;margin-top:2px;font-weight:600}
 #abilPop.zushi{background:#e0a800}
+/* 2026-12-04 f：ランクは色丸をやめて pt の色で見せる／ガチャ称号は名前の下／主ボタンの文字を大きく／説明文は無理に区切らない */
+.tc{-webkit-text-stroke:1.4px var(--ink);paint-order:stroke fill}
+.meBar .mbPt b.tc,.meBar .mbPt b{-webkit-text-stroke:0}
+.rttl{font-size:13px;font-weight:800;color:#8a3fe0;min-height:0}.rttl:empty{display:none}
+.bnm small{display:block;margin-left:0;font-size:11px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.hbR span small{display:block;font-size:11px;color:#8a3fe0;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis}
+.hbR{align-items:center}
+#title .btn.mode{font-size:clamp(24px,7.6vw,30px);letter-spacing:.06em}
+.nw{white-space:normal}
+#pickInfo .ds,#pickInfo .ab,.howEras,.hwD,.hwA{word-break:normal;text-wrap:wrap;line-break:normal}
+#rkRate{-webkit-text-stroke:1px var(--ink);paint-order:stroke fill}
+.brow,.brow:not(.gap){grid-template-columns:2em 1fr auto auto}.brow .bwl{display:block;grid-column:auto;margin-top:0;text-align:right}

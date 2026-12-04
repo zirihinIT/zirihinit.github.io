@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261204e">
+<link rel="stylesheet" href="style.css?v=demo20261204f">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,7 +32,7 @@
     </div>
   </div>
   <div class="sub">消しゴムを指で弾いて、相手を机から叩き落とせ！</div>
-  <div class="meBar hidden" id="meBar"><button class="mbName" id="mbName" aria-label="名前を変える">—</button><span class="mbTier" id="mbTier">—</span><span class="mbPt"><b id="mbPt">—</b>pt</span><span class="mbRank" id="mbRank">—位</span></div>
+  <div class="meBar hidden" id="meBar"><button class="mbName" id="mbName" aria-label="名前を変える">—</button><span class="mbPt"><b id="mbPt">—</b>pt</span><span class="mbRank" id="mbRank">—位</span></div>
   <button class="btn rank mode" id="bRank">ランクマッチ<small>全国の誰かと勝負</small></button>
   <button class="btn red mode" id="bCpu">勝ち抜き戦<small id="bestTxt">どこまで勝ち抜ける？</small></button>
   <button class="btn blue mode" id="bNet">ネット対戦<small>友達とコードで対戦</small></button>
@@ -59,8 +59,8 @@
 <div id="rankLobby" class="screen hidden">
   <h2>ランクマッチ</h2>
   <div class="rcard">
-    <div class="rtier" id="rkTier">ふでばこ</div>
-    <button class="rname" id="rkName" aria-label="名前を変える"></button>
+    <div class="rname" id="rkName"></div>
+    <div class="rttl" id="rkTtl"></div>
     <div class="rrate"><b id="rkRate">1500</b> pt</div>
     <div class="rwl" id="rkWL">0勝 0敗</div>
     <div class="rnext" id="rkNext"></div>
@@ -155,7 +155,7 @@
     <b>鉛筆と定規は動く！</b> 鉛筆はコロコロ転がり、長い定規はぶつけるとグルンと回って相手をなぎ払うことも。机から落ちることもある。<br><br>
     <b>消しゴムは5種類</b>から選べる。<div class="howEras" id="howEras"></div><br>
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
-    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、ランク（⚪→🟢→🔵→🟡→🟠→🔴→🟣）が上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
+    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、pt の色（灰→緑→青→黄→オレンジ→赤→紫）が変わっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
     <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
   </div>
   </details>
@@ -176,9 +176,9 @@
 
 <div id="hud" class="hidden">
   <div id="top">
-    <div class="pl" id="pl0"><div class="tl" id="tl0"></div><div id="nm0">あなた</div><div class="ty" id="ty0"></div><div class="st" id="st0">☆☆</div></div>
+    <div class="pl" id="pl0"><div id="nm0">あなた</div><div class="tl" id="tl0"></div><div class="ty" id="ty0"></div><div class="st" id="st0">☆☆</div></div>
     <div id="round">ROUND 1</div>
-    <div class="pl" id="pl1"><div class="tl" id="tl1"></div><div id="nm1">CPU</div><div class="ty" id="ty1"></div><div class="st" id="st1">☆☆</div></div>
+    <div class="pl" id="pl1"><div id="nm1">CPU</div><div class="tl" id="tl1"></div><div class="ty" id="ty1"></div><div class="st" id="st1">☆☆</div></div>
   </div>
   <div id="turn"></div>
   <div id="tmr" class="hidden"><span id="tmrN">20</span></div>
@@ -203,6 +203,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261204e"></script>
+<script src="game.js?v=demo20261204f"></script>
 </body>
 </html>
