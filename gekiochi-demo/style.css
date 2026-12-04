@@ -303,3 +303,8 @@ a.btn{display:inline-block;box-sizing:border-box;text-decoration:none;text-align
 @media(max-width:480px),(max-height:620px){.stat{font-size:12px}}
 .subBar{gap:8px}.subBar button{white-space:nowrap;letter-spacing:-.02em}.subBar button svg{flex:none}.subBar button span{font-size:13px}
 @media(max-width:360px){.subBar button span{font-size:12px;letter-spacing:-.06em}}
+/* ===== ボタン文字の太さ修正（デモ版）：レイアウト・色・大きさは変えず、字の太さ・字間だけ ===== */
+#title .btn.mode{font-family:'M PLUS Rounded 1c',sans-serif;font-weight:700;letter-spacing:.06em;-webkit-text-stroke:0;text-shadow:none}
+#title .btn.mode small{font-family:'M PLUS Rounded 1c',sans-serif;font-size:15px;font-weight:500;letter-spacing:.04em;opacity:1;-webkit-text-stroke:0;text-shadow:none}
+.subBar button,.subBar button span{font-weight:700;letter-spacing:.02em}
+@media(max-width:360px){.subBar button span{letter-spacing:-.03em}}
