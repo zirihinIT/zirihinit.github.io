@@ -23,12 +23,12 @@ const ETYPES=[
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
   {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手もツルッと滑らせる！ ぶつけられると止まらないのが弱点。',stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',stats:[2,1,5,4],
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。落ちる瞬間、たまに縁にくっついて踏みとどまる（縁でピタッ）！',stats:[2,1,5,4],
    spd:0.9,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
   {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',stats:[3,3,3,4],
    spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',stats:[5,3,2,1],
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。当てるとたまにクリティカル！ 衝撃2倍。',stats:[5,3,2,1],
    spd:1.25,mu:8.5,m:0.8,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
   {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかると3回に1回、相手を空中にブッとばす！ 軽いので自分も飛ばされやすい。',stats:[4,3,4,2],
    spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
@@ -960,8 +960,12 @@ function abilPop(e){const el=$('abilPop');el.textContent=ABIL_NAME[e.a]||'';el.c
   game.abil=game.abil||{};if(e.i===myIdx())game.abil[e.a]=(game.abil[e.a]||0)+1;
   ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4)}[e.a]||(()=>{}))();
   clearTimeout(abilT);abilT=setTimeout(()=>el.className='',1500)}
+// 説明文を「文」単位のかたまりにして、1〜2文字だけ次の行に落ちないようにする
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// 各文の最後の4文字（句読点こみ）は折り返さないので、「おそ／い。」のように文末の1〜2文字だけが次の行に落ちない
+const jpWrap=t=>(String(t).match(/[^。！？]+[。！？]*\s*|[。！？]+/g)||[]).map(x=>{x=x.trim();const n=Math.min(4,x.length);return escH(x.slice(0,-n))+`<span class="nw">${escH(x.slice(-n))}</span>`}).join('');
 function pop(text,cls){const el=$('pop');el.textContent=text;el.className='';void el.offsetWidth;el.className='show '+cls}
-function showScreen(id){if(id==='title')setTimeout(homeBoardLoad,0);if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+function showScreen(id){if(id==='title')setTimeout(homeBoardLoad,0);if(id==='pickMenu'&&$('pickMenu'))$('pickMenu').querySelector('h2').textContent=game.pickFor==='view'?'ふでばこ':'消しゴムをえらべ！';if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showPanel(id){['pAim','pWait'].forEach(p=>$(p).classList.toggle('hidden',p!==id))}
 function updateHUD(){
   const names=game.mode==='cpu'?['あなた',GT()?GT().st.name:'CPU']:(game.me===0?['あなた','ライバル']:['ライバル','あなた']);
@@ -1203,6 +1207,7 @@ function setShare(mine){
   $('bShareLine').href='https://line.me/R/share?text='+encodeURIComponent(text+'\n'+url);
 }
 function toTitle(){
+  homeBoardT=0;
   setStage(0);
   bgmPlay('menu');gachaBadge();
   game.token++;game.phase='title';chargeStop();game.ranked=null;game.gt=null;rkCleanupQueue();netClose();$('hud').classList.add('hidden');showScreen('title');
@@ -1578,37 +1583,54 @@ async function rkSeatLobby(){const el=$('rkSeat');el.classList.add('hidden');
     seatMsg(el,s.size,[...s.docs].findIndex(d=>d.id===RK.uid)+1)}catch(e){console.warn(e)}}
 async function rkShowBoard(){
   showScreen('rankBoard');const el=$('boardList');el.textContent='読み込み中…';$('boardMsg').classList.add('hidden');
+  const p=RK.prof||{},w=p.wins|0,l=p.losses|0,g=w+l;
+  $('boardMe').textContent=`あなたの戦績：${g}戦 ${w}勝${l}敗`+(g?`（勝率${Math.round(w/g*100)}%）`:'');
   try{
-    const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(50).get();el.innerHTML='';let i=0;
-    s.forEach(d=>{i++;const x=d.data()||{},r=+x.rating||0,t=tierOf(r),row=document.createElement('div');row.className='brow'+(d.id===RK.uid?' me':'');
+    const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(SEATS).get(),list=byRating(s.docs);el.innerHTML='';
+    const mkRow=(i,id,x)=>{const r=+x.rating||0,t=tierOf(r),row=document.createElement('div');row.className='brow'+(id===RK.uid?' me':'');
       const no=document.createElement('span');no.className='bno';no.textContent=i;
       const ti=document.createElement('span');ti.className='btier';ti.style.background=t.col;ti.textContent=t.name;
       const nm=document.createElement('span');nm.className='bnm';nm.textContent=sanitizeName(x.name)||'???';if(TITLES[x.title]){const sm=document.createElement('small');sm.textContent=TITLES[x.title].name;nm.append(sm)}
-      const rt=document.createElement('span');rt.className='brt';rt.textContent=Math.round(r);
+      const rt=document.createElement('span');rt.className='brt';rt.textContent=Math.round(r)+'pt';
       const wl=document.createElement('span');wl.className='bwl';wl.textContent=`${x.wins|0}勝${x.losses|0}敗`;
-      row.append(no,ti,nm,rt,wl);el.appendChild(row)});
+      row.append(no,ti,nm,rt,wl);return row};
+    list.forEach((d,k)=>el.appendChild(mkRow(k+1,d.id,d.x)));const i=list.length;
     // 10位までの空いている席を見せる（空いていることが挑戦する理由になる）
     for(let k=i+1;k<=SEATS;k++){const row=document.createElement('div');row.className='brow empty'+(k===i+1?' first':'');
       const no=document.createElement('span');no.className='bno';no.textContent=k;const nm=document.createElement('span');nm.className='bnm';
       nm.textContent=k===i+1?'空席　ここに入れる！':'空席';row.append(no,nm);el.appendChild(row)}
-    const me=[...s.docs].findIndex(d=>d.id===RK.uid)+1;seatMsg($('boardMsg'),i,me);
+    let me=list.findIndex(d=>d.id===RK.uid)+1;
+    // 10位より下なら、自分の行を下に足す
+    if(!me&&RK.prof){const rk=await myRank();if(rk){const gap=document.createElement('div');gap.className='brow gap';gap.textContent='…';el.append(gap,mkRow(rk>100?'101〜':rk,RK.uid,Object.assign({},RK.prof,{name:RK.name})))}}
+    seatMsg($('boardMsg'),i,me);
   }catch(e){console.warn(e);el.textContent='読み込めませんでした'}
 }
 // ===== ホーム画面のランキング（中身は rkShowBoard と同じ並び＝レート順。置き場所だけホームに出す） =====
 // ランクマッチが使えない版（PLiCy など RK_HOSTS 以外）や未解禁のときは出さない
 const homeBoardOn=()=>!!FIREBASE_CONFIG.apiKey&&RK_HOSTS.includes(location.hostname)&&rankedOpen();
 let homeBoardT=0;
+// レート順に並べる（サーバーの並びに加えて、数値で並べ直して必ず降順にする）
+const byRating=docs=>[...docs].map(d=>({id:d.id,x:d.data()||{}})).sort((p,q)=>(+q.x.rating||0)-(+p.x.rating||0));
+async function myRank(){const r=rkRating();
+  // compat版SDKには件数だけ数える機能がないので、自分より上の人を最大100人まで読む（101位以下は「100位より下」）
+  try{const c=await RK.db.collection(COL.p).where('rating','>',r).limit(100).get();return c.size>=100?101:c.size+1}catch(e){console.warn(e);return 0}}
+// ホームは「自分バー」と「TOP3カード」をいつも同じ形で出す（読み込み中・失敗のときは中身だけ — にする）
+function homeRender(top,rank){
+  const r=Math.round(rkRating()),t=tierOf(r);
+  $('mbName').textContent=RK.name||'ななし';$('mbTier').textContent=t.name;$('mbTier').style.background=t.col;$('mbPt').textContent=RK.prof?r:'—';
+  $('mbRank').textContent=rank>100?'100位〜':rank?rank+'位':'—位';
+  const el=$('homeBoardList');el.innerHTML='';
+  for(let k=0;k<3;k++){const d=top&&top[k],row=document.createElement('div');row.className='hbR'+(d&&d.id===RK.uid?' me':'')+(d?'':' empty');
+    const no=document.createElement('b');no.textContent=(k+1)+'位';const nm=document.createElement('span');nm.textContent=d?(sanitizeName(d.x.name)||'???'):(top?'空席':'—');
+    const rt=document.createElement('i');rt.textContent=d?Math.round(+d.x.rating||0)+'pt':'';row.append(no,nm,rt);el.appendChild(row)}}
 async function homeBoardLoad(){
-  const box=$('homeBoard');if(!homeBoardOn()){box.classList.add('hidden');return}
-  box.classList.remove('hidden');if(Date.now()-homeBoardT<30000)return;homeBoardT=Date.now();
-  const el=$('homeBoardList');
-  try{if(!await rkInit(true)){el.textContent='タップでランキングを見る';return}
-    const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(3).get();el.innerHTML='';let i=0;
-    s.forEach(d=>{i++;const x=d.data()||{},row=document.createElement('div');row.className='hbR'+(d.id===RK.uid?' me':'');
-      const no=document.createElement('b');no.textContent=i+'位';const nm=document.createElement('span');nm.textContent=sanitizeName(x.name)||'???';
-      const rt=document.createElement('i');rt.textContent=Math.round(+x.rating||0)+'pt';row.append(no,nm,rt);el.appendChild(row)});
-    if(!i)el.textContent='まだ誰もいない！ 1戦すれば1位！';
-  }catch(e){console.warn(e);homeBoardT=0;el.textContent='タップでランキングを見る'}}
+  const on=homeBoardOn();$('homeBoard').classList.toggle('hidden',!on);$('meBar').classList.toggle('hidden',!on);if(!on)return;
+  if(!$('homeBoardList').children.length)homeRender(null,0);
+  if(Date.now()-homeBoardT<30000)return;homeBoardT=Date.now();
+  try{if(!await rkInit(true)){homeBoardT=0;return}rkAutoName();
+    const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(3).get();
+    homeRender(byRating(s.docs),RK.prof?await myRank():0);
+  }catch(e){console.warn(e);homeBoardT=0}}
 $('homeBoard').onclick=async()=>{ac();SFX.click();if(!await rkInit())return;rkAutoName();rkShowBoard()};
 $('bBoardRank').onclick=()=>{SFX.click();$('bRank').click()};
 addEventListener('pagehide',()=>{if(RK.q&&RK.q.ref)try{RK.q.ref.delete()}catch(e){}});
@@ -1663,17 +1685,22 @@ let pickSel=null;
 function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=canPick(game.myType)?game.myType:0;const k=pickSel,T=ETYPES[k],lock=!canPick(k);
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
-  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc}</div>
+  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${jpWrap(lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc)}</div>
   <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
-  $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
+  $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':game.pickFor==='view'?'これをふだん使う':'これで勝負！'}
 pickRender();
 document.querySelectorAll('#cards .card').forEach(b=>b.onclick=()=>{ac();pickSel=+b.dataset.k;if(canPick(pickSel))game.myType=pickSel;pickRender();
   if(!canPick(pickSel)){SFX.buzz();return}
   ({1:()=>SFX.flick(0.3),2:()=>SFX.boing(6),4:()=>SFX.flick(0.15),5:()=>SFX.boing(3)}[game.myType]||(()=>SFX.click()))()});
 $('bPickOk').onclick=()=>{ac();SFX.click();try{LS.setItem('gekiochiType',game.myType)}catch(e){}
+  if(game.pickFor==='view'){toast(ETYPES[game.myType].name+'をふだん使うよ');showScreen('title');return}
   if(game.pickFor==='rank')rkStartQueue();else if(game.pickFor==='cpu')gtGo(1);else{showScreen('netMenu');netStatus('部屋を作るか、相手から聞いた<br>4ケタのコードで入ってね')}};
 $('bPickBack').onclick=()=>{SFX.click();if(game.pickFor==='rank'){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
 $('bHow').onclick=()=>{ac();SFX.click();openHowto(null)};
+// ふでばこ：持っている消しゴムを見て、ふだん使う消しゴムを決める（試合は始まらない）
+$('bFude').onclick=()=>{ac();SFX.click();game.pickFor='view';showScreen('pickMenu')};
+// くわしいルールの消しゴム紹介は、選択画面と同じ文（ETYPES.desc）を1消しゴム1行で出す
+$('howEras').innerHTML=PLAYABLE.map(k=>`<div class="hwE"><b>${escH(ETYPES[k].name)}</b>：${jpWrap(ETYPES[k].desc)}</div>`).join('');
 // ===== あそびかた（スライド） =====
 let howSeen=false,howNext=null,hwIdx=0;
 try{howSeen=LS.getItem('gekiochiHow')==='1'}catch(e){}
