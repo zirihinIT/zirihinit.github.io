@@ -19,7 +19,7 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',stats:[3,3,3,3],
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。相手の特殊能力を1試合に2回まで打ち消す（能力無効）！',stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
   {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手もツルッと滑らせる！ ぶつけられると止まらないのが弱点。',stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
@@ -109,10 +109,14 @@ const BUTTOBI_P=1/3;
 const CRIT_P=0.25,CRIT_MUL=2.0;     // ちびちび「クリティカル」：自分のショットで当てた一撃の衝撃（相手が受ける力積）×2.0
 const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「ツルッと滑らせ」：自分のショットで当てた相手の摩擦を、止まるまで5%にする
 const STICK_P=0.25,STICK_IN=0.35;   // もちもち「縁でピタッ」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
-const ABIL_NAME={crit:'クリティカル！',slip:'ツルッと滑らせ！',stick:'縁でピタッ！'};
+const GUARD_N=2;                    // ふつう「能力無効」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に2回まで打ち消す
+const ABIL_NAME={crit:'クリティカル！',slip:'ツルッと滑らせ！',stick:'縁でピタッ！',guard:'能力無効！'};
+// ふつうの「能力無効」。g がふつうで残り回数があれば1回使って true（相手の能力は起きない）
+function useGuard(g,gi,ev,what){if(!g||g.k!==0||!(g.guard>0))return false;g.guard--;ev&&ev.push({k:'abil',a:'guard',i:gi,x:g.x,z:g.z,what,left:g.guard});return true}
 // もちもちが落ちる瞬間の判定。踏みとどまったら true
 function tryStick(s,e,ev,i){
   if(e.k!==2||s.noLuck||luck(e,{x:e.vx,z:e.vz},s.t+i)>=STICK_P)return false;
+  if(useGuard(s.e[1-i],1-i,ev,'stick'))return false;
   const c=nearestOnTable(e.x,e.z);let dx=c[0]-e.x,dz=c[1]-e.z;const dl=Math.hypot(dx,dz)||1;
   e.x=c[0]+dx/dl*STICK_IN;e.z=c[1]+dz/dl*STICK_IN;
   if(!onTable(e)){const D=DESKS[e.x<0?0:1];e.x=clamp(e.x,-20+STICK_IN,20-STICK_IN);e.z=clamp(e.z,D.z0+STICK_IN,D.z1-STICK_IN)}
@@ -177,7 +181,8 @@ function step(s,dt,ev){
         const j=-(1+(a.rest+b.rest)/2)*rv/(ia+ib);
         // 打った側（s.shooter）の能力。強く当たったとき（ツルッ・ブッとびと同じ条件）だけ判定
         const sI=s.shooter,att=sI===0?a:sI===1?b:null,vic=att===a?b:a,lk=att&&-rv>2&&!s.noLuck?luck(a,b,s.t+0.5):1;
-        const crit=!!att&&att.k===4&&lk<CRIT_P,slip=!!att&&att.k===1&&lk<SLIP_P;
+        let crit=!!att&&att.k===4&&lk<CRIT_P,slip=!!att&&att.k===1&&lk<SLIP_P;
+        if((crit||slip)&&useGuard(vic,vic===a?0:1,ev,crit?'crit':'slip'))crit=slip=false;
         const ja=crit&&vic===a?j*CRIT_MUL:j,jb=crit&&vic===b?j*CRIT_MUL:j;
         a.vx-=ja*nx*ia;a.vz-=ja*nz*ia;b.vx+=jb*nx*ib;b.vz+=jb*nz*ib;
         const tx=-nz,tz=nx,rt=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz;
@@ -185,7 +190,9 @@ function step(s,dt,ev){
         let sl=false,bu=false;
         if(-rv>2){if(a.k===1){b.slick=b.slick||1;sl=true}if(b.k===1){a.slick=a.slick||1;sl=true}
           // ブッとびは確率技（3回に1回）。通信対戦でも両方で同じ結果になるよう、盤面から決まる乱数を使う。予測線とCPUの読みには入れない
-          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){if(a.k===5){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}if(b.k===5){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}
+          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){
+            if(a.k===5&&!useGuard(b,1,ev,'buttobi')){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}
+            if(b.k===5&&!useGuard(a,0,ev,'buttobi')){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}
           if(slip){vic.slick=2;ev&&ev.push({k:'abil',a:'slip',i:sI,x:vic.x,z:vic.z})}
           if(crit)ev&&ev.push({k:'abil',a:'crit',i:sI,x:vic.x,z:vic.z})}
         ev&&ev.push({k:'hit',vic:Math.hypot(a.vx,a.vz)>=Math.hypot(b.vx,b.vz)?0:1,p:-rv,x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,mochi:(a.k===2||b.k===2),slick:sl,buttobi:bu});
@@ -958,7 +965,8 @@ function toast(t,ms=2600,prio=0){const el=$('toast'),now=performance.now();if(pr
 let abilT=0;
 function abilPop(e){const el=$('abilPop');el.textContent=ABIL_NAME[e.a]||'';el.className='';void el.offsetWidth;el.className='show '+e.a;
   game.abil=game.abil||{};if(e.i===myIdx())game.abil[e.a]=(game.abil[e.a]||0)+1;
-  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4)}[e.a]||(()=>{}))();
+  if(e.a==='guard'){if(game.guard&&S&&S.e[e.i])game.guard[e.i]=S.e[e.i].guard|0;el.innerHTML='能力無効！<small>のこり'+(e.left|0)+'回</small>'}
+  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4),guard:()=>SFX.max()}[e.a]||(()=>{}))();
   clearTimeout(abilT);abilT=setTimeout(()=>el.className='',1500)}
 // 説明文を「文」単位のかたまりにして、1〜2文字だけ次の行に落ちないようにする
 const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1009,13 +1017,14 @@ function startMatch(mode,seed,first,types,need,keepBgm){
   bgmPlay('battle',!keepBgm);game.need=need||2;
   game.turnLimit=(mode==='net'||game.ranked)?TURN_SEC:0;
   game.token++;game.mode=mode;game.seed=seed;game.types=types.slice();applyLooks(game.types);game.score=[0,0];game.round=1;
-  game.draws=0;game.abil={};game.logged=false;
+  game.draws=0;game.abil={};game.logged=false;game.guard=game.types.map(k=>k===0?GUARD_N:0);
   game.pendingShot=null;game.pendingSettle=null;game.waitSettle=false;game.againMe=game.againRemote=false;
   showScreen(null);$('hud').classList.remove('hidden');
   startRound(first);
 }
 function startRound(first){
   S=newState(game.seed+game.round*7919,game.types);buildObs(S.obs);
+  S.e.forEach((e,i)=>e.guard=(game.guard||[])[i]|0);
   {const g=GT();if(g&&g.st.easy){const o=S.e[1];o.m*=0.5;o.mu*=0.75}}   // 練習相手は軽くてよく滑るclearParts();fallCam=null;sq.forEach(q=>{q.v=0;q.vel=0});
   game.shooter=first;game.phase='between';updateHUD();$('turn').textContent='';showPanel(null);
   const g=GT();pop(g&&game.round===1?(g.st.boss?'強敵出現！！':g.n+'人目！'):'ROUND '+game.round,'mid');if(game.round===1)toast('ステージ：'+STAGE_NAMES[game.stage]);SFX.round();if(game.round>1)bgmHit('crash');
@@ -1149,7 +1158,7 @@ function resolveTurn(){
     game.shooter=1-game.shooter;game.phase='between';later(beginTurn,msg?1100:250);return}
   const gE=GT();
   // 1人目（練習相手）は自分が落ちてもセーフ。机に戻してもう一回
-  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
+  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);e.guard=S.e[0].guard|0;if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
     e.yaw=Math.atan2(o.z-e.z,o.x-e.x);S.e[0]=e;fallCam=null;camTarget=0;pop('セーフ！もう一回！','mid');SFX.max();
     game.shooter=0;game.phase='between';later(beginTurn,1300);return}
   let w=-1;if(f0&&!f1)w=1;else if(f1&&!f0)w=0;else if(gE&&gE.st.easy)w=0;
