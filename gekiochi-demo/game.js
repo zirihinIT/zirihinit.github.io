@@ -19,18 +19,18 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。相手の特殊能力を1試合に2回まで打ち消す（能力無効）！',stats:[3,3,3,3],
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['能力無効','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手もツルッと滑らせる！ ぶつけられると止まらないのが弱点。',stats:[5,5,2,2],
+  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。',abil:['ツルッと滑らせ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。落ちる瞬間、たまに縁にくっついて踏みとどまる（縁でピタッ）！',stats:[2,1,5,4],
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['縁でピタッ','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
    spd:0.9,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',stats:[3,3,3,4],
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ズッシリ','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
    spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。当てるとたまにクリティカル！ 衝撃2倍。',stats:[5,3,2,1],
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['クリティカル','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,1],
    spd:1.25,mu:8.5,m:0.8,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
-  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかると3回に1回、相手を空中にブッとばす！ 軽いので自分も飛ばされやすい。',stats:[4,3,4,2],
+  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ブッとばし','ぶつかったとき、3回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
    spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
@@ -107,10 +107,11 @@ function startFall(e,ev,i){
 const BUTTOBI_P=1/3;
 // ===== 能力（デモ版で追加）。ブッとびと同じく盤面から決まる乱数で判定し、予測線とCPUの読みには入れない =====
 const CRIT_P=0.25,CRIT_MUL=2.0;     // ちびちび「クリティカル」：自分のショットで当てた一撃の衝撃（相手が受ける力積）×2.0
-const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「ツルッと滑らせ」：自分のショットで当てた相手の摩擦を、止まるまで5%にする
+const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「ツルッと滑らせ」：相手のターンにぶつけられたとき、ぶつけてきた相手の摩擦を止まるまで5%にする
+const ZUSHI_P=0.25;                 // おうごん「ズッシリ」：ぶつけられたとき、その場から動かない
 const STICK_P=0.25,STICK_IN=0.35;   // もちもち「縁でピタッ」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
 const GUARD_N=2;                    // ふつう「能力無効」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に2回まで打ち消す
-const ABIL_NAME={crit:'クリティカル！',slip:'ツルッと滑らせ！',stick:'縁でピタッ！',guard:'能力無効！'};
+const ABIL_NAME={crit:'クリティカル！',slip:'ツルッと滑らせ！',stick:'縁でピタッ！',guard:'能力無効！',zushi:'ズッシリ！'};
 // ふつうの「能力無効」。g がふつうで残り回数があれば1回使って true（相手の能力は起きない）
 function useGuard(g,gi,ev,what){if(!g||g.k!==0||!(g.guard>0))return false;g.guard--;ev&&ev.push({k:'abil',a:'guard',i:gi,x:g.x,z:g.z,what,left:g.guard});return true}
 // もちもちが落ちる瞬間の判定。踏みとどまったら true
@@ -181,9 +182,18 @@ function step(s,dt,ev){
         const j=-(1+(a.rest+b.rest)/2)*rv/(ia+ib);
         // 打った側（s.shooter）の能力。強く当たったとき（ツルッ・ブッとびと同じ条件）だけ判定
         const sI=s.shooter,att=sI===0?a:sI===1?b:null,vic=att===a?b:a,lk=att&&-rv>2&&!s.noLuck?luck(a,b,s.t+0.5):1;
-        let crit=!!att&&att.k===4&&lk<CRIT_P,slip=!!att&&att.k===1&&lk<SLIP_P;
-        if((crit||slip)&&useGuard(vic,vic===a?0:1,ev,crit?'crit':'slip'))crit=slip=false;
-        const ja=crit&&vic===a?j*CRIT_MUL:j,jb=crit&&vic===b?j*CRIT_MUL:j;
+        const vI=vic===a?0:1,lk2=att&&-rv>2&&!s.noLuck?luck(b,a,s.t+0.25):1;
+        // クリティカル（打ったちびちび）：当てた相手が受ける衝撃×2
+        let crit=!!att&&att.k===4&&lk<CRIT_P;
+        if(crit&&useGuard(vic,vI,ev,'crit'))crit=false;
+        // ツルッと滑らせ（ぶつけられたツルツル）：ぶつけてきた相手を滑らせる
+        let slip=!!att&&vic.k===1&&lk<SLIP_P;
+        if(slip&&useGuard(att,sI,ev,'slip'))slip=false;
+        // ズッシリ（ぶつけられたおうごん）：おうごんは動かず、ぶつけた側だけが跳ね返る
+        let zushi=!!att&&vic.k===3&&lk2<ZUSHI_P;
+        if(zushi&&useGuard(att,sI,ev,'zushi'))zushi=false;
+        let ja=crit&&vic===a?j*CRIT_MUL:j,jb=crit&&vic===b?j*CRIT_MUL:j;
+        if(zushi){const ia2=vic===a?ib:ia,jz=-(1+(a.rest+b.rest)/2)*rv/ia2;if(vic===a){ja=0;jb=jz}else{jb=0;ja=jz}}
         a.vx-=ja*nx*ia;a.vz-=ja*nz*ia;b.vx+=jb*nx*ib;b.vz+=jb*nz*ib;
         const tx=-nz,tz=nx,rt=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz;
         a.w-=rt*1.2+(-rv)*0.4;b.w+=rt*1.2+(-rv)*0.5;a.curve=b.curve=0;
@@ -193,7 +203,8 @@ function step(s,dt,ev){
           if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){
             if(a.k===5&&!useGuard(b,1,ev,'buttobi')){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}
             if(b.k===5&&!useGuard(a,0,ev,'buttobi')){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}
-          if(slip){vic.slick=2;ev&&ev.push({k:'abil',a:'slip',i:sI,x:vic.x,z:vic.z})}
+          if(slip){att.slick=2;ev&&ev.push({k:'abil',a:'slip',i:vI,x:att.x,z:att.z})}
+          if(zushi){vic.w=0;ev&&ev.push({k:'abil',a:'zushi',i:vI,x:vic.x,z:vic.z})}
           if(crit)ev&&ev.push({k:'abil',a:'crit',i:sI,x:vic.x,z:vic.z})}
         ev&&ev.push({k:'hit',vic:Math.hypot(a.vx,a.vz)>=Math.hypot(b.vx,b.vz)?0:1,p:-rv,x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,mochi:(a.k===2||b.k===2),slick:sl,buttobi:bu});
       }
@@ -966,14 +977,14 @@ let abilT=0;
 function abilPop(e){const el=$('abilPop');el.textContent=ABIL_NAME[e.a]||'';el.className='';void el.offsetWidth;el.className='show '+e.a;
   game.abil=game.abil||{};if(e.i===myIdx())game.abil[e.a]=(game.abil[e.a]||0)+1;
   if(e.a==='guard'){if(game.guard&&S&&S.e[e.i])game.guard[e.i]=S.e[e.i].guard|0;el.innerHTML='能力無効！<small>のこり'+(e.left|0)+'回</small>'}
-  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4),guard:()=>SFX.max()}[e.a]||(()=>{}))();
+  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4),guard:()=>SFX.max(),zushi:()=>{SFX.hit(10);shake=Math.max(shake,0.8)}}[e.a]||(()=>{}))();
   clearTimeout(abilT);abilT=setTimeout(()=>el.className='',1500)}
 // 説明文を「文」単位のかたまりにして、1〜2文字だけ次の行に落ちないようにする
 const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // 各文の最後の4文字（句読点こみ）は折り返さないので、「おそ／い。」のように文末の1〜2文字だけが次の行に落ちない
 const jpWrap=t=>(String(t).match(/[^。！？]+[。！？]*\s*|[。！？]+/g)||[]).map(x=>{x=x.trim();const n=Math.min(4,x.length);return escH(x.slice(0,-n))+`<span class="nw">${escH(x.slice(-n))}</span>`}).join('');
 function pop(text,cls){const el=$('pop');el.textContent=text;el.className='';void el.offsetWidth;el.className='show '+cls}
-function showScreen(id){if(id==='title')setTimeout(homeBoardLoad,0);if(id==='pickMenu'&&$('pickMenu'))$('pickMenu').querySelector('h2').textContent=game.pickFor==='view'?'ふでばこ':'消しゴムをえらべ！';if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
+function showScreen(id){if(id==='title')setTimeout(homeBoardLoad,0);if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showPanel(id){['pAim','pWait'].forEach(p=>$(p).classList.toggle('hidden',p!==id))}
 function updateHUD(){
   const names=game.mode==='cpu'?['あなた',GT()?GT().st.name:'CPU']:(game.me===0?['あなた','ライバル']:['ライバル','あなた']);
@@ -1197,7 +1208,7 @@ let shareData=null,shareNative=!!navigator.share;
 function setShare(mine){
   const me=myIdx(),sc=`${game.score[me]}-${game.score[1-me]}`,et=ETYPES[game.types[me]].name;let text;
   if(game.ranked){const g=game.ranked,K=g.K||RK_K,E=g.E==null?0.5:g.E,pre=g.pre==null?rkRating():g.pre;
-    const r=Math.round(pre+(mine?K*(1-E):-K*E)),t=tierOf(r).name;
+    const r=Math.round(pre+(mine?K*(1-E):-K*E)),t=tierOf(r).ic;
     text=mine?`ランクマッチで${sc}で激落勝ち！ レート${r}（${t}）`:`ランクマッチで${sc}で激落させられた… レート${r}（${t}）`}
   else if(game.mode==='cpu'){const g=game.gt||{n:1},wins=mine?g.n:g.n-1;
     text=wins?`勝ち抜き戦で${wins}人激落させた！（${et}${g.cont?'・再挑戦あり':''}）`:`勝ち抜き戦、1人目で激落させられた…`}
@@ -1348,8 +1359,9 @@ function stat(k,once){
 }
 const FB_VER='10.14.1',RK_K=32,COL=DEMO?{p:'gekiochi_demo_players',q:'gekiochi_demo_queue',m:'gekiochi_demo_matches'}:{p:'gekiochi_players',q:'gekiochi_queue',m:'gekiochi_matches'};
 const TIERS=[
-  {min:-1e9,name:'消しカス',col:'#9a9aa8'},{min:1350,name:'落書きノート',col:'#62c46a'},{min:1450,name:'ふでばこ',col:'#3fb6f2'},
-  {min:1550,name:'学級委員',col:'#f5b800'},{min:1650,name:'生徒会長',col:'#ff8a1a'},{min:1750,name:'校長先生',col:'#ff4b3e'},{min:1900,name:'激落王',col:'#a64bff'}];
+  {min:-1e9,name:'消しカス',col:'#9a9aa8',ic:'⚪'},{min:1350,name:'落書きノート',col:'#62c46a',ic:'🟢'},{min:1450,name:'ふでばこ',col:'#3fb6f2',ic:'🔵'},
+  {min:1550,name:'学級委員',col:'#f5b800',ic:'🟡'},{min:1650,name:'生徒会長',col:'#ff8a1a',ic:'🟠'},{min:1750,name:'校長先生',col:'#ff4b3e',ic:'🔴'},{min:1900,name:'激落王',col:'#a64bff',ic:'🟣'}];
+// ランク帯は文字（称号）を出さず、色の絵文字だけで見分ける（ガチャの称号と混ざらないように）
 const tierOf=r=>{let t=TIERS[0];for(const x of TIERS)if(r>=x.min)t=x;return t};
 const RK={db:null,uid:null,prof:null,name:'',q:null,qtk:0};
 try{RK.name=LS.getItem('gekiochiName')||''}catch(e){}
@@ -1387,15 +1399,15 @@ function sanitizeName(v){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g
 function rkRenderLobby(){
   if(RK.db)rkSeatLobby();
   const r=Math.round(rkRating()),t=tierOf(r),i=TIERS.indexOf(t),n=TIERS[i+1],p=RK.prof||{};
-  $('rkTier').textContent=t.name;$('rkTier').style.background=t.col;$('rkName').textContent=RK.name+' ✎';$('rkNameHint').classList.toggle('hidden',!RK.autoName);$('rkRate').textContent=r;
+  $('rkTier').textContent=t.ic;$('rkTier').style.background='transparent';$('rkName').textContent=RK.name;$('rkRate').textContent=r;
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
   $('rkKasu').textContent=rkKasu();gachaBadge();
-  $('rkNext').textContent=n?`次の称号「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
+  $('rkNext').textContent=n?`次のランク ${n.ic} まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
 }
 function eraserIcon(k,sk){const d=document.createElement('div'),S2=SKINS[sk];d.className='eras k'+k;d.dataset.l=ETYPES[k].label;d.style.setProperty('--b','#'+(S2?S2.body:ETYPES[k].body).toString(16).padStart(6,'0'));return d}
 function vsCard(el,name,rating,k,sk,ti){
   el.innerHTML='';const t=tierOf(rating);
-  const a=document.createElement('div');a.className='vtier';a.style.background=t.col;a.textContent=t.name;
+  const a=document.createElement('div');a.className='vtier';a.style.background='transparent';a.textContent=t.ic;
   const b=document.createElement('div');b.className='vn';b.textContent=name;
   const tl=document.createElement('div');tl.className='vtl';tl.textContent=TITLES[ti]?TITLES[ti].name:'';
   const c=document.createElement('div');c.className='vr';c.textContent=Math.round(rating)+' pt';
@@ -1547,9 +1559,9 @@ async function rkReportEnd(won){
   el.innerHTML='';
   const a=document.createElement('div');a.textContent='レート';
   const b=document.createElement('div');b.className='big';b.innerHTML=`${pre} → ${now} <span class="${dl>=0?'up':'dn'}">(${dl>=0?'+':''}${dl})</span>`;
-  const c=document.createElement('div');c.textContent='称号：'+t1.name;
+  const c=document.createElement('div');c.textContent='ランク：'+t1.ic;
   el.append(a,b,c);
-  if(t1!==t0){const e=document.createElement('div');e.className='tch';e.textContent=TIERS.indexOf(t1)>TIERS.indexOf(t0)?`ランクアップ！「${t1.name}」`:`ランクダウン…「${t1.name}」`;el.append(e)}
+  if(t1!==t0){const e=document.createElement('div');e.className='tch';e.textContent=TIERS.indexOf(t1)>TIERS.indexOf(t0)?`ランクアップ！ ${t0.ic} → ${t1.ic}`:`ランクダウン… ${t0.ic} → ${t1.ic}`;el.append(e)}
   const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${kasu}）`+(kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
   el.classList.remove('hidden');
 }
@@ -1598,7 +1610,7 @@ async function rkShowBoard(){
     const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(SEATS).get(),list=byRating(s.docs);el.innerHTML='';
     const mkRow=(i,id,x)=>{const r=+x.rating||0,t=tierOf(r),row=document.createElement('div');row.className='brow'+(id===RK.uid?' me':'');
       const no=document.createElement('span');no.className='bno';no.textContent=i;
-      const ti=document.createElement('span');ti.className='btier';ti.style.background=t.col;ti.textContent=t.name;
+      const ti=document.createElement('span');ti.className='btier';ti.style.background='transparent';ti.textContent=t.ic;
       const nm=document.createElement('span');nm.className='bnm';nm.textContent=sanitizeName(x.name)||'???';if(TITLES[x.title]){const sm=document.createElement('small');sm.textContent=TITLES[x.title].name;nm.append(sm)}
       const rt=document.createElement('span');rt.className='brt';rt.textContent=Math.round(r)+'pt';
       const wl=document.createElement('span');wl.className='bwl';wl.textContent=`${x.wins|0}勝${x.losses|0}敗`;
@@ -1626,7 +1638,7 @@ async function myRank(){const r=rkRating();
 // ホームは「自分バー」と「TOP3カード」をいつも同じ形で出す（読み込み中・失敗のときは中身だけ — にする）
 function homeRender(top,rank){
   const r=Math.round(rkRating()),t=tierOf(r);
-  $('mbName').textContent=RK.name||'ななし';$('mbTier').textContent=t.name;$('mbTier').style.background=t.col;$('mbPt').textContent=RK.prof?r:'—';
+  $('mbName').textContent=RK.name||'ななし';$('mbTier').textContent=t.ic;$('mbTier').style.background='transparent';$('mbPt').textContent=RK.prof?r:'—';
   $('mbRank').textContent=rank>100?'100位〜':rank?rank+'位':'—位';
   const el=$('homeBoardList');el.innerHTML='';
   for(let k=0;k<3;k++){const d=top&&top[k],row=document.createElement('div');row.className='hbR'+(d&&d.id===RK.uid?' me':'')+(d?'':' empty');
@@ -1666,10 +1678,11 @@ $('bNameOk').onclick=async()=>{const n=sanitizeName($('nameIn').value);if(!n){to
   SFX.click();RK.name=n;RK.autoName=false;try{LS.setItem('gekiochiName',n)}catch(e){}
   if(RK.prof){RK.prof.name=n;pRef().update({name:n}).catch(e=>console.warn(e))}
   const af=rkReady.after;rkReady.after=null;
-  if(af==='gacha')gachaOpen();else if(af==='title'){dressRender();showScreen('rankDress')}else{rkRenderLobby();showScreen('rankLobby')}};
+  if(af==='home'){homeBoardT=0;showScreen('title')}else if(af==='gacha')gachaOpen();else if(af==='title'){dressRender();showScreen('rankDress')}else{rkRenderLobby();showScreen('rankLobby')}};
 $('nameIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('bNameOk').click()});
-$('bNameBack').onclick=()=>{SFX.click();if(RK.name){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
-$('bRename').onclick=$('rkName').onclick=()=>{SFX.click();$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
+$('bNameBack').onclick=()=>{SFX.click();const af=rkReady.after;rkReady.after=null;if(af!=='home'&&RK.name){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
+// 名前はホームの自分バーの名前をタップして変える
+$('mbName').onclick=async()=>{ac();SFX.click();if(!await rkReady())return;rkReady.after='home';$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
 $('bQueue').onclick=()=>{SFX.click();game.pickFor='rank';showScreen('pickMenu')};
 let dressFrom='title';
 // ガチャ・きせかえはタイトルから。サーバーと名前が要るので、なければ先に用意する
@@ -1695,21 +1708,19 @@ function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=ca
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
   p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${jpWrap(lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc)}</div>
+  ${!lock&&T.abil?`<div class="ab"><span class="abN">能力「${escH(T.abil[0])}」</span><span class="abT">${jpWrap(T.abil[1])}</span></div>`:''}
   <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
-  $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':game.pickFor==='view'?'これをふだん使う':'これで勝負！'}
+  $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
 pickRender();
 document.querySelectorAll('#cards .card').forEach(b=>b.onclick=()=>{ac();pickSel=+b.dataset.k;if(canPick(pickSel))game.myType=pickSel;pickRender();
   if(!canPick(pickSel)){SFX.buzz();return}
   ({1:()=>SFX.flick(0.3),2:()=>SFX.boing(6),4:()=>SFX.flick(0.15),5:()=>SFX.boing(3)}[game.myType]||(()=>SFX.click()))()});
 $('bPickOk').onclick=()=>{ac();SFX.click();try{LS.setItem('gekiochiType',game.myType)}catch(e){}
-  if(game.pickFor==='view'){toast(ETYPES[game.myType].name+'をふだん使うよ');showScreen('title');return}
   if(game.pickFor==='rank')rkStartQueue();else if(game.pickFor==='cpu')gtGo(1);else{showScreen('netMenu');netStatus('部屋を作るか、相手から聞いた<br>4ケタのコードで入ってね')}};
 $('bPickBack').onclick=()=>{SFX.click();if(game.pickFor==='rank'){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
 $('bHow').onclick=()=>{ac();SFX.click();openHowto(null)};
-// ふでばこ：持っている消しゴムを見て、ふだん使う消しゴムを決める（試合は始まらない）
-$('bFude').onclick=()=>{ac();SFX.click();game.pickFor='view';showScreen('pickMenu')};
 // くわしいルールの消しゴム紹介は、選択画面と同じ文（ETYPES.desc）を1消しゴム1行で出す
-$('howEras').innerHTML=PLAYABLE.map(k=>`<div class="hwE"><b>${escH(ETYPES[k].name)}</b>：${jpWrap(ETYPES[k].desc)}</div>`).join('');
+$('howEras').innerHTML=[...PLAYABLE,3].map(k=>{const T=ETYPES[k];return `<div class="hwE"><b>${escH(T.name)}</b>${k===3?'<small>（勝ち抜き戦の10人目を倒すと使える）</small>':''}<div class="hwD">${jpWrap(T.desc)}</div>`+(T.abil?`<div class="hwA">能力「${escH(T.abil[0])}」：${jpWrap(T.abil[1])}</div>`:'')+'</div>'}).join('');
 // ===== あそびかた（スライド） =====
 let howSeen=false,howNext=null,hwIdx=0;
 try{howSeen=LS.getItem('gekiochiHow')==='1'}catch(e){}
