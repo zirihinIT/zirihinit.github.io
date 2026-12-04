@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261204">
+<link rel="stylesheet" href="style.css?v=demo20261204b">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,11 +32,12 @@
     </div>
   </div>
   <div class="sub">消しゴムを指で弾いて、相手を机から叩き落とせ！</div>
+  <div class="meBar hidden" id="meBar"><span class="mbName" id="mbName">—</span><span class="mbTier" id="mbTier">—</span><span class="mbPt"><b id="mbPt">—</b>pt</span><span class="mbRank" id="mbRank">—位</span></div>
   <button class="btn rank mode" id="bRank">ランクマッチ<small>全国の誰かと勝負</small></button>
-  <button class="hboard hidden" id="homeBoard" aria-label="ランキングを見る"><div class="hbT">🏆 ランキング<span>すべて見る ▶</span></div><div class="hbL" id="homeBoardList">読み込み中…</div></button>
   <button class="btn red mode" id="bCpu">勝ち抜き戦<small id="bestTxt">どこまで勝ち抜ける？</small></button>
   <button class="btn blue mode" id="bNet">ネット対戦<small>友達とコードで対戦</small></button>
-  <div class="subBar"><button id="bGacha"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ff4b3e" stroke="#1b1430" stroke-width="2.4"/><path d="M3.2 12a8.8 8.8 0 0 0 17.6 0z" fill="#fff" stroke="#1b1430" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="#1b1430" stroke-width="2.2"/></svg><span>ガチャ</span></button><button id="bDress"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z" fill="#7fd2ff" stroke="#1b1430" stroke-width="2.2" stroke-linejoin="round"/></svg><span>きせかえ</span></button><button id="bHow"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ffd23f" stroke="#1b1430" stroke-width="2.4"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.9.4-1.2 1-1.2 1.9" fill="none" stroke="#1b1430" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#1b1430"/></svg><span>あそびかた</span></button></div>
+  <button class="hboard hidden" id="homeBoard" aria-label="ランキング（1〜10位）を開く"><div class="hbT">🏆 ランキング TOP3<span>タップで10位まで</span></div><div class="hbL" id="homeBoardList"></div></button>
+  <div class="subBar"><button id="bGacha"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ff4b3e" stroke="#1b1430" stroke-width="2.4"/><path d="M3.2 12a8.8 8.8 0 0 0 17.6 0z" fill="#fff" stroke="#1b1430" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="#1b1430" stroke-width="2.2"/></svg><span>ガチャ</span></button><button id="bFude"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="3" fill="#ffb066" stroke="#1b1430" stroke-width="2.2"/><path d="M2.5 11h19" stroke="#1b1430" stroke-width="2.2"/><rect x="9" y="9.6" width="6" height="3" rx="1" fill="#fff" stroke="#1b1430" stroke-width="1.6"/></svg><span>ふでばこ</span></button><button id="bDress"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z" fill="#7fd2ff" stroke="#1b1430" stroke-width="2.2" stroke-linejoin="round"/></svg><span>きせかえ</span></button><button id="bHow"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ffd23f" stroke="#1b1430" stroke-width="2.4"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.9.4-1.2 1-1.2 1.9" fill="none" stroke="#1b1430" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#1b1430"/></svg><span>あそびかた</span></button></div>
 </div>
 
 <div id="pickMenu" class="screen hidden">
@@ -105,6 +106,7 @@
 
 <div id="rankBoard" class="screen hidden">
   <h2>ランキング</h2>
+  <div class="boardMe" id="boardMe"></div>
   <div class="seatMsg hidden" id="boardMsg"></div>
   <div class="board" id="boardList">読み込み中…</div>
   <button class="btn rank" id="bBoardRank">ランクマッチで挑戦！</button>
@@ -153,12 +155,7 @@
     <b>カーブ</b>：最初は外側に出て、指定した向きに曲がって回り込む。<br><br>
     PCは <b>←→キー</b>で向き、<b>スペース長押し→離す</b>で発射（マウスでドラッグもOK）。打ち方は <b>1〜4 / Tキー</b>。<br>
     <b>鉛筆と定規は動く！</b> 鉛筆はコロコロ転がり、長い定規はぶつけるとグルンと回って相手をなぎ払うことも。机から落ちることもある。<br><br>
-    <b>消しゴムは5種類</b>から選べる。<br>
-    ふつうの消しゴム：普通のステータスだぞ。<br>
-    ツルツル消しゴム：めっちゃ滑る。当てた相手もツルッと滑らせる。でも当てられると止まらない。<br>
-    もちもち消しゴム：弾力で相手をボヨーンと弾き飛ばす。足はおそい。<br>
-    ちびちび消しゴム：小さくて当たりにくく、足が速い。軽いので当たると吹っ飛ぶ。<br>
-    ブッとび消しゴム：ぶつかると3回に1回、相手を空中にブッとばす。軽いので自分も飛ばされやすい。<br><br>
+    <b>消しゴムは5種類</b>から選べる。<div class="howEras" id="howEras"></div><br>
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
     <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、称号ランクが上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
     <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
@@ -208,6 +205,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261204"></script>
+<script src="game.js?v=demo20261204b"></script>
 </body>
 </html>
