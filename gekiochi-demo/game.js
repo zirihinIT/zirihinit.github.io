@@ -19,18 +19,18 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',tag:'クセがなく、いちばん扱いやすい',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
+  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',tag:'よく滑る。ぶつけられると止まらない',label:'ツルツル',desc:'めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',tag:'弾力で相手をはね飛ばす。足はおそい',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
    spd:0.9,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',tag:'激落王だけが持つ伝説の消しゴム',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
    spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,1],
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',tag:'小さくて速い。でも軽くて飛ばされやすい',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,1],
    spd:1.25,mu:8.5,m:0.8,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
-  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、3回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
+  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',tag:'当たりが強い。軽くて自分も飛ばされる',label:'ブッとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、3回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
    spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
@@ -483,7 +483,7 @@ const boardTex=canvasTex(1024,360,(g,w,h)=>{
   for(let i=0;i<40;i++){g.fillStyle=`rgba(255,255,255,${r()*0.05})`;g.fillRect(r()*w,r()*h,80+r()*200,20+r()*60)}
   g.fillStyle='rgba(255,255,255,.88)';g.font="140px 'Dela Gothic One', sans-serif";g.textAlign='center';g.fillText('激落！！',w/2,170);
   g.font="58px 'Dela Gothic One', sans-serif";g.fillText('消しゴムバトル',w/2,270);
-  g.font="34px 'M PLUS Rounded 1c', sans-serif";g.textAlign='left';g.fillText('日直：けしごむ',40,330);
+  g.font="34px 'Zen Kaku Gothic New', sans-serif";g.textAlign='left';g.fillText('日直：けしごむ',40,330);
 });
 const grainTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const r=mulberry32(5);for(let i=0;i<2600;i++){const v=150+r()*90|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3)}});
 const sleeveCache={};
@@ -527,7 +527,7 @@ const staffTex=canvasTex(1024,360,(g,w,h)=>{g.fillStyle='#2f5d46';g.fillRect(0,0
   for(const y0 of[60,210])for(let l=0;l<5;l++){g.beginPath();g.moveTo(30,y0+l*18);g.lineTo(w-30,y0+l*18);g.stroke()}
   const r=mulberry32(4);g.fillStyle='rgba(255,255,255,.88)';
   for(const y0 of[60,210])for(let i=0;i<14;i++){const x=110+i*62,y=y0+((r()*9)|0)*9;g.beginPath();g.ellipse(x,y,10,7,-0.4,0,7);g.fill();g.fillRect(x+8,y-46,3,46)}
-  g.font="bold 64px serif";g.fillText('♪',40,140);g.font="34px 'M PLUS Rounded 1c', sans-serif";g.fillText('きょうの歌：けしごむのうた',40,345)});
+  g.font="bold 64px serif";g.fillText('♪',40,140);g.font="34px 'Zen Kaku Gothic New', sans-serif";g.fillText('きょうの歌：けしごむのうた',40,345)});
 const portraitTex=canvasTex(256,320,(g,w,h)=>{g.fillStyle='#5a3a1e';g.fillRect(0,0,w,h);g.fillStyle='#2a2430';g.fillRect(16,16,w-32,h-80);
   g.fillStyle='#d9c7a8';g.beginPath();g.arc(w/2,110,46,0,7);g.fill();g.beginPath();g.ellipse(w/2,232,82,52,0,Math.PI,0);g.fill();
   g.fillStyle='#f1ead8';g.beginPath();for(let i=0;i<9;i++)g.arc(w/2-48+i*12,72+Math.sin(i)*6,14,0,7);g.fill();
@@ -770,7 +770,7 @@ const MODELS={
     return G},
   milk(){const G=new THREE.Group();
     const side=canvasTex(320,160,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#2f8cff';g.fillRect(0,0,w,18);g.fillRect(0,h-12,w,12);
-      g.fillStyle='#1b1430';g.font="800 56px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('牛乳',w*0.36,52);
+      g.fillStyle='#1b1430';g.font="700 56px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('牛乳',w*0.36,52);
       // 牛の顔
       const cx=w*0.36,cy=112;g.fillStyle='#fff';g.strokeStyle='#1b1430';g.lineWidth=4;
       g.beginPath();g.ellipse(cx-34,cy-16,10,6,-0.5,0,7);g.ellipse(cx+34,cy-16,10,6,0.5,0,7);g.fill();g.stroke();
@@ -778,7 +778,7 @@ const MODELS={
       g.beginPath();g.arc(cx-9,cy-2,3,0,7);g.arc(cx+9,cy-2,3,0,7);g.fill();
       g.fillStyle='#ffb3c4';g.beginPath();g.ellipse(cx,cy+12,17,10,0,0,7);g.fill();g.stroke();g.fillStyle='#1b1430';g.beginPath();g.arc(cx-6,cy+12,2.4,0,7);g.arc(cx+6,cy+12,2.4,0,7);g.fill();
       g.fillStyle='#ffd23f';g.beginPath();g.moveTo(cx-24,cy-24);g.lineTo(cx-18,cy-36);g.lineTo(cx-14,cy-22);g.moveTo(cx+24,cy-24);g.lineTo(cx+18,cy-36);g.lineTo(cx+14,cy-22);g.fill();
-      g.fillStyle='#1b1430';g.font="800 20px 'M PLUS Rounded 1c',sans-serif";g.fillText('200ml',w*0.82,h-34)});redraws.push(side);
+      g.fillStyle='#1b1430';g.font="700 20px 'Zen Kaku Gothic New',sans-serif";g.fillText('200ml',w*0.82,h-34)});redraws.push(side);
     const plain=toyMat(0xffffff,{roughness:0.6}),lab=toyMat(0xffffff,{map:side,roughness:0.6});
     const box=new THREE.Mesh(roundBox(1.35,0.68,0.98,0.04),[plain,plain,plain,plain,lab,lab]);box.position.x=-0.22;G.add(box);
     const tri=new THREE.Shape();tri.moveTo(0,-0.34);tri.lineTo(0.42,0);tri.lineTo(0,0.34);tri.lineTo(0,-0.34);
@@ -1400,7 +1400,7 @@ function sanitizeName(v){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g
 function rkRenderLobby(){
   if(RK.db)rkSeatLobby();
   const r=Math.round(rkRating()),t=tierOf(r),i=TIERS.indexOf(t),n=TIERS[i+1],p=RK.prof||{};
-  $('rkName').textContent=RK.name;$('rkTtl').textContent=TITLES[MY.title]?TITLES[MY.title].name:'';$('rkRate').textContent=r;$('rkRate').style.color=t.col;
+  $('rkName').textContent=RK.name;$('rkTtl').textContent=TITLES[MY.title]?TITLES[MY.title].name:'';$('rkRate').textContent=r;$('rkRate').classList.add('tc');$('rkRate').style.setProperty('--tc',t.col);
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
   $('rkKasu').textContent=rkKasu();gachaBadge();
   $('rkNext').textContent=n?`次のランクまで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
@@ -1410,7 +1410,7 @@ function vsCard(el,name,rating,k,sk,ti){
   el.innerHTML='';const t=tierOf(rating);
   const b=document.createElement('div');b.className='vn';b.textContent=name;
   const tl=document.createElement('div');tl.className='vtl';tl.textContent=TITLES[ti]?TITLES[ti].name:'';
-  const c=document.createElement('div');c.className='vr tc';c.textContent=Math.round(rating)+' pt';c.style.color=t.col;
+  const c=document.createElement('div');c.className='vr tc';c.textContent=Math.round(rating)+' pt';c.style.setProperty('--tc',t.col);
   const d=document.createElement('div');d.className='vt';d.textContent=ETYPES[k].name;
   el.append(b,tl,c,eraserIcon(k,sk),d);
 }
@@ -1610,7 +1610,7 @@ async function rkShowBoard(){
     const mkRow=(i,id,x)=>{const r=+x.rating||0,t=tierOf(r),row=document.createElement('div');row.className='brow'+(id===RK.uid?' me':'');
       const no=document.createElement('span');no.className='bno';no.textContent=i;
       const nm=document.createElement('span');nm.className='bnm';nm.textContent=sanitizeName(x.name)||'???';if(TITLES[x.title]){const sm=document.createElement('small');sm.textContent=TITLES[x.title].name;nm.append(sm)}
-      const rt=document.createElement('span');rt.className='brt tc';rt.textContent=Math.round(r)+'pt';rt.style.color=t.col;
+      const rt=document.createElement('span');rt.className='brt tc';rt.textContent=Math.round(r)+'pt';rt.style.setProperty('--tc',t.col);
       const wl=document.createElement('span');wl.className='bwl';wl.textContent=`${x.wins|0}勝${x.losses|0}敗`;
       row.append(no,nm,rt,wl);return row};
     list.forEach((d,k)=>el.appendChild(mkRow(k+1,d.id,d.x)));const i=list.length;
@@ -1641,7 +1641,7 @@ function homeRender(top,rank){
   const el=$('homeBoardList');el.innerHTML='';
   for(let k=0;k<3;k++){const d=top&&top[k],row=document.createElement('div');row.className='hbR'+(d&&d.id===RK.uid?' me':'')+(d?'':' empty');
     const no=document.createElement('b');no.textContent=(k+1)+'位';const nm=document.createElement('span');nm.textContent=d?(sanitizeName(d.x.name)||'???'):(top?'空席':'—');if(d&&TITLES[d.x.title]){const sm=document.createElement('small');sm.textContent=TITLES[d.x.title].name;nm.append(sm)}
-    const rt=document.createElement('i');rt.className='tc';rt.textContent=d?Math.round(+d.x.rating||0)+'pt':'';if(d)rt.style.color=tierOf(+d.x.rating||0).col;row.append(no,nm,rt);el.appendChild(row)}}
+    const rt=document.createElement('i');rt.className='tc';rt.textContent=d?Math.round(+d.x.rating||0)+'pt':'';if(d)rt.style.setProperty('--tc',tierOf(+d.x.rating||0).col);row.append(no,nm,rt);el.appendChild(row)}}
 async function homeBoardLoad(){
   const on=homeBoardOn();$('homeBoard').classList.toggle('hidden',!on);$('meBar').classList.toggle('hidden',!on);if(!on)return;
   if(!$('homeBoardList').children.length)homeRender(null,0);
@@ -1705,9 +1705,11 @@ let pickSel=null;
 function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=canPick(game.myType)?game.myType:0;const k=pickSel,T=ETYPES[k],lock=!canPick(k);
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
-  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${jpWrap(lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc)}</div>
-  ${!lock&&T.abil?`<div class="ab"><span class="abN">能力「${escH(T.abil[0])}」</span><span class="abT">${jpWrap(T.abil[1])}</span></div>`:''}
-  <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
+  // 常に出すのは「名前・特徴1行・能力名」だけ。能力の説明は能力名をタップしたときだけ開く。数値は選んでいる1体だけ
+  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l=""></div></div><div class="nm">${lock?'？？？':T.name}</div>
+  <div class="tg">${escH(lock?'勝ち抜き戦で10人目を倒すと使える':T.tag)}</div>
+  ${lock?'<div class="ab">能力：？？？</div>':T.abil?`<details class="ab"><summary>能力：${escH(T.abil[0])}</summary><div class="abT">${jpWrap(T.abil[1])}</div></details>`:'<div class="ab none"></div>'}
+  <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar"><i style="width:${lock?0:v*20}%"></i></span><b>${lock?'?':v}</b></div>`).join('')}</div>`;
   $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
 pickRender();
 document.querySelectorAll('#cards .card').forEach(b=>b.onclick=()=>{ac();pickSel=+b.dataset.k;if(canPick(pickSel))game.myType=pickSel;pickRender();
@@ -1730,7 +1732,9 @@ function hwGo(i){hwIdx=clamp(i,0,HW_N-1);$('hwTrack').style.transform=`translate
   if(howNext)$('bHowGo').textContent=hwIdx===HW_N-1?'わかった！あそぶ':'とばしてあそぶ';}
 function openHowto(next){stat('howto');howNext=next||null;hwGo(0);
   $('bHowGo').classList.toggle('hidden',!howNext);$('bHowBack').classList.toggle('hidden',!!howNext);
-  document.querySelector('.hwMore').open=false;showScreen('howto')}
+  $('hwMore').open=false;$('howto').classList.remove('more');showScreen('howto')}
+// くわしいルールを開いたら、スライドはたたんでルールだけを画面に収める（ボタンが画面の外に出ない）
+$('hwMore').addEventListener('toggle',()=>{$('howto').classList.toggle('more',$('hwMore').open);$('hwMore').querySelector('summary').textContent=$('hwMore').open?'くわしいルールをとじる':'くわしいルール'});
 function closeHowto(){howSeen=true;try{LS.setItem('gekiochiHow','1')}catch(e){}
   const n=howNext;howNext=null;if(n)n();else showScreen('title')}
 $('hwPrev').onclick=()=>{SFX.click();hwGo(hwIdx-1)};$('hwNext').onclick=()=>{SFX.click();hwGo(hwIdx+1)};
@@ -1991,7 +1995,8 @@ function frame(now){
   }
   $('gauge').classList.toggle('hidden',!((ph==='power'&&isMyTurn())||(ph==='wait'&&game.remoteSub==='power')));
   tutUpdate();
-  $('aimHint').style.opacity=!$('ghost').classList.contains('hidden')?0:(ph==='power'&&isMyTurn())?0.25:1;
+  // 操作の説明は最初の数回だけ（慣れたらバトル中は出さない）
+  $('aimHint').style.opacity=TUT.n>=5||!$('ghost').classList.contains('hidden')?0:(ph==='power'&&isMyTurn())?0.25:1;
   $('gfill').style.height=(game.shot.power*100).toFixed(1)+'%';$('gauge').classList.toggle('hot',game.shot.power>0.85);
   updateParts(rdt*ts);updateCamera(rdt);syncMeshes(rdt*ts);updateAimViz();updateFinger(rdt);drawFX(rdt);updateTimer();
   renderer.render(scene,camera);
