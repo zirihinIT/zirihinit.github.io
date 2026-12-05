@@ -321,11 +321,11 @@ const SFX={
     noise(0.025,4000,'highpass',0.9);
     noise(0.09,1700,'bandpass',0.7+p*0.5);
     tone(2200,500,0.05,'square',0.12);
-    tone(170,38,0.32,'sine',0.5+p*0.5);
+    tone(170,38,0.32,'sine',0.17+p*0.17); // デモ版：「ドゥン」がうるさいので約1/3に
     sweep(0.45+p*0.25,500,3500+p*2500,1.2,0.25+p*0.45,0.02);
   },
   max(){tone(1320,1320,0.08,'square',0.07);tone(1760,1760,0.12,'square',0.07,0.07)},
-  hit(p){const v=Math.min(1,p/12);noise(0.14,900,'lowpass',0.35+0.6*v);tone(190,45,0.2,'sine',0.25+0.5*v)},
+  hit(p){const v=Math.min(1,p/12);noise(0.14,900,'lowpass',0.35+0.6*v);tone(190,45,0.2,'sine',0.12+0.25*v)},
   pencil(p){tone(760,520,0.08,'triangle',0.06+0.15*Math.min(1,p/6));noise(0.04,2500,'bandpass',0.25)},
   ruler(p){tone(340,230,0.13,'triangle',0.1+0.22*Math.min(1,p/8));noise(0.07,1300,'bandpass',0.4)},
   boing(p){const v=Math.min(1,p/10);tone(150,560,0.22,'sine',0.2+0.3*v);tone(560,240,0.25,'sine',0.15+0.2*v,0.16)},
@@ -378,7 +378,7 @@ function bgmUpdate(){
   if(Math.abs(f-bgmFilt)>30){bgmFilt=f;BGM.filt.frequency.setTargetAtTime(f,AC.currentTime,slowT>0?0.05:0.03)}
 }
 function bgmHit(kind){if(!BGM.gain||!BGM.on||!VOL.bgm)return;const t=AC.currentTime+0.005;
-  if(kind==='crash')DR.crash(t,1.1);else if(kind==='boom'){DR.kick(t,1.2);DR.crash(t,0.8)}}
+  if(kind==='crash')DR.crash(t,1.1);else if(kind==='boom'){DR.kick(t,0.6);DR.crash(t,0.8)}}
 function iOsc(t,type,f,dur,vol,o={}){
   const a=AC,os=a.createOscillator(),g=a.createGain();os.type=type;os.frequency.setValueAtTime(f,t);
   if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.toT||dur));if(o.det)os.detune.value=o.det;
