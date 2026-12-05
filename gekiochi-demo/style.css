@@ -287,9 +287,6 @@ body:has(#hud:not(.hidden)) #demoTag{display:none}
 /* デモ版 2026-12-05：ホームの3ボタン。文字はランクマッチと同じ書体、副文は細字。色は赤青をやめる */
 #title .btn.mode{font-family:'Zen Kaku Gothic New',sans-serif;font-weight:700;letter-spacing:.04em}
 #title .btn.mode small{font-family:'Zen Kaku Gothic New',sans-serif;font-weight:500;letter-spacing:0;opacity:.85}
-#bCpu{background:var(--m1,#3f8f5f);color:var(--m1t,#fff)}#bNet{background:var(--m2,#7b5cd6);color:var(--m2t,#fff)}
-body.palB{--m1:#9be3c4;--m1t:#1b1430;--m2:#c9b8ff;--m2t:#1b1430}
-body.palC{--m1:#fff;--m1t:#1b1430;--m2:#fff;--m2t:#1b1430}
 /* ===== デモ版 2026-12-05：書体を2つに固定 =====
    タイトル「激落！！」「消しゴムバトル！！」だけ Dela Gothic One、それ以外は Zen Kaku Gothic New（500/700）。丸ゴシックは使わない */
 html,body{font-family:'Zen Kaku Gothic New',sans-serif;font-weight:500}
@@ -309,3 +306,15 @@ button,input,select,textarea{font-family:'Zen Kaku Gothic New',sans-serif}
 *{paint-order:stroke fill}
 /* 幅の狭いスマホでは「消しゴムバトル！！」が画面からはみ出すので、画面幅に収まるまで縮める（広い画面では44px） */
 @media(max-width:460px){.lgSub{font-size:min(44px,calc((100vw - 24px)/9.4))}.lgMain{font-size:min(52px,calc((100vw - 24px)/5.6))}}
+
+/* ===== デモ版 2026-12-05：ホームのモードボタン =====
+   3つとも同じ生成り地・墨色の文字・細い墨色の線。色で目立たせるのはランクマッチだけ（朱色ベタ）。
+   勝ち抜き戦とネット対戦は色ではなく文字と小さなアイコンで区別。影は薄く下方向だけ、太い縁取りなし */
+#title .btn.mode{background:#F7F3EA;color:#222;border:1.5px solid #222;box-shadow:0 3px 0 rgba(34,34,34,.18);-webkit-text-stroke:0;text-shadow:none}
+#title .btn.mode small{color:#222;opacity:.75}
+#title .btn.rank{background:#C8402A;color:#fff;border-color:#222}
+#title .btn.rank::after{display:none}
+#title .btn.rank small{color:#fff;opacity:.9}
+#title .btn.rank.locked{background:#F7F3EA;color:#222}#title .btn.rank.locked small{color:#222}
+#title .btn.mode .mT{display:inline-flex;align-items:center;gap:6px}
+#title .mIc{width:18px;height:18px;flex:none}
