@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 // ===== デモ版（/gekiochi-demo/）の設定：中身は本家と同じ。記録先とセーブだけ本家と分ける =====
 // 本家と同じドメインなので、端末のセーブは「gekiochiDemo:」付きの別キーに書く。読むときは本家のセーブを引き継ぐ（本家側のセーブは書き換えない）
-const DEMO=true,DEMO_VER='demo-20261205';
+const TOUT_MAX=3;const DEMO=true,DEMO_VER='demo-20261205';
 const LS={getItem(k){const v=localStorage.getItem('gekiochiDemo:'+k);return v!==null?v:localStorage.getItem(k)},setItem(k,v){localStorage.setItem('gekiochiDemo:'+k,v)}};
 
 // ================= 定数 =================
@@ -1027,7 +1027,7 @@ function startMatch(mode,seed,first,types,need,keepBgm){
   bgmPlay('battle',!keepBgm);game.need=need||2;
   game.turnLimit=(mode==='net'||game.ranked)?TURN_SEC:0;
   game.token++;game.mode=mode;game.seed=seed;game.types=types.slice();applyLooks(game.types);game.score=[0,0];game.round=1;
-  game.draws=0;game.abil={};game.logged=false;game.guard=game.types.map(k=>k===0?GUARD_N:0);
+  game.draws=0;game.abil={};game.tout=[0,0];game.logged=false;game.guard=game.types.map(k=>k===0?GUARD_N:0);
   game.pendingShot=null;game.pendingSettle=null;game.waitSettle=false;game.againMe=game.againRemote=false;
   showScreen(null);$('hud').classList.remove('hidden');
   startRound(first);
@@ -1133,6 +1133,10 @@ function fireShot(sh){
 // 時間切れ：その手はパスして相手の番へ
 function passTurn(){
   chargeStop();drag=null;game.kbCharge=false;game.cpuAnim=null;game.phase='between';showPanel(null);
+  // デモ版：ランクマッチ荒らし対策。1試合で時間切れ3回なら強制敗北（両端末とも同じ passTurn を通るので結果は一致）
+  if(game.ranked&&game.tout){const p=game.shooter;game.tout[p]++;
+    if(game.tout[p]>=TOUT_MAX){pop('時間切れ3回！','mid');SFX.buzz();toast(p===myIdx()?'時間切れが3回になったため負けになりました':'相手が時間切れ3回のため、あなたの勝ち！');later(()=>endMatch(1-p),900);return}
+    if(p===myIdx())toast(`時間切れ ${game.tout[p]}/${TOUT_MAX}（${TOUT_MAX}回で負け）`)}
   pop('時間切れ！','mid');SFX.buzz();game.shooter=1-game.shooter;later(beginTurn,1200);
 }
 function doTimeout(){if(!isMyTurn()||!aiming())return;if(game.mode==='net')netSend({t:'pass'});passTurn()}
@@ -1399,7 +1403,7 @@ function rkRenderLobby(){
   $('rkTier').textContent=t.name;$('rkTier').style.background=t.col;$('rkName').textContent=RK.name+' ✎';$('rkNameHint').classList.toggle('hidden',!RK.autoName);$('rkRate').textContent=r;
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
   $('rkKasu').textContent=rkKasu();gachaBadge();
-  $('rkNext').textContent=n?`次の称号「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
+  $('rkNext').textContent=n?`次の階級「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
 }
 function eraserIcon(k,sk){const d=document.createElement('div'),S2=SKINS[sk];d.className='eras k'+k;d.dataset.l=ETYPES[k].label;d.style.setProperty('--b','#'+(S2?S2.body:ETYPES[k].body).toString(16).padStart(6,'0'));return d}
 function vsCard(el,name,rating,k,sk,ti){
@@ -1556,7 +1560,7 @@ async function rkReportEnd(won){
   el.innerHTML='';
   const a=document.createElement('div');a.textContent='レート';
   const b=document.createElement('div');b.className='big';b.innerHTML=`${pre} → ${now} <span class="${dl>=0?'up':'dn'}">(${dl>=0?'+':''}${dl})</span>`;
-  const c=document.createElement('div');c.textContent='称号：'+t1.name;
+  const c=document.createElement('div');c.textContent='階級：'+t1.name;
   el.append(a,b,c);
   if(t1!==t0){const e=document.createElement('div');e.className='tch';e.textContent=TIERS.indexOf(t1)>TIERS.indexOf(t0)?`ランクアップ！「${t1.name}」`:`ランクダウン…「${t1.name}」`;el.append(e)}
   const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${kasu}）`+(kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
@@ -1644,7 +1648,7 @@ $('bNameOk').onclick=async()=>{const n=sanitizeName($('nameIn').value);if(!n){to
   if(af==='gacha')gachaOpen();else if(af==='title'){dressRender();showScreen('rankDress')}else{rkRenderLobby();showScreen('rankLobby')}};
 $('nameIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('bNameOk').click()});
 $('bNameBack').onclick=()=>{SFX.click();if(RK.name){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
-$('bRename').onclick=$('rkName').onclick=()=>{SFX.click();$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
+$('rkName').onclick=()=>{SFX.click();$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
 $('bQueue').onclick=()=>{SFX.click();game.pickFor='rank';showScreen('pickMenu')};
 $('bBoard').onclick=()=>{SFX.click();rkShowBoard()};
 let dressFrom='title';

@@ -67,7 +67,7 @@
     <div class="seatMsg sm hidden" id="rkSeat"></div>
   </div>
   <button class="btn rank" id="bQueue">マッチング開始！</button>
-  <div class="row2"><button class="btn ghost sm" id="bBoard">ランキング</button><button class="btn ghost sm" id="bRename">名前を変える</button></div>
+  <button class="btn ghost" id="bBoard">ランキング</button>
   <button class="btn ghost" id="bRankBack">もどる</button>
   <div class="rnote">※ 対戦中に抜けると負け扱いになります</div>
 </div>
@@ -155,8 +155,8 @@
     <div id="howEras"></div><br>
 
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
-    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、称号ランクが上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
-    <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
+    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、階級が上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
+    <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。ランクマッチでは1試合に3回時間切れすると負け。
   </div>
   </details>
   <button class="btn red hidden" id="bHowGo">わかった！あそぶ</button>
@@ -203,6 +203,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205g"></script>
+<script src="game.js?v=demo20261205h"></script>
 </body>
 </html>
