@@ -16,9 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://zirihinit.github.io/gekiochi/ogp.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261205e">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=demo20261205k">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,9 +31,9 @@
     </div>
   </div>
   <div class="sub">消しゴムを指で弾いて、相手を机から叩き落とせ！</div>
-  <button class="btn rank mode" id="bRank">ランクマッチ</button>
-  <button class="btn red mode" id="bCpu">勝ち抜き戦<small id="bestTxt">どこまで勝ち抜ける？</small></button>
-  <button class="btn blue mode" id="bNet">ネット対戦<small>友達とコードで対戦</small></button>
+  <button class="btn rank mode" id="bRank">ランクマッチ<small>全国の誰かと勝負</small></button>
+  <button class="btn mode" id="bCpu"><span class="mT"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>勝ち抜き戦</span><small id="bestTxt">どこまで勝ち抜ける？</small></button>
+  <button class="btn mode" id="bNet"><span class="mT"><svg class="mIc" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16.5" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M11.5 15.2c1.2-.8 3-1.2 5-1.2 2.7 0 4.9 1.8 5.5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>ネット対戦</span><small>友達とコードで対戦</small></button>
   <div class="subBar"><button id="bGacha"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ff4b3e" stroke="#1b1430" stroke-width="2.4"/><path d="M3.2 12a8.8 8.8 0 0 0 17.6 0z" fill="#fff" stroke="#1b1430" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="#1b1430" stroke-width="2.2"/></svg><span>ガチャ</span></button><button id="bDress"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z" fill="#7fd2ff" stroke="#1b1430" stroke-width="2.2" stroke-linejoin="round"/></svg><span>きせかえ</span></button><button id="bHow"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ffd23f" stroke="#1b1430" stroke-width="2.4"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.9.4-1.2 1-1.2 1.9" fill="none" stroke="#1b1430" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#1b1430"/></svg><span>あそびかた</span></button></div>
 </div>
 
@@ -203,6 +202,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205h"></script>
+<script src="game.js?v=demo20261205j"></script>
 </body>
 </html>

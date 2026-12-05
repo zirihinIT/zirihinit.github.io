@@ -21,16 +21,16 @@ const PEER_PFX='gekiochi-keshigomu-v3-';
 const ETYPES=[
   {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'つるつる消しゴム',rr:0.11,clear:1,short:'つるつる',label:'つるつる',desc:'めっちゃ滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
+  {name:'つるつる消しゴム',rr:0.11,clear:1,short:'つるつる',label:'つるつる',desc:'めっちゃ滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、25%（4分の1）の確率で、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、25%（4分の1）の確率で、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
    spd:0.95,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、25%（4分の1）の確率で、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
    spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,2],
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、25%（4分の1）の確率で、衝撃が2倍になる。'],stats:[5,3,2,2],
    spd:1.25,mu:8.5,m:0.9,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
-  {name:'とびとび消しゴム',rr:0.3,stripe:1,short:'とびとび',label:'とびとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、4回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
+  {name:'とびとび消しゴム',rr:0.3,stripe:1,short:'とびとび',label:'とびとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、25%（4分の1）の確率で、相手を空中にブッとばす。'],stats:[4,3,4,2],
    spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
@@ -321,11 +321,11 @@ const SFX={
     noise(0.025,4000,'highpass',0.9);
     noise(0.09,1700,'bandpass',0.7+p*0.5);
     tone(2200,500,0.05,'square',0.12);
-    tone(170,38,0.32,'sine',0.5+p*0.5);
+    tone(170,38,0.32,'sine',0.17+p*0.17); // デモ版：「ドゥン」がうるさいので約1/3に
     sweep(0.45+p*0.25,500,3500+p*2500,1.2,0.25+p*0.45,0.02);
   },
   max(){tone(1320,1320,0.08,'square',0.07);tone(1760,1760,0.12,'square',0.07,0.07)},
-  hit(p){const v=Math.min(1,p/12);noise(0.14,900,'lowpass',0.35+0.6*v);tone(190,45,0.2,'sine',0.25+0.5*v)},
+  hit(p){const v=Math.min(1,p/12);noise(0.14,900,'lowpass',0.35+0.6*v);tone(190,45,0.2,'sine',0.12+0.25*v)},
   pencil(p){tone(760,520,0.08,'triangle',0.06+0.15*Math.min(1,p/6));noise(0.04,2500,'bandpass',0.25)},
   ruler(p){tone(340,230,0.13,'triangle',0.1+0.22*Math.min(1,p/8));noise(0.07,1300,'bandpass',0.4)},
   boing(p){const v=Math.min(1,p/10);tone(150,560,0.22,'sine',0.2+0.3*v);tone(560,240,0.25,'sine',0.15+0.2*v,0.16)},
@@ -378,7 +378,7 @@ function bgmUpdate(){
   if(Math.abs(f-bgmFilt)>30){bgmFilt=f;BGM.filt.frequency.setTargetAtTime(f,AC.currentTime,slowT>0?0.05:0.03)}
 }
 function bgmHit(kind){if(!BGM.gain||!BGM.on||!VOL.bgm)return;const t=AC.currentTime+0.005;
-  if(kind==='crash')DR.crash(t,1.1);else if(kind==='boom'){DR.kick(t,1.2);DR.crash(t,0.8)}}
+  if(kind==='crash')DR.crash(t,1.1);else if(kind==='boom'){DR.kick(t,0.6);DR.crash(t,0.8)}}
 function iOsc(t,type,f,dur,vol,o={}){
   const a=AC,os=a.createOscillator(),g=a.createGain();os.type=type;os.frequency.setValueAtTime(f,t);
   if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+(o.toT||dur));if(o.det)os.detune.value=o.det;
@@ -475,7 +475,7 @@ function makeWood(seed,txt,tx,ty){return canvasTex(1024,666,(g,w,h)=>{
   for(let i=0;i<240;i++){const y=r()*h,amp=3+r()*9,ph=r()*6,f=0.003+r()*0.008;
     g.strokeStyle=`rgba(${110+r()*40|0},${60+r()*25|0},25,${0.12+r()*0.22})`;g.lineWidth=1+r()*3;g.beginPath();
     for(let x=0;x<=w;x+=8){const yy=y+Math.sin(x*f+ph)*amp+Math.sin(x*f*3.1+ph)*amp*0.3;x?g.lineTo(x,yy):g.moveTo(x,yy)}g.stroke()}
-  g.fillStyle='rgba(50,50,70,.25)';g.font="bold 40px sans-serif";
+  g.fillStyle='rgba(50,50,70,.25)';g.font="700 40px 'Zen Kaku Gothic New',sans-serif";
   g.save();g.translate(tx,ty);g.rotate(-0.15);g.fillText(txt,0,0);g.restore();
 })}
 const woodTexes=[makeWood(7,'ここに落書き',120,600),makeWood(19,'ねむい…',760,110)];
@@ -486,15 +486,15 @@ const boardTex=canvasTex(1024,360,(g,w,h)=>{
   for(let i=0;i<40;i++){g.fillStyle=`rgba(255,255,255,${r()*0.05})`;g.fillRect(r()*w,r()*h,80+r()*200,20+r()*60)}
   g.fillStyle='rgba(255,255,255,.88)';g.font="140px 'Dela Gothic One', sans-serif";g.textAlign='center';g.fillText('激落！！',w/2,170);
   g.font="58px 'Dela Gothic One', sans-serif";g.fillText('消しゴムバトル',w/2,270);
-  g.font="34px 'M PLUS Rounded 1c', sans-serif";g.textAlign='left';g.fillText('日直：けしごむ',40,330);
+  g.font="500 34px 'Zen Kaku Gothic New', sans-serif";g.textAlign='left';g.fillText('日直：けしごむ',40,330);
 });
 const grainTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const r=mulberry32(5);for(let i=0;i<2600;i++){const v=150+r()*90|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3)}});
 const sleeveCache={};
 function sleeveTex(col,label){const key=col+label;if(sleeveCache[key])return sleeveCache[key];
   const t=canvasTex(512,256,(g,w,h)=>{
     g.fillStyle=col;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(0,h*0.1,w,h*0.07);g.fillRect(0,h*0.83,w,h*0.07);
-    let fs=118;g.font=`900 ${fs}px 'Dela Gothic One', sans-serif`;const mw=g.measureText(label).width;
-    if(mw>430){fs=Math.floor(fs*430/mw);g.font=`900 ${fs}px 'Dela Gothic One', sans-serif`}
+    let fs=118;g.font=`700 ${fs}px 'Zen Kaku Gothic New', sans-serif`;const mw=g.measureText(label).width;
+    if(mw>430){fs=Math.floor(fs*430/mw);g.font=`700 ${fs}px 'Zen Kaku Gothic New', sans-serif`}
     g.textAlign='center';g.textBaseline='middle';
     g.lineWidth=fs*0.12;g.strokeStyle='#1b1430';g.strokeText(label,w/2,h/2+4);g.fillStyle='#fff';g.fillText(label,w/2,h/2+4);
   });redraws.push(t);return sleeveCache[key]=t}
@@ -502,9 +502,9 @@ const PLCOL=['#ff4b3e','#2f8cff'];
 redraws.push(boardTex);
 // 定規の目盛り
 const rulerTex=canvasTex(1024,96,(g,w,h)=>{
-  g.fillStyle='#c8eefc';g.fillRect(0,0,w,h);g.fillStyle='#1d3b5e';g.font="bold 20px sans-serif";g.textAlign='center';
+  g.fillStyle='#c8eefc';g.fillRect(0,0,w,h);g.fillStyle='#1d3b5e';g.font="700 20px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';
   for(let i=0;i<=200;i++){const x=24+i*(w-48)/200,l=i%10===0?34:i%5===0?22:12;g.fillRect(x-0.8,0,1.6,l);if(i%10===0&&i<200)g.fillText(String(i/10),x,58)}
-  g.font="bold 18px sans-serif";g.textAlign='right';g.fillText('GEKIOCHI 20cm',w-30,86);
+  g.font="700 18px 'Zen Kaku Gothic New',sans-serif";g.textAlign='right';g.fillText('GEKIOCHI 20cm',w-30,86);
 });
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>redraws.forEach(t=>t._redraw()));
 
@@ -517,7 +517,7 @@ const corkTex=canvasTex(512,256,(g,w,h)=>{g.fillStyle='#b98a55';g.fillRect(0,0,w
   const cols=['#fff','#fff7c2','#d8f0ff','#ffe0ec','#e2ffd8'];
   for(let i=0;i<7;i++){const x=20+i*70+r()*10,y=20+r()*60,pw=56,ph=70+r()*40;g.fillStyle=cols[i%5];g.fillRect(x,y,pw,ph);
     g.fillStyle='rgba(60,60,80,.45)';for(let l=0;l<5;l++)g.fillRect(x+6,y+12+l*12,pw-12-r()*16,3);g.fillStyle='#e23b3b';g.beginPath();g.arc(x+pw/2,y+4,4,0,7);g.fill()}
-  g.fillStyle='#fff';g.fillRect(200,180,120,50);g.fillStyle='#1b1430';g.font="bold 26px sans-serif";g.textAlign='center';g.fillText('今月の目標',260,205);g.font="18px sans-serif";g.fillText('机から落ちない',260,226)});
+  g.fillStyle='#fff';g.fillRect(200,180,120,50);g.fillStyle='#1b1430';g.font="700 26px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';g.fillText('今月の目標',260,205);g.font="500 18px 'Zen Kaku Gothic New',sans-serif";g.fillText('机から落ちない',260,226)});
 const clockTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.beginPath();g.arc(128,128,124,0,7);g.fill();g.lineWidth=12;g.strokeStyle='#333';g.stroke();
   g.fillStyle='#333';for(let i=0;i<12;i++){const a=i*Math.PI/6;g.fillRect(128+Math.cos(a)*100-4,128+Math.sin(a)*100-4,8,8)}
   g.lineCap='round';g.lineWidth=10;g.beginPath();g.moveTo(128,128);g.lineTo(128,62);g.stroke();g.lineWidth=7;g.beginPath();g.moveTo(128,128);g.lineTo(188,140);g.stroke()});
@@ -530,11 +530,11 @@ const staffTex=canvasTex(1024,360,(g,w,h)=>{g.fillStyle='#2f5d46';g.fillRect(0,0
   for(const y0 of[60,210])for(let l=0;l<5;l++){g.beginPath();g.moveTo(30,y0+l*18);g.lineTo(w-30,y0+l*18);g.stroke()}
   const r=mulberry32(4);g.fillStyle='rgba(255,255,255,.88)';
   for(const y0 of[60,210])for(let i=0;i<14;i++){const x=110+i*62,y=y0+((r()*9)|0)*9;g.beginPath();g.ellipse(x,y,10,7,-0.4,0,7);g.fill();g.fillRect(x+8,y-46,3,46)}
-  g.font="bold 64px serif";g.fillText('♪',40,140);g.font="34px 'M PLUS Rounded 1c', sans-serif";g.fillText('きょうの歌：けしごむのうた',40,345)});
+  g.font="700 64px 'Zen Kaku Gothic New',sans-serif";g.fillText('♪',40,140);g.font="500 34px 'Zen Kaku Gothic New', sans-serif";g.fillText('きょうの歌：けしごむのうた',40,345)});
 const portraitTex=canvasTex(256,320,(g,w,h)=>{g.fillStyle='#5a3a1e';g.fillRect(0,0,w,h);g.fillStyle='#2a2430';g.fillRect(16,16,w-32,h-80);
   g.fillStyle='#d9c7a8';g.beginPath();g.arc(w/2,110,46,0,7);g.fill();g.beginPath();g.ellipse(w/2,232,82,52,0,Math.PI,0);g.fill();
   g.fillStyle='#f1ead8';g.beginPath();for(let i=0;i<9;i++)g.arc(w/2-48+i*12,72+Math.sin(i)*6,14,0,7);g.fill();
-  g.fillStyle='#e8dcc0';g.fillRect(40,h-54,w-80,34);g.fillStyle='#3a2a18';g.font="bold 22px sans-serif";g.textAlign='center';g.fillText('なぞの作曲家',w/2,h-30)});
+  g.fillStyle='#e8dcc0';g.fillRect(40,h-54,w-80,34);g.fillStyle='#3a2a18';g.font="700 22px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';g.fillText('なぞの作曲家',w/2,h-30)});
 const curtainTex=canvasTex(256,64,(g,w,h)=>{for(let x=0;x<w;x++){const v=Math.sin(x/w*Math.PI*8);g.fillStyle=`rgb(${150+v*40|0},${22+v*10|0},${34+v*10|0})`;g.fillRect(x,0,1,h)}});
 // 体育館
 const gymFloorTex=canvasTex(1024,1024,(g,w,h)=>{g.fillStyle='#e0b67c';g.fillRect(0,0,w,h);const r=mulberry32(21);
@@ -766,14 +766,14 @@ const MODELS={
     wood.wrapS=wood.wrapT=THREE.RepeatWrapping;wood.repeat.set(0.6,0.6);
     const p=new THREE.Mesh(geo,toyMat(0xffffff,{map:wood,roughness:0.5}));p.position.y=-0.04;G.add(p);
     const lg=new THREE.PlaneGeometry(0.5,0.92);lg.rotateX(-Math.PI/2);lg.rotateY(Math.PI/2);
-    const lt=canvasTex(160,300,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#1b1430';g.font="128px 'Yuji Syuku','Yu Mincho','Hiragino Mincho ProN',serif";g.textAlign='center';g.textBaseline='middle';
+    const lt=canvasTex(160,300,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#1b1430';g.font="700 128px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';g.textBaseline='middle';
       g.fillText('王',w/2,h*0.27);g.fillText('将',w/2,h*0.74)});lt.center.set(0.5,0.5);lt.rotation=Math.PI;redraws.push(lt);
     const label=new THREE.Mesh(lg,new THREE.MeshStandardMaterial({map:lt,transparent:true,roughness:0.5}));
     label.position.set(-0.12,0.33,0);G.add(label);
     return G},
   milk(){const G=new THREE.Group();
     const side=canvasTex(320,160,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#2f8cff';g.fillRect(0,0,w,18);g.fillRect(0,h-12,w,12);
-      g.fillStyle='#1b1430';g.font="800 56px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('牛乳',w*0.36,52);
+      g.fillStyle='#1b1430';g.font="700 56px 'Zen Kaku Gothic New',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('牛乳',w*0.36,52);
       // 牛の顔
       const cx=w*0.36,cy=112;g.fillStyle='#fff';g.strokeStyle='#1b1430';g.lineWidth=4;
       g.beginPath();g.ellipse(cx-34,cy-16,10,6,-0.5,0,7);g.ellipse(cx+34,cy-16,10,6,0.5,0,7);g.fill();g.stroke();
@@ -781,7 +781,7 @@ const MODELS={
       g.beginPath();g.arc(cx-9,cy-2,3,0,7);g.arc(cx+9,cy-2,3,0,7);g.fill();
       g.fillStyle='#ffb3c4';g.beginPath();g.ellipse(cx,cy+12,17,10,0,0,7);g.fill();g.stroke();g.fillStyle='#1b1430';g.beginPath();g.arc(cx-6,cy+12,2.4,0,7);g.arc(cx+6,cy+12,2.4,0,7);g.fill();
       g.fillStyle='#ffd23f';g.beginPath();g.moveTo(cx-24,cy-24);g.lineTo(cx-18,cy-36);g.lineTo(cx-14,cy-22);g.moveTo(cx+24,cy-24);g.lineTo(cx+18,cy-36);g.lineTo(cx+14,cy-22);g.fill();
-      g.fillStyle='#1b1430';g.font="800 20px 'M PLUS Rounded 1c',sans-serif";g.fillText('200ml',w*0.82,h-34)});redraws.push(side);
+      g.fillStyle='#1b1430';g.font="700 20px 'Zen Kaku Gothic New',sans-serif";g.fillText('200ml',w*0.82,h-34)});redraws.push(side);
     const plain=toyMat(0xffffff,{roughness:0.6}),lab=toyMat(0xffffff,{map:side,roughness:0.6});
     const box=new THREE.Mesh(roundBox(1.35,0.68,0.98,0.04),[plain,plain,plain,plain,lab,lab]);box.position.x=-0.22;G.add(box);
     const tri=new THREE.Shape();tri.moveTo(0,-0.34);tri.lineTo(0.42,0);tri.lineTo(0,0.34);tri.lineTo(0,-0.34);
