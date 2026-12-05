@@ -19,20 +19,20 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
-   spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に3回まで打ち消す。'],stats:[3,3,3,3],
+   spd:1.0,mu:9,m:1.05,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
   {name:'つるつる消しゴム',rr:0.11,clear:1,short:'つるつる',label:'つるつる',desc:'めっちゃ滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
-   spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
-   spd:0.95,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
+   spd:1.15,mu:7.8,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、5回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
+   spd:0.9,mu:11,m:1.15,rest:1.1,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,5],
-   spd:1.0,mu:9,m:1.3, // デモ版：重く（本家 1.12）
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、10回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,5],
+   spd:0.9,mu:9,m:1.3, // デモ版：重く（本家 1.12）
   rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
   {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,2],
    spd:1.25,mu:8.5,m:0.9,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
   {name:'とびとび消しゴム',rr:0.3,stripe:1,short:'とびとび',label:'とびとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、4回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
-   spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
+   spd:1.1,mu:9,m:0.95,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
 const PLAYABLE=[0,1,2,4,5],randType=()=>PLAYABLE[(Math.random()*PLAYABLE.length)|0];
@@ -109,9 +109,9 @@ const BUTTOBI_P=1/4;   // デモ版：本家は1/3（強すぎたので下げて
 // ===== 能力（デモ版で追加）。ブッとびと同じく盤面から決まる乱数で判定し、予測線とCPUの読みには入れない =====
 const CRIT_P=0.25,CRIT_MUL=2.0;     // ちびちび「きめるぜ！」：自分のショットで当てた一撃の衝撃（相手が受ける力積）×2.0
 const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「すべすべ」：相手のターンにぶつけられたとき、ぶつけてきた相手の摩擦を止まるまで5%にする
-const ZUSHI_P=0.25;                 // おうごん「ずっしり」：ぶつけられたとき、その場から動かない
-const STICK_P=0.25,STICK_IN=0.35;   // もちもち「もちっとな」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
-const GUARD_N=2;                    // ふつう「ふつう」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に2回まで打ち消す
+const ZUSHI_P=0.1;                 // おうごん「ずっしり」：ぶつけられたとき、その場から動かない
+const STICK_P=0.2,STICK_IN=0.35;   // もちもち「もちっとな」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
+const GUARD_N=3;                    // ふつう「ふつう」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に3回まで打ち消す
 const ABIL_COL={0:'#7a5cff',1:'#2fb3ff',2:'#ff6fa5',3:'#e0a800',4:'#ff3b2f',5:'#ff8a1a'};
 const abilHTML=k=>{const T=ETYPES[k];return T.abil?`<div class="abBox" style="--ac:${ABIL_COL[k]}"><span class="abN">${T.abil[0]}</span><span class="abT">${T.abil[1]}</span></div>`:''};
 const ABIL_NAME={crit:'きめるぜ！',slip:'すべすべ！',stick:'もちっとな！',guard:'ふつう！',zushi:'ずっしり！'};
