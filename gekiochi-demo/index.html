@@ -19,7 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <!-- 書体は2つだけ：タイトル＝Dela Gothic One／それ以外＝Zen Kaku Gothic New（400・700） -->
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261205a">
+<link rel="stylesheet" href="style.css?v=demo20261205b">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -33,11 +33,9 @@
     </div>
   </div>
   <div class="sub">指で弾いて、相手を机から落とせ！</div>
-  <div class="meBar hidden" id="meBar"><button class="mbName" id="mbName" aria-label="名前を変える">—</button><span class="mbPt"><b id="mbPt">—</b>pt</span><span class="mbRank" id="mbRank">—位</span></div>
   <button class="btn rank mode" id="bRank">ランクマッチ</button>
   <button class="btn red mode" id="bCpu">勝ち抜き戦<small id="bestTxt">どこまで勝ち抜ける？</small></button>
   <button class="btn blue mode" id="bNet">ネット対戦<small>友達とコードで対戦</small></button>
-  <button class="hboard hidden" id="homeBoard" aria-label="ランキング（1〜10位）を開く"><div class="hbT">ランキング<span>10位まで見る ›</span></div><div class="hbL" id="homeBoardList"></div></button>
   <div class="subBar"><button id="bGacha"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#ff4b3e" stroke="#1b1430" stroke-width="2.4"/><path d="M3.2 12a8.8 8.8 0 0 0 17.6 0z" fill="#fff" stroke="#1b1430" stroke-width="2.4"/><circle cx="12" cy="12" r="2.6" fill="#fff" stroke="#1b1430" stroke-width="2.2"/></svg><span>ガチャ</span></button><button id="bDress"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 3l-5 3 2 5 2-1v11h10V10l2 1 2-5-5-3c-.5 2-2 3-4 3s-3.5-1-4-3z" fill="#7fd2ff" stroke="#1b1430" stroke-width="2.2" stroke-linejoin="round"/></svg><span>きせかえ</span></button><button id="bHow"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#ffd23f" stroke="#1b1430" stroke-width="2.4"/><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.9.4-1.2 1-1.2 1.9" fill="none" stroke="#1b1430" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.4" fill="#1b1430"/></svg><span>あそびかた</span></button></div>
 </div>
 
@@ -60,16 +58,18 @@
 <div id="rankLobby" class="screen hidden">
   <h2>ランクマッチ</h2>
   <div class="rcard">
-    <div class="rname" id="rkName"></div>
+    <button class="rname" id="rkName" aria-label="名前を変える"></button>
     <div class="rttl" id="rkTtl"></div>
     <div class="rrate"><b id="rkRate">1500</b> pt</div>
     <div class="rwl" id="rkWL">0勝 0敗</div>
+    <div class="rwl" id="rkRank"></div>
     <div class="rnext" id="rkNext"></div>
     <div class="rkasu">消しカス <b id="rkKasu">0</b></div>
     <div class="seatMsg sm hidden" id="rkSeat"></div>
   </div>
   <button class="btn rank" id="bQueue">マッチング開始！</button>
-    <button class="btn ghost" id="bRankBack">もどる</button>
+  <button class="btn ghost" id="bLobbyBoard">ランキングを見る</button>
+  <button class="btn ghost" id="bRankBack">もどる</button>
   <div class="rnote">※ 対戦中に抜けると負け扱いになります</div>
 </div>
 
@@ -202,6 +202,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205a"></script>
+<script src="game.js?v=demo20261205b"></script>
 </body>
 </html>
