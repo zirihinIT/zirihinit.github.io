@@ -89,6 +89,9 @@ h2{font-family:'Dela Gothic One',sans-serif;font-size:clamp(28px,6vw,44px);margi
 @keyframes ebutt{0%,40%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(-14px) rotate(-12deg)}}
 @keyframes eslide{0%,100%{transform:translateX(-10px) skewX(8deg)}50%{transform:translateX(10px) skewX(-8deg)}}
 @keyframes emochi{0%,100%{transform:scale(1,1)}30%{transform:scale(1.14,.82)}60%{transform:scale(.94,1.08)}}
+/* デモ版：おうごんは「ずっしり」：持ち上がってドスンと着地し、金色に光る */
+.eras.k3{animation:egold 1.6s cubic-bezier(.5,0,.6,1) infinite;transform-origin:50% 100%}
+@keyframes egold{0%,100%{transform:translateY(0) scale(1,1);filter:brightness(1)}30%{transform:translateY(-8px) scale(.97,1.03)}42%{transform:translateY(0) scale(1.16,.8);filter:brightness(1.35)}52%{transform:translateY(0) scale(.97,1.04)}62%{transform:scale(1,1);filter:brightness(1.1)}}
 @keyframes eidle{50%{transform:rotate(-4deg)}}
 .card .nm{font:21px 'Dela Gothic One',sans-serif;text-align:center}
 .card .ds{font-size:13px;font-weight:500;min-height:4.5em;line-height:1.5}
