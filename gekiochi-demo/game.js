@@ -7,8 +7,8 @@ const LS={getItem(k){const v=localStorage.getItem('gekiochiDemo:'+k);return v!==
 
 // ================= 定数 =================
 // 机2台をくっつけた盤面（教室あるあるで、ちょっとズレてる）
-const DESKS=[{x0:-20,x1:0,z0:-6,z1:7},{x0:0,x1:20,z0:-7,z1:6}];
-const W=20, D=7;                // 盤面全体のおおよその半分サイズ
+const DESKS=[{x0:-23,x1:0,z0:-8,z1:9},{x0:0,x1:23,z0:-9,z1:8}]; // デモ版：机を広く（本家 ±20・奥行13 → ±23・奥行17）
+const W=23, D=9;                // 盤面全体のおおよその半分サイズ
 const START_X=12;
 const EL=1.8, EH=0.7, EW=1.0;   // 消しゴム
 const R=0.62;                   // 当たり判定半径
@@ -84,7 +84,7 @@ function newState(seed,types=[0,0]){return{e:[mkE(-START_X,0,0,types[0]),mkE(STA
 function cloneState(s){return{e:s.e.map(o=>Object.assign({},o)),obs:s.obs.map(o=>Object.assign({},o)),t:s.t}}
 function in0(x,z){for(const d of DESKS)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1)return true;return false}
 // m>0 のときは「縁から m 以上内側か」（つなぎ目は内側扱い）
-function edgeDist(e){const D=DESKS[e.x<0?0:1];return Math.min(20-Math.abs(e.x),e.z-D.z0,D.z1-e.z)}
+function edgeDist(e){const D=DESKS[e.x<0?0:1];return Math.min(W-Math.abs(e.x),e.z-D.z0,D.z1-e.z)}
 function inTable(x,z,m=0){return in0(x,z)&&(m===0||(in0(x+m,z+m)&&in0(x-m,z+m)&&in0(x+m,z-m)&&in0(x-m,z-m)))}
 const onTable=e=>inTable(e.x,e.z);
 // 一番近い机の上の点（落ちる方向を決めるため）
@@ -122,7 +122,7 @@ function tryStick(s,e,ev,i){
   if(useGuard(s.e[1-i],1-i,ev,'stick'))return false;
   const c=nearestOnTable(e.x,e.z);let dx=c[0]-e.x,dz=c[1]-e.z;const dl=Math.hypot(dx,dz)||1;
   e.x=c[0]+dx/dl*STICK_IN;e.z=c[1]+dz/dl*STICK_IN;
-  if(!onTable(e)){const D=DESKS[e.x<0?0:1];e.x=clamp(e.x,-20+STICK_IN,20-STICK_IN);e.z=clamp(e.z,D.z0+STICK_IN,D.z1-STICK_IN)}
+  if(!onTable(e)){const D=DESKS[e.x<0?0:1];e.x=clamp(e.x,-W+STICK_IN,W-STICK_IN);e.z=clamp(e.z,D.z0+STICK_IN,D.z1-STICK_IN)}
   e.y=0;e.vx=e.vy=e.vz=0;e.curve=0;e.w=0;e.slick=0;
   ev&&ev.push({k:'abil',a:'stick',i,x:e.x,z:e.z});return true}
 function luck(a,b,t){const v=Math.sin(a.x*12.9898+a.z*4.1414+b.x*78.233+b.z*39.425+t*137.31)*43758.5453;return v-Math.floor(v)}
