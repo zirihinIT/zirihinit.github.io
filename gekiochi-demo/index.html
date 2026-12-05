@@ -17,9 +17,8 @@
 <meta name="twitter:image" content="https://zirihinit.github.io/gekiochi/ogp.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
-<!-- 書体は2つだけ：タイトル＝Dela Gothic One／それ以外＝Zen Kaku Gothic New（400・700） -->
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261205b">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=demo20261205c">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -32,7 +31,7 @@
       <div class="lgSub"><span data-t="消しゴムバトル！！">消しゴムバトル！！</span></div>
     </div>
   </div>
-  <div class="sub">指で弾いて、相手を机から落とせ！</div>
+  <div class="sub">消しゴムを指で弾いて、相手を机から叩き落とせ！</div>
   <button class="btn rank mode" id="bRank">ランクマッチ</button>
   <button class="btn red mode" id="bCpu">勝ち抜き戦<small id="bestTxt">どこまで勝ち抜ける？</small></button>
   <button class="btn blue mode" id="bNet">ネット対戦<small>友達とコードで対戦</small></button>
@@ -58,17 +57,17 @@
 <div id="rankLobby" class="screen hidden">
   <h2>ランクマッチ</h2>
   <div class="rcard">
+    <div class="rtier" id="rkTier">ふでばこ</div>
     <button class="rname" id="rkName" aria-label="名前を変える"></button>
-    <div class="rttl" id="rkTtl"></div>
+    <div class="rnhint hidden" id="rkNameHint">仮の名前です。タップで変えられます</div>
     <div class="rrate"><b id="rkRate">1500</b> pt</div>
     <div class="rwl" id="rkWL">0勝 0敗</div>
-    <div class="rwl" id="rkRank"></div>
     <div class="rnext" id="rkNext"></div>
     <div class="rkasu">消しカス <b id="rkKasu">0</b></div>
     <div class="seatMsg sm hidden" id="rkSeat"></div>
   </div>
   <button class="btn rank" id="bQueue">マッチング開始！</button>
-  <button class="btn ghost" id="bLobbyBoard">ランキングを見る</button>
+  <div class="row2"><button class="btn ghost sm" id="bBoard">ランキング</button><button class="btn ghost sm" id="bRename">名前を変える</button></div>
   <button class="btn ghost" id="bRankBack">もどる</button>
   <div class="rnote">※ 対戦中に抜けると負け扱いになります</div>
 </div>
@@ -105,10 +104,8 @@
 
 <div id="rankBoard" class="screen hidden">
   <h2>ランキング</h2>
-  <div class="boardMe" id="boardMe"></div>
   <div class="seatMsg hidden" id="boardMsg"></div>
   <div class="board" id="boardList">読み込み中…</div>
-  <button class="btn rank" id="bBoardRank">ランクマッチで挑戦！</button>
   <button class="btn ghost" id="bBoardBack">もどる</button>
 </div>
 
@@ -135,15 +132,17 @@
   <h2>あそびかた</h2>
   <div class="hw" id="hw">
     <div class="hwTrack" id="hwTrack">
-      <div class="hwSlide"><img src="img/howto-pull.webp" decoding="async" alt="引っぱる" draggable="false"><div class="hwCap"><div class="hwT">① 引く</div><div class="hwD">左右になぞって向きを決め、下に引っぱる。</div></div></div>
-      <div class="hwSlide"><img src="img/howto-release.webp" decoding="async" alt="離して弾く" draggable="false"><div class="hwCap"><div class="hwT">② 離す</div><div class="hwD">指を離すと発射。引くほど強い。</div></div></div>
-      <div class="hwSlide"><img src="img/howto-drop.webp" decoding="async" alt="机から落とす" draggable="false"><div class="hwCap"><div class="hwT">③ 落とす</div><div class="hwD">相手を机から落としたら1本！</div></div></div>
+      <div class="hwSlide"><img src="img/howto1.webp" decoding="async" alt="① 打ち方をえらぶ" draggable="false"><div class="hwCap"><div class="hwT">① 打ち方をえらぶ</div><div class="hwD">画面下のボタンから選ぶ。<b>ストレート</b>：まっすぐ、いちばん強い／<b>ループ</b>：ジャンプして飛び越える／<b>カーブ</b>：曲がって回り込む（↪↩の2種類）</div></div></div>
+      <div class="hwSlide"><img src="img/howto2.webp" decoding="async" alt="② 向きを決める" draggable="false"><div class="hwCap"><div class="hwT">② 向きを決める</div><div class="hwD">画面を左右になぞると向きが変わる。黄色い点が進む道すじ。（PCは←→キーでもOK）</div></div></div>
+      <div class="hwSlide"><img src="img/howto3.webp" decoding="async" alt="③ 引っぱって弾く" draggable="false"><div class="hwCap"><div class="hwT">③ 引っぱって弾く</div><div class="hwD">下に引っぱるほど強くなる。指を離すと発射！ 強すぎると自分も落ちるかも…（PCはスペース長押し→離す）</div></div></div>
+      <div class="hwSlide"><img src="img/howto4.webp" decoding="async" alt="④ 相手を机から落とせ！" draggable="false"><div class="hwCap"><div class="hwT">④ 相手を机から落とせ！</div><div class="hwD">落としたら1本！ 5人抜きチャレンジで腕をみがこう。鉛筆や定規も動くから、ぶつけて利用しよう。</div></div></div>
     </div>
+    <button class="hwNav prev" id="hwPrev" aria-label="前へ">◀</button><button class="hwNav next" id="hwNext" aria-label="次へ">▶</button>
   </div>
-  <div class="hwNavRow"><button class="hwNav prev" id="hwPrev">◀ 前へ</button><div class="hwDots" id="hwDots"></div><button class="hwNav next" id="hwNext">次へ ▶</button></div>
-  <details class="hwMore" id="hwMore"><summary>くわしいルール</summary>
+  <div class="hwDots" id="hwDots"></div>
+  <details class="hwMore"><summary>くわしいルール</summary>
   <div class="howbox">
-    自分のターンに <b>左右になぞって向き → 下に引っぱって離す</b> で消しゴムを弾こう（引っぱるほど強い。強すぎると自分も落ちるかも）。打ち方は画面下のボタンで選ぶ。<br>
+    自分のターンに <b>左右になぞって向き → 下に引っぱって離す</b> で消しゴムを弾こう（引っぱるほど強い）。打ち方は画面下のボタンで選ぶ。<br>
     <b>相手を机から落としたら1本！</b> 自分が落ちたら相手の1本。両方落ちたら相打ちでやり直し。<br>
     <b>勝ち抜き戦</b>：全員<b>1本勝負</b>で、だんだん強くなる相手を何人激落させられるか挑戦！ 5人ごとに強敵が出て、倒すと称号や新しい消しゴムが手に入る。負けたら1人目から（強敵に負けたときは、その強敵から再挑戦もできる）。<br>
     <b>ネット対戦・ランクマッチ</b>：先に<b>2本</b>取ったほうの勝ち。<br><br>
@@ -152,9 +151,14 @@
     <b>カーブ</b>：最初は外側に出て、指定した向きに曲がって回り込む。<br><br>
     PCは <b>←→キー</b>で向き、<b>スペース長押し→離す</b>で発射（マウスでドラッグもOK）。打ち方は <b>1〜4 / Tキー</b>。<br>
     <b>鉛筆と定規は動く！</b> 鉛筆はコロコロ転がり、長い定規はぶつけるとグルンと回って相手をなぎ払うことも。机から落ちることもある。<br><br>
-    <b>消しゴムは5種類</b>から選べる。<div class="howEras" id="howEras"></div><br>
+    <b>消しゴムは5種類</b>から選べる。<br>
+    ふつうの消しゴム：普通のステータスだぞ。<br>
+    ツルツル消しゴム：めっちゃ滑る。当てた相手もツルッと滑らせる。でも当てられると止まらない。<br>
+    もちもち消しゴム：弾力で相手をボヨーンと弾き飛ばす。足はおそい。<br>
+    ちびちび消しゴム：小さくて当たりにくく、足が速い。軽いので当たると吹っ飛ぶ。<br>
+    ブッとび消しゴム：ぶつかると4回に1回、相手を空中にブッとばす。軽いので自分も飛ばされやすい。<br><br>
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
-    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、pt の色（灰→緑→青→黄→オレンジ→赤→紫）が変わっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
+    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、称号ランクが上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
     <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
   </div>
   </details>
@@ -175,9 +179,9 @@
 
 <div id="hud" class="hidden">
   <div id="top">
-    <div class="pl" id="pl0"><div id="nm0">あなた</div><div class="tl" id="tl0"></div><div class="ty" id="ty0"></div><div class="st" id="st0">☆☆</div></div>
+    <div class="pl" id="pl0"><div class="tl" id="tl0"></div><div id="nm0">あなた</div><div class="ty" id="ty0"></div><div class="st" id="st0">☆☆</div></div>
     <div id="round">ROUND 1</div>
-    <div class="pl" id="pl1"><div id="nm1">CPU</div><div class="tl" id="tl1"></div><div class="ty" id="ty1"></div><div class="st" id="st1">☆☆</div></div>
+    <div class="pl" id="pl1"><div class="tl" id="tl1"></div><div id="nm1">CPU</div><div class="ty" id="ty1"></div><div class="st" id="st1">☆☆</div></div>
   </div>
   <div id="turn"></div>
   <div id="tmr" class="hidden"><span id="tmrN">20</span></div>
@@ -194,7 +198,6 @@
   <div id="volPanel" class="hidden"><label>BGM<input type="range" id="volBgm" min="0" max="100" step="5"><b id="volBgmN"></b></label>
   <label>効果音<input type="range" id="volSe" min="0" max="100" step="5"><b id="volSeN"></b></label></div></div>
 <div id="pop"></div>
-<div id="abilPop"></div>
 <div id="demoTag">デモ版</div>
 <div id="toast" class="hidden"></div>
 <div id="hitTag" class="hidden"></div>
@@ -202,6 +205,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205b"></script>
+<script src="game.js?v=demo20261205c"></script>
 </body>
 </html>
