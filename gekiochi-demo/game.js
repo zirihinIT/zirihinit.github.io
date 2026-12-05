@@ -1402,6 +1402,7 @@ function rkRenderLobby(){
   const r=Math.round(rkRating()),t=tierOf(r),i=TIERS.indexOf(t),n=TIERS[i+1],p=RK.prof||{};
   $('rkName').textContent=RK.name;$('rkTtl').textContent=TITLES[MY.title]?TITLES[MY.title].name:'';$('rkRate').textContent=r;$('rkRate').classList.add('tc');$('rkRate').style.setProperty('--tc',t.col);
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
+  $('rkRank').textContent='';if(RK.db&&RK.prof)myRank().then(rk=>{if(rk)$('rkRank').textContent='順位：'+(rk>100?'100位より下':rk+'位')});
   $('rkKasu').textContent=rkKasu();gachaBadge();
   $('rkNext').textContent=n?`次のランクまで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
 }
@@ -1624,33 +1625,13 @@ async function rkShowBoard(){
     seatMsg($('boardMsg'),i,me);
   }catch(e){console.warn(e);el.textContent='読み込めませんでした'}
 }
-// ===== ホーム画面のランキング（中身は rkShowBoard と同じ並び＝レート順。置き場所だけホームに出す） =====
-// ランクマッチが使えない版（PLiCy など RK_HOSTS 以外）や未解禁のときは出さない
-const homeBoardOn=()=>!!FIREBASE_CONFIG.apiKey&&RK_HOSTS.includes(location.hostname)&&rankedOpen();
+// ホームにはランキングも自分の欄も置かない（名前・pt・順位はランクマッチの入口画面で見せる）
+function homeBoardLoad(){}
 let homeBoardT=0;
-// レート順に並べる（サーバーの並びに加えて、数値で並べ直して必ず降順にする）
 const byRating=docs=>[...docs].map(d=>({id:d.id,x:d.data()||{}})).sort((p,q)=>(+q.x.rating||0)-(+p.x.rating||0));
 async function myRank(){const r=rkRating();
   // compat版SDKには件数だけ数える機能がないので、自分より上の人を最大100人まで読む（101位以下は「100位より下」）
   try{const c=await RK.db.collection(COL.p).where('rating','>',r).limit(100).get();return c.size>=100?101:c.size+1}catch(e){console.warn(e);return 0}}
-// ホームは「自分バー」と「TOP3カード」をいつも同じ形で出す（読み込み中・失敗のときは中身だけ — にする）
-function homeRender(top,rank){
-  const r=Math.round(rkRating()),t=tierOf(r);
-  $('mbName').textContent=RK.name||'ななし';$('mbPt').textContent=RK.prof?r:'—';$('mbPt').style.color=RK.prof?t.col:'';
-  $('mbRank').textContent=rank>100?'100位〜':rank?rank+'位':'—位';
-  const el=$('homeBoardList');el.innerHTML='';
-  for(let k=0;k<3;k++){const d=top&&top[k],row=document.createElement('div');row.className='hbR'+(d&&d.id===RK.uid?' me':'')+(d?'':' empty');
-    const no=document.createElement('b');no.textContent=(k+1)+'位';const nm=document.createElement('span');nm.textContent=d?(sanitizeName(d.x.name)||'???'):(top?'空席':'—');if(d&&TITLES[d.x.title]){const sm=document.createElement('small');sm.textContent=TITLES[d.x.title].name;nm.append(sm)}
-    const rt=document.createElement('i');rt.className='tc';rt.textContent=d?Math.round(+d.x.rating||0)+'pt':'';if(d)rt.style.setProperty('--tc',tierOf(+d.x.rating||0).col);row.append(no,nm,rt);el.appendChild(row)}}
-async function homeBoardLoad(){
-  const on=homeBoardOn();$('homeBoard').classList.toggle('hidden',!on);$('meBar').classList.toggle('hidden',!on);if(!on)return;
-  if(!$('homeBoardList').children.length)homeRender(null,0);
-  if(Date.now()-homeBoardT<30000)return;homeBoardT=Date.now();
-  try{if(!await rkInit(true)){homeBoardT=0;return}rkAutoName();
-    const s=await RK.db.collection(COL.p).orderBy('rating','desc').limit(3).get();
-    homeRender(byRating(s.docs),RK.prof?await myRank():0);
-  }catch(e){console.warn(e);homeBoardT=0}}
-$('homeBoard').onclick=async()=>{ac();SFX.click();if(!await rkInit())return;rkAutoName();rkShowBoard()};
 $('bBoardRank').onclick=()=>{SFX.click();$('bRank').click()};
 addEventListener('pagehide',()=>{if(RK.q&&RK.q.ref)try{RK.q.ref.delete()}catch(e){}});
 
@@ -1680,7 +1661,10 @@ $('bNameOk').onclick=async()=>{const n=sanitizeName($('nameIn').value);if(!n){to
 $('nameIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('bNameOk').click()});
 $('bNameBack').onclick=()=>{SFX.click();const af=rkReady.after;rkReady.after=null;if(af!=='home'&&RK.name){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
 // 名前はホームの自分バーの名前をタップして変える
-$('mbName').onclick=async()=>{ac();SFX.click();if(!await rkReady())return;rkReady.after='home';$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
+// 名前はランクマッチ入口の名前をタップして変える
+$('rkName').onclick=()=>{ac();SFX.click();rkReady.after=null;$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
+let boardFrom='title';
+$('bLobbyBoard').onclick=()=>{SFX.click();boardFrom='lobby';rkShowBoard()};
 $('bQueue').onclick=()=>{SFX.click();game.pickFor='rank';showScreen('pickMenu')};
 let dressFrom='title';
 // ガチャ・きせかえはタイトルから。サーバーと名前が要るので、なければ先に用意する
@@ -1690,7 +1674,7 @@ $('bDress').onclick=async()=>{ac();SFX.click();dressFrom='title';if(await rkRead
 $('bGaDress').onclick=()=>{SFX.click();dressFrom='gacha';dressRender();showScreen('rankDress')};
 $('bGaBack').onclick=()=>{SFX.click();dressFrom='title';showScreen('title')};
 $('bDressBack').onclick=()=>{SFX.click();if(dressFrom==='gacha')gachaOpen();else showScreen('title')};
-$('bBoardBack').onclick=()=>{SFX.click();showScreen('title')};
+$('bBoardBack').onclick=()=>{SFX.click();if(boardFrom==='lobby'){boardFrom='title';rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
 $('bRankBack').onclick=()=>{SFX.click();showScreen('title')};
 $('bQCancel').onclick=()=>{SFX.click();rkCleanupQueue();netClose();rkRenderLobby();showScreen('rankLobby')};
 $('bCpu').onclick=()=>{ac();SFX.click();game.pickFor='cpu';showScreen('pickMenu')};

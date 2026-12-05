@@ -488,3 +488,23 @@ html,body,button,input,summary{font-feature-settings:"palt" 1}
 #howto.more .hwMore .howbox{max-height:calc(100vh - 270px);max-height:calc(100dvh - 270px)}
 body:has(#hud:not(.hidden)) #demoTag{display:none}
 #demoTag{top:10px;right:auto;left:10px}
+
+/* =====================================================================
+   2026-12-05 b ホームだけ：本家と同じ「タイトル＋キャッチ1行＋モードボタン3つ＋下部メニュー3つ」
+   文字は3段階だけ：大36px＝タイトル／中20px＝モードボタン・キャッチコピー／小13px＝下部メニューのラベル
+   ボタンは平らな色面（グラデ・太い縁・影なし）。強調は色だけ、文字はすべて400
+   ===================================================================== */
+#title{background:radial-gradient(ellipse at center,rgba(27,20,48,.3),rgba(27,20,48,.72));justify-content:center;gap:var(--g2)}
+#title #logoWrap{margin-bottom:var(--g1)}
+#title .sub{font:400 var(--MB)/1.4 var(--fB);margin:0 0 var(--g1);display:block}
+#title .btn.mode,#title .btn.mode.rank,#title .btn.mode.red,#title .btn.mode.blue{width:var(--colW);height:56px;font:400 var(--MB)/1 var(--fB);letter-spacing:0;border:0;box-shadow:none;border-radius:14px;background-image:none}
+#title .btn.mode.rank{background:var(--yel);color:var(--ink)}
+#title .btn.mode.rank::after{display:none}
+#title .btn.mode:active{transform:none;box-shadow:none;filter:brightness(.92)}
+#title .subBar{width:var(--colW);gap:var(--g1);margin-top:var(--g1)}
+#title .subBar button{height:60px;border:0;box-shadow:none;background:rgba(255,255,255,.94);gap:4px}
+#title .subBar button span,#title .subBar button{font:400 var(--S) var(--fB);letter-spacing:0}
+#title .subBar button:active{transform:none;box-shadow:none;filter:brightness(.92)}
+#bGacha.ready::after{font:400 var(--S)/1.3 var(--fB);border:0}
+@media(max-height:740px){#title{gap:12px}#title .btn.mode{height:52px}}
+@media(max-height:620px){#title{gap:var(--g1)}#title .btn.mode{height:48px}#title .subBar button{height:52px}#title .sub{display:block}}
