@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261205c">
+<link rel="stylesheet" href="style.css?v=demo20261205d">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -152,11 +152,12 @@
     PCは <b>←→キー</b>で向き、<b>スペース長押し→離す</b>で発射（マウスでドラッグもOK）。打ち方は <b>1〜4 / Tキー</b>。<br>
     <b>鉛筆と定規は動く！</b> 鉛筆はコロコロ転がり、長い定規はぶつけるとグルンと回って相手をなぎ払うことも。机から落ちることもある。<br><br>
     <b>消しゴムは5種類</b>から選べる。<br>
-    ふつうの消しゴム：普通のステータスだぞ。<br>
-    ツルツル消しゴム：めっちゃ滑る。当てた相手もツルッと滑らせる。でも当てられると止まらない。<br>
-    もちもち消しゴム：弾力で相手をボヨーンと弾き飛ばす。足はおそい。<br>
-    ちびちび消しゴム：小さくて当たりにくく、足が速い。軽いので当たると吹っ飛ぶ。<br>
-    ブッとび消しゴム：ぶつかると4回に1回、相手を空中にブッとばす。軽いので自分も飛ばされやすい。<br><br>
+    ふつうの消しゴム：普通のステータスだぞ。 <b>能力「ふつう」</b>相手の能力を、1試合に2回まで打ち消す。<br>
+    ツルツル消しゴム：めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。 <b>能力「すべすべ」</b>相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。<br>
+    もちもち消しゴム：弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。 <b>能力「もちっとな」</b>机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。<br>
+    ちびちび消しゴム：使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。 <b>能力「きめるぜ！」</b>自分のショットで当てたとき、4回に1回、衝撃が2倍になる。<br>
+    ブッとび消しゴム：ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。 <b>能力「ぶっとばす」</b>ぶつかったとき、4回に1回、相手を空中にブッとばす。<br>
+    おうごん消しゴム（勝ち抜き戦の10人目を倒すと使える）：激落王だけが持つ伝説の消しゴム。 <b>能力「ずっしり」</b>ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。<br><br>
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
     <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、称号ランクが上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
     <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
@@ -198,6 +199,7 @@
   <div id="volPanel" class="hidden"><label>BGM<input type="range" id="volBgm" min="0" max="100" step="5"><b id="volBgmN"></b></label>
   <label>効果音<input type="range" id="volSe" min="0" max="100" step="5"><b id="volSeN"></b></label></div></div>
 <div id="pop"></div>
+<div id="abilPop"></div>
 <div id="demoTag">デモ版</div>
 <div id="toast" class="hidden"></div>
 <div id="hitTag" class="hidden"></div>
@@ -205,6 +207,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205c"></script>
+<script src="game.js?v=demo20261205d"></script>
 </body>
 </html>

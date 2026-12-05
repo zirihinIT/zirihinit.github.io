@@ -19,18 +19,18 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',stats:[3,3,3,3],
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手もツルッと滑らせる！ ぶつけられると止まらないのが弱点。',stats:[5,5,2,2],
+  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',stats:[2,1,5,4],
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
    spd:0.95,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',stats:[3,3,3,4],
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、4回に1回、ズッシリ構えてその場から動かない。'],stats:[3,3,3,4],
    spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',stats:[5,3,2,2],
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、4回に1回、衝撃が2倍になる。'],stats:[5,3,2,2],
    spd:1.25,mu:8.5,m:0.9,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
-  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかると4回に1回、相手を空中にブッとばす！ 軽いので自分も飛ばされやすい。',stats:[4,3,4,2],
+  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、4回に1回、相手を空中にブッとばす。'],stats:[4,3,4,2],
    spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
@@ -91,6 +91,7 @@ const onTable=e=>inTable(e.x,e.z);
 function nearestOnTable(x,z){let best=null,bd=1e9;for(const d of DESKS){const cx=clamp(x,d.x0,d.x1),cz=clamp(z,d.z0,d.z1),dd=Math.hypot(x-cx,z-cz);if(dd<bd){bd=dd;best=[cx,cz]}}return best}
 
 function launch(s,i,sh){
+  s.shooter=i;
   const e=s.e[i],v=(3+17*sh.power)*e.spd;let a=sh.angle,hv=v;e.curve=0;e.w=0;
   if(sh.type===1){hv=v*0.78;e.vy=6+4.5*sh.power;e.y=0.001}
   if(sh.type===2){a-=sh.curve*0.32;e.curve=sh.curve;e.w=sh.curve*9;hv=v*1.05}
@@ -104,6 +105,24 @@ function startFall(e,ev,i){
   ev&&ev.push({k:'fall',i,x:e.x,z:e.z});
 }
 const BUTTOBI_P=1/4;   // デモ版：本家は1/3（強すぎたので下げて様子を見る）
+// ===== 能力（デモ版で追加）。ブッとびと同じく盤面から決まる乱数で判定し、予測線とCPUの読みには入れない =====
+const CRIT_P=0.25,CRIT_MUL=2.0;     // ちびちび「きめるぜ！」：自分のショットで当てた一撃の衝撃（相手が受ける力積）×2.0
+const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「すべすべ」：相手のターンにぶつけられたとき、ぶつけてきた相手の摩擦を止まるまで5%にする
+const ZUSHI_P=0.25;                 // おうごん「ずっしり」：ぶつけられたとき、その場から動かない
+const STICK_P=0.25,STICK_IN=0.35;   // もちもち「もちっとな」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
+const GUARD_N=2;                    // ふつう「ふつう」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に2回まで打ち消す
+const ABIL_NAME={crit:'きめるぜ！',slip:'すべすべ！',stick:'もちっとな！',guard:'ふつう！',zushi:'ずっしり！'};
+// ふつうの「能力無効」。g がふつうで残り回数があれば1回使って true（相手の能力は起きない）
+function useGuard(g,gi,ev,what){if(!g||g.k!==0||!(g.guard>0))return false;g.guard--;ev&&ev.push({k:'abil',a:'guard',i:gi,x:g.x,z:g.z,what,left:g.guard});return true}
+// もちもちが落ちる瞬間の判定。踏みとどまったら true
+function tryStick(s,e,ev,i){
+  if(e.k!==2||s.noLuck||luck(e,{x:e.vx,z:e.vz},s.t+i)>=STICK_P)return false;
+  if(useGuard(s.e[1-i],1-i,ev,'stick'))return false;
+  const c=nearestOnTable(e.x,e.z);let dx=c[0]-e.x,dz=c[1]-e.z;const dl=Math.hypot(dx,dz)||1;
+  e.x=c[0]+dx/dl*STICK_IN;e.z=c[1]+dz/dl*STICK_IN;
+  if(!onTable(e)){const D=DESKS[e.x<0?0:1];e.x=clamp(e.x,-20+STICK_IN,20-STICK_IN);e.z=clamp(e.z,D.z0+STICK_IN,D.z1-STICK_IN)}
+  e.y=0;e.vx=e.vy=e.vz=0;e.curve=0;e.w=0;e.slick=0;
+  ev&&ev.push({k:'abil',a:'stick',i,x:e.x,z:e.z});return true}
 function luck(a,b,t){const v=Math.sin(a.x*12.9898+a.z*4.1414+b.x*78.233+b.z*39.425+t*137.31)*43758.5453;return v-Math.floor(v)}
 function step(s,dt,ev){
   s.t+=dt;
@@ -117,17 +136,17 @@ function step(s,dt,ev){
       e.vy-=GRAV*dt;e.x+=e.vx*dt;e.z+=e.vz*dt;e.y+=e.vy*dt;
       if(e.y<=0){
         if(onTable(e)){const iv=e.vy;e.y=0;e.vy=iv<-4?-iv*e.land:0;e.vx*=0.85;e.vz*=0.85;ev&&ev.push({k:'land',i,p:-iv,x:e.x,z:e.z})}
-        else{e.y=0;startFall(e,ev,i)}
+        else{e.y=0;if(!tryStick(s,e,ev,i))startFall(e,ev,i)}
       }
     }else{
       let sp=Math.hypot(e.vx,e.vz);
       if(sp>0){
         if(e.curve&&sp>0.4){const k=CA*Math.min(1,sp/5)*dt*e.curve;const nx=-e.vz/sp,nz=e.vx/sp;e.vx+=nx*k;e.vz+=nz*k;const ns=Math.hypot(e.vx,e.vz);e.vx*=sp/ns;e.vz*=sp/ns}
-        const ns=Math.max(0,sp-e.mu*(e.slick?0.5:1)*dt);
+        const ns=Math.max(0,sp-e.mu*(e.slick===2?SLIP_MU:e.slick?0.5:1)*dt);
         if(ns===0){e.vx=e.vz=0;e.curve=0;e.slick=0}else{e.vx*=ns/sp;e.vz*=ns/sp}
         e.x+=e.vx*dt;e.z+=e.vz*dt;
       }
-      if(!onTable(e))startFall(e,ev,i);
+      if(!onTable(e)&&!tryStick(s,e,ev,i))startFall(e,ev,i);
     }
     e.yaw+=e.w*dt;e.w*=Math.max(0,1-(e.y>0?0.4:2.6)*dt);
   }
@@ -161,13 +180,32 @@ function step(s,dt,ev){
       const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;
       if(rv<0){
         const j=-(1+(a.rest+b.rest)/2)*rv/(ia+ib);
-        a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
+        // 打った側（s.shooter）の能力。強く当たったとき（ツルッ・ブッとびと同じ条件）だけ判定
+        const sI=s.shooter,att=sI===0?a:sI===1?b:null,vic=att===a?b:a,lk=att&&-rv>2&&!s.noLuck?luck(a,b,s.t+0.5):1;
+        const vI=vic===a?0:1,lk2=att&&-rv>2&&!s.noLuck?luck(b,a,s.t+0.25):1;
+        // クリティカル（打ったちびちび）：当てた相手が受ける衝撃×2
+        let crit=!!att&&att.k===4&&lk<CRIT_P;
+        if(crit&&useGuard(vic,vI,ev,'crit'))crit=false;
+        // ツルッと滑らせ（ぶつけられたツルツル）：ぶつけてきた相手を滑らせる
+        let slip=!!att&&vic.k===1&&lk<SLIP_P;
+        if(slip&&useGuard(att,sI,ev,'slip'))slip=false;
+        // ズッシリ（ぶつけられたおうごん）：おうごんは動かず、ぶつけた側だけが跳ね返る
+        let zushi=!!att&&vic.k===3&&lk2<ZUSHI_P;
+        if(zushi&&useGuard(att,sI,ev,'zushi'))zushi=false;
+        let ja=crit&&vic===a?j*CRIT_MUL:j,jb=crit&&vic===b?j*CRIT_MUL:j;
+        if(zushi){const ia2=vic===a?ib:ia,jz=-(1+(a.rest+b.rest)/2)*rv/ia2;if(vic===a){ja=0;jb=jz}else{jb=0;ja=jz}}
+        a.vx-=ja*nx*ia;a.vz-=ja*nz*ia;b.vx+=jb*nx*ib;b.vz+=jb*nz*ib;
         const tx=-nz,tz=nx,rt=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz;
         a.w-=rt*1.2+(-rv)*0.4;b.w+=rt*1.2+(-rv)*0.5;a.curve=b.curve=0;
         let sl=false,bu=false;
-        if(-rv>2){if(a.k===1){b.slick=1;sl=true}if(b.k===1){a.slick=1;sl=true}
+        if(-rv>2){if(a.k===1){b.slick=b.slick||1;sl=true}if(b.k===1){a.slick=a.slick||1;sl=true}
           // ブッとびは確率技（デモ版は4回に1回）。通信対戦でも両方で同じ結果になるよう、盤面から決まる乱数を使う。予測線とCPUの読みには入れない
-          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){if(a.k===5){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}if(b.k===5){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}}
+          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){
+            if(a.k===5&&!useGuard(b,1,ev,'buttobi')){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}
+            if(b.k===5&&!useGuard(a,0,ev,'buttobi')){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}
+          if(slip){att.slick=2;ev&&ev.push({k:'abil',a:'slip',i:vI,x:att.x,z:att.z})}
+          if(zushi){vic.w=0;ev&&ev.push({k:'abil',a:'zushi',i:vI,x:vic.x,z:vic.z})}
+          if(crit)ev&&ev.push({k:'abil',a:'crit',i:sI,x:vic.x,z:vic.z})}
         ev&&ev.push({k:'hit',vic:Math.hypot(a.vx,a.vz)>=Math.hypot(b.vx,b.vz)?0:1,p:-rv,x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,mochi:(a.k===2||b.k===2),slick:sl,buttobi:bu});
       }
     }
@@ -934,6 +972,13 @@ const aiming=()=>['dir','power'].includes(game.phase);
 
 function toast(t,ms=2600,prio=0){const el=$('toast'),now=performance.now();if(prio<(toast.p||0)&&now<(toast.until||0))return;toast.p=prio;toast.until=now+ms;
   el.textContent=t;el.classList.toggle('big',prio>0);el.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.add('hidden');toast.p=0},ms)}
+// 能力が発動した瞬間に能力名を出す（ふつうのポップとは別の場所に出して、重なっても両方見えるようにする）
+let abilT=0;
+function abilPop(e){const el=$('abilPop');el.textContent=ABIL_NAME[e.a]||'';el.className='';void el.offsetWidth;el.className='show '+e.a;
+  game.abil=game.abil||{};if(e.i===myIdx())game.abil[e.a]=(game.abil[e.a]||0)+1;
+  if(e.a==='guard'){if(game.guard&&S&&S.e[e.i])game.guard[e.i]=S.e[e.i].guard|0;el.innerHTML='ふつう！<small>のこり'+(e.left|0)+'回</small>'}
+  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4),guard:()=>SFX.max(),zushi:()=>{SFX.hit(10);shake=Math.max(shake,0.8)}}[e.a]||(()=>{}))();
+  clearTimeout(abilT);abilT=setTimeout(()=>el.className='',1500)}
 function pop(text,cls){const el=$('pop');el.textContent=text;el.className='';void el.offsetWidth;el.className='show '+cls}
 function showScreen(id){if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showPanel(id){['pAim','pWait'].forEach(p=>$(p).classList.toggle('hidden',p!==id))}
@@ -979,13 +1024,14 @@ function startMatch(mode,seed,first,types,need,keepBgm){
   bgmPlay('battle',!keepBgm);game.need=need||2;
   game.turnLimit=(mode==='net'||game.ranked)?TURN_SEC:0;
   game.token++;game.mode=mode;game.seed=seed;game.types=types.slice();applyLooks(game.types);game.score=[0,0];game.round=1;
-  game.draws=0;game.logged=false;
+  game.draws=0;game.abil={};game.logged=false;game.guard=game.types.map(k=>k===0?GUARD_N:0);
   game.pendingShot=null;game.pendingSettle=null;game.waitSettle=false;game.againMe=game.againRemote=false;
   showScreen(null);$('hud').classList.remove('hidden');
   startRound(first);
 }
 function startRound(first){
   S=newState(game.seed+game.round*7919,game.types);buildObs(S.obs);
+  S.e.forEach((e,i)=>e.guard=(game.guard||[])[i]|0);
   {const g=GT();if(g&&g.st.easy){const o=S.e[1];o.m*=0.5;o.mu*=0.75}}   // 練習相手は軽くてよく滑るclearParts();fallCam=null;sq.forEach(q=>{q.v=0;q.vel=0});
   game.shooter=first;game.phase='between';updateHUD();$('turn').textContent='';showPanel(null);
   const g=GT();pop(g&&game.round===1?(g.st.boss?'強敵出現！！':g.n+'人目！'):'ROUND '+game.round,'mid');if(game.round===1)toast('ステージ：'+STAGE_NAMES[game.stage]);SFX.round();if(game.round>1)bgmHit('crash');
@@ -1119,7 +1165,7 @@ function resolveTurn(){
     game.shooter=1-game.shooter;game.phase='between';later(beginTurn,msg?1100:250);return}
   const gE=GT();
   // 1人目（練習相手）は自分が落ちてもセーフ。机に戻してもう一回
-  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
+  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);e.guard=S.e[0].guard|0;if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
     e.yaw=Math.atan2(o.z-e.z,o.x-e.x);S.e[0]=e;fallCam=null;camTarget=0;pop('セーフ！もう一回！','mid');SFX.max();
     game.shooter=0;game.phase='between';later(beginTurn,1300);return}
   let w=-1;if(f0&&!f1)w=1;else if(f1&&!f0)w=0;else if(gE&&gE.st.easy)w=0;
@@ -1184,6 +1230,7 @@ function toTitle(){
 }
 function handleEvents(ev){
   for(const e of ev){
+    if(e.k==='abil'){abilPop(e);continue}
     if(e.k==='hit'){if(e.p<1)continue;SFX.hit(e.p);if(e.mochi)SFX.boing(e.p);if(e.slick)SFX.flick(0.25);if(e.buttobi)SFX.boing(e.p*0.6);spawn(e.x,e.y+0.5,e.z,Math.min(24,(e.p*2)|0),pMatE,2+e.p*0.3);
       const am=Math.min(3.2,e.p*0.2),vi=e.vic|0;squash(vi,am*1.5);squash(1-vi,am*0.4);eMesh[vi].vib=Math.min(0.22,0.05+e.p*0.012);
       if(e.p>5){hitstop=0.04+Math.min(0.09,e.p*0.006);shake=Math.min(1.2,e.p*0.09);pop(e.buttobi?'ブッとび！！':e.slick?'ツルッ！！':e.mochi?'ボヨーン！！':e.p>11?'ドカーン！！':e.p>8?'バシッ！！':'パシッ！','small')}}
@@ -1286,10 +1333,10 @@ function logMatch(w){
   if(game.logged)return;game.logged=true;
   const me=myIdx(),g=GT(),rk=game.ranked,online=game.mode==='net'&&!(rk&&rk.bot);
   const sub=rk?(rk.bot?'rank_bot':'rank'):game.mode==='net'?'net':'gt';
-  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),ab=game.abil||{};
   const f={demo:true,ver:DEMO_VER,pid:playerId(),me:game.types[me]|0,opp:game.types[1-me]|0,kind:online?'online':'cpu',sub,
     result:w<0?'draw':w===me?'win':'lose',n:g?g.n|0:1,day,score_me:game.score[me]|0,score_opp:game.score[1-me]|0,draws:game.draws|0,
-    ab_crit:0,ab_slip:0,ab_stick:0};
+    ab_crit:ab.crit|0,ab_slip:ab.slip|0,ab_stick:ab.stick|0};
   window.__lastMatchLog=f;
   if(!statOK())return;
   const P='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents',fields={};
@@ -1620,7 +1667,7 @@ let pickSel=null;
 function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=canPick(game.myType)?game.myType:0;const k=pickSel,T=ETYPES[k],lock=!canPick(k);
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
-  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc}</div>
+  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc+(T.abil?`<br><b>能力「${T.abil[0]}」</b>${T.abil[1]}`:'')}</div>
   <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
   $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
 pickRender();

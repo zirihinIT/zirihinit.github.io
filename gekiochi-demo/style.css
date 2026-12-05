@@ -270,3 +270,10 @@ a.btn{display:inline-block;box-sizing:border-box;text-decoration:none;text-align
 /* デモ版の印（本家との違いはこれだけ） */
 #demoTag{position:fixed;left:8px;top:8px;z-index:30;background:#ff3b2f;color:#fff;font:800 11px 'M PLUS Rounded 1c',sans-serif;padding:2px 8px;border-radius:8px;border:2px solid var(--ink);pointer-events:none}
 body:has(#hud:not(.hidden)) #demoTag{display:none}
+/* 能力の発動ポップ（デモ版） */
+#abilPop{position:fixed;left:50%;top:24%;transform:translate(-50%,-50%) scale(.6);pointer-events:none;z-index:9;opacity:0;white-space:nowrap;font-family:'Dela Gothic One',sans-serif;font-size:clamp(30px,7.5vw,60px);color:#fff;-webkit-text-stroke:3px var(--ink);padding:4px 18px;border-radius:14px;border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink)}
+#abilPop.crit{background:#ff3b2f}#abilPop.slip{background:#2fb3ff}#abilPop.stick{background:#ff6fa5}#abilPop.guard{background:#7a5cff}
+#abilPop.show{animation:abilIn 1.4s cubic-bezier(.2,1.6,.4,1) forwards}
+@keyframes abilIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(2deg)}25%{transform:translate(-50%,-50%) scale(1) rotate(0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+#abilPop small{display:block;font-size:.42em;-webkit-text-stroke:0;text-align:center;letter-spacing:.06em}
+#abilPop.zushi{background:#e0a800}
