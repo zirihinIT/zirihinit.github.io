@@ -21,7 +21,7 @@ const PEER_PFX='gekiochi-keshigomu-v3-';
 const ETYPES=[
   {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に2回まで打ち消す。'],stats:[3,3,3,3],
    spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手も少し滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
+  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','相手のターンにぶつけられたとき、4回に1回、ぶつけてきた相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
    spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
   {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、4回に1回、縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
    spd:0.95,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
@@ -111,6 +111,8 @@ const SLIP_P=0.25,SLIP_MU=0.05;     // ツルツル「すべすべ」：相手�
 const ZUSHI_P=0.25;                 // おうごん「ずっしり」：ぶつけられたとき、その場から動かない
 const STICK_P=0.25,STICK_IN=0.35;   // もちもち「もちっとな」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
 const GUARD_N=2;                    // ふつう「ふつう」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に2回まで打ち消す
+const ABIL_COL={0:'#7a5cff',1:'#2fb3ff',2:'#ff6fa5',3:'#e0a800',4:'#ff3b2f',5:'#ff8a1a'};
+const abilHTML=k=>{const T=ETYPES[k];return T.abil?`<div class="abBox" style="--ac:${ABIL_COL[k]}"><span class="abN">${T.abil[0]}</span><span class="abT">${T.abil[1]}</span></div>`:''};
 const ABIL_NAME={crit:'きめるぜ！',slip:'すべすべ！',stick:'もちっとな！',guard:'ふつう！',zushi:'ずっしり！'};
 // ふつうの「能力無効」。g がふつうで残り回数があれば1回使って true（相手の能力は起きない）
 function useGuard(g,gi,ev,what){if(!g||g.k!==0||!(g.guard>0))return false;g.guard--;ev&&ev.push({k:'abil',a:'guard',i:gi,x:g.x,z:g.z,what,left:g.guard});return true}
@@ -198,7 +200,8 @@ function step(s,dt,ev){
         const tx=-nz,tz=nx,rt=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz;
         a.w-=rt*1.2+(-rv)*0.4;b.w+=rt*1.2+(-rv)*0.5;a.curve=b.curve=0;
         let sl=false,bu=false;
-        if(-rv>2){if(a.k===1){b.slick=b.slick||1;sl=true}if(b.k===1){a.slick=a.slick||1;sl=true}
+        // ツルツルが滑らせるのは相手のターンにぶつけられたときだけ（自分で当てた相手は滑らせない）
+        if(-rv>2){if(a.k===1&&att!==a){b.slick=b.slick||1;sl=true}if(b.k===1&&att!==b){a.slick=a.slick||1;sl=true}
           // ブッとびは確率技（デモ版は4回に1回）。通信対戦でも両方で同じ結果になるよう、盤面から決まる乱数を使う。予測線とCPUの読みには入れない
           if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){
             if(a.k===5&&!useGuard(b,1,ev,'buttobi')){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}
@@ -1664,10 +1667,12 @@ try{const t=+LS.getItem('gekiochiType');if(canPick(t))game.myType=t}catch(e){}
 const hexC=k=>'#'+ETYPES[k].body.toString(16).padStart(6,'0');
 $('cards').innerHTML=PICK_LIST.map(k=>`<button class="card" role="radio" data-k="${k}" style="--c:${CARDC[k]};--b:${hexC(k)}"><div class="ic"><div class="eras k${k}" data-l=""></div></div><div class="tn">${ETYPES[k].short}</div></button>`).join('');
 let pickSel=null;
+// くわしいルールの消しゴム一覧（能力は色つきの枠で、選択画面と同じ見た目）
+$('howEras').innerHTML=[0,1,2,4,5,3].map(k=>{const T=ETYPES[k];return `<div class="hwE"><b>${T.name}</b>${k===3?'（勝ち抜き戦の10人目を倒すと使える）':''}<div>${T.desc}</div>${abilHTML(k)}</div>`}).join('');
 function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=canPick(game.myType)?game.myType:0;const k=pickSel,T=ETYPES[k],lock=!canPick(k);
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
-  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc+(T.abil?`<br><b>能力「${T.abil[0]}」</b>${T.abil[1]}`:'')}</div>
+  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc+abilHTML(k)}</div>
   <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
   $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
 pickRender();
