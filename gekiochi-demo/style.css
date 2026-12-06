@@ -338,3 +338,7 @@ body:has(#hud:not(.hidden)) #demoTag{display:none}
 .gaLi .sw{transform:scale(.8);margin:-2px -3px}
 .gaSum{font-size:12px;font-weight:800;opacity:.75;text-align:center;margin-top:2px}
 @media(max-height:700px){#rankGacha h2{font-size:26px;margin:0}#rankGacha .rnote{font-size:11px}}
+/* ランクマッチ入口：縦が足りないスマホでボタンが押しつぶされないように（縮めずにスクロール、短い画面は余白を詰める） */
+#rankLobby{justify-content:safe center;overflow-y:auto}
+#rankLobby>*{flex-shrink:0}
+@media(max-height:720px){#rankLobby{gap:10px}#rankLobby h2{font-size:30px;margin:0}#rankLobby .rcard{padding:10px 18px;gap:2px}#rankLobby .rrate b{font-size:36px}}
