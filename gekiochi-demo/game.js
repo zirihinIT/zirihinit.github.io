@@ -1494,7 +1494,7 @@ async function kasuAdd(n,extra){
   const d=Object.assign({skin:MY.skin,title:MY.title,updated:Date.now()},patch);RK.prof=d;
   try{await pRef().set(d);return kasu}catch(e){console.warn(e);RK.prof=null;return null}
 }
-function gtKasu(){kasuAdd(KASU_GT).then(k=>{if(k!=null){toast(`消しカス +${KASU_GT}（合計 ${k}）`,2400);gachaBadge()}})}
+function gtKasu(){kasuAdd(KASU_GT).then(k=>{if(k!=null){toast(`消しカス +${KASU_GT}（合計 ${KASU_INF?'∞':k}）`,2400);gachaBadge()}})}
 // その日はじめて開いたら +30（日付は端末の日付。受け取った日をプロフィールの daily に保存）
 async function dailyBonus(){
   const day=localDay();if(dailyBonus.busy||dailyBonus.day===day)return;dailyBonus.busy=true;
@@ -1511,7 +1511,7 @@ function rkRenderLobby(){
   const r=Math.round(rkRating()),t=tierOf(r),i=TIERS.indexOf(t),n=TIERS[i+1],p=RK.prof||{};
   $('rkTier').textContent=t.name;$('rkTier').style.background=t.col;$('rkName').textContent=RK.name+' ✎';$('rkNameHint').classList.toggle('hidden',!RK.autoName);$('rkRate').textContent=r;
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
-  $('rkKasu').textContent=rkKasu();gachaBadge();
+  $('rkKasu').textContent=kasuTxt();gachaBadge();
   $('rkNext').textContent=n?`次の階級「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
 }
 function eraserIcon(k,sk){const d=document.createElement('div'),S2=SKINS[sk];d.className='eras k'+k;d.dataset.l=ETYPES[k].label;d.style.setProperty('--b','#'+(S2?S2.body:ETYPES[k].body).toString(16).padStart(6,'0'));return d}
@@ -1672,12 +1672,14 @@ async function rkReportEnd(won){
   const c=document.createElement('div');c.textContent='階級：'+t1.name;
   el.append(a,b,c);
   if(t1!==t0){const e=document.createElement('div');e.className='tch';e.textContent=TIERS.indexOf(t1)>TIERS.indexOf(t0)?`ランクアップ！「${t1.name}」`:`ランクダウン…「${t1.name}」`;el.append(e)}
-  const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${kasu}）`+(kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
+  const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${KASU_INF?'∞':kasu}）`+(KASU_INF||kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
   el.classList.remove('hidden');
 }
 // ===== ガチャ =====
-function gachaBadge(){$('bGacha').classList.toggle('ready',!!(RK.db&&rkKasu()>=GACHA_COST))}
-function gachaRender(){gachaBadge();const k=rkKasu();$('gaKasu').textContent=k;$('bPull').disabled=k<GACHA_COST||!!gachaRender.busy;$('bPull10').disabled=k<GACHA_COST*GACHA_TEN||!!gachaRender.busy}
+// デモ版は消しカス無限（ガチャで減らない。保存されている消しカスの数はそのまま）
+const KASU_INF=DEMO,kasuTxt=()=>KASU_INF?'∞':String(rkKasu()),kasuHave=n=>KASU_INF||rkKasu()>=n;
+function gachaBadge(){$('bGacha').classList.toggle('ready',!!(RK.db&&kasuHave(GACHA_COST)))}
+function gachaRender(){gachaBadge();$('gaKasu').textContent=kasuTxt();$('bPull').disabled=!kasuHave(GACHA_COST)||!!gachaRender.busy;$('bPull10').disabled=!kasuHave(GACHA_COST*GACHA_TEN)||!!gachaRender.busy}
 function prizeIcon(id){const p=PRIZES[id],d=document.createElement('span');
   if(SKINS[id]){d.className='sw';d.style.background='#'+p.body.toString(16).padStart(6,'0');d.style.setProperty('--s',p.sleeve)}else d.textContent='「'+p.name+'」';return d}
 // 抽選：ノーマル51%／レア30%／激レア9%／伝説3%／特殊7%（RAR の番号：0=ノーマル 1=レア 2=激レア 3=伝説 5=特殊）
@@ -1694,11 +1696,11 @@ const GA={tm:[],on:false,res:null,top:null};
 const gaT=(fn,ms)=>GA.tm.push(setTimeout(fn,ms));
 async function gachaPull(n){
   n=n||1;const cost=GACHA_COST*n;
-  if(gachaRender.busy||GA.on||rkKasu()<cost)return;gachaRender.busy=true;gachaRender();
+  if(gachaRender.busy||GA.on||!kasuHave(cost))return;gachaRender.busy=true;gachaRender();
   // 結果は演出の前に決めて保存する（スキップや中断で変わらない）
   const ids=gachaRoll(n),raw=RK.prof&&Array.isArray(RK.prof.inv)?RK.prof.inv.slice():[],res=[];let back=0;
   for(const id of ids){const dup=raw.includes(id);if(dup)back+=KASU_DUP;else raw.push(id);res.push({id,dup})}
-  const kasu=rkKasu()-cost+back;
+  const kasu=KASU_INF?rkKasu():rkKasu()-cost+back;
   const ok=await rkSaveProf({kasu,inv:raw});
   if(!ok){gachaRender.busy=false;gachaRender();toast('保存できませんでした。もう一度ためしてね');const d=await pRef().get().catch(()=>null);if(d&&d.exists)RK.prof=d.data();gachaRender();return}
   stat(n>1?'gacha10':'gacha');
