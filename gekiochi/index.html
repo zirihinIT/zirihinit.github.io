@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261122">
+<link rel="stylesheet" href="style.css?v=20261206">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -66,19 +66,26 @@
     <div class="seatMsg sm hidden" id="rkSeat"></div>
   </div>
   <button class="btn rank" id="bQueue">マッチング開始！</button>
-  <div class="row2"><button class="btn ghost sm" id="bBoard">ランキング</button><button class="btn ghost sm" id="bRename">名前を変える</button></div>
+  <button class="btn ghost" id="bBoard">ランキング</button>
   <button class="btn ghost" id="bRankBack">もどる</button>
   <div class="rnote">※ 対戦中に抜けると負け扱いになります</div>
 </div>
 
 <div id="rankGacha" class="screen hidden">
+  <div class="gaFx" id="gaFx"></div>
   <h2>消しカスガチャ</h2>
   <div class="rkasu big">消しカス <b id="gaKasu">0</b></div>
-  <div class="gaStage"><div class="capsule" id="gaCap"><i></i></div>
-    <div class="gaCard hidden" id="gaCard"><div class="gaRar" id="gaRar"></div><div class="gaKind" id="gaKind"></div><div class="gaIcon" id="gaIcon"></div><div class="gaName" id="gaName"></div><div class="gaNote" id="gaNote"></div></div></div>
-  <button class="btn gacha" id="bPull">1回まわす<small>消しカス 100</small></button>
+  <div class="gaStage" id="gaStage"><div class="gaRays" id="gaRays"></div>
+    <div class="gaWrap" id="gaWrap"><div class="gw gwF"><div class="paper">激落</div></div><div class="gw gwL"><div class="paper">激落</div></div><div class="gw gwR"><div class="paper">激落</div></div><i class="gwSeam"></i></div>
+    <div class="gaKz" id="gaKz"></div>
+    <div class="gaCard hidden" id="gaCard"><div class="gaRar" id="gaRar"></div><div class="gaKind" id="gaKind"></div><div class="gaIcon" id="gaIcon"></div><div class="gaName" id="gaName"></div><div class="gaNote" id="gaNote"></div></div>
+    <div class="gaList hidden" id="gaList"></div></div>
+  <div class="gaTap hidden" id="gaTap">タップでスキップ</div>
+  <div class="gaBtns"><button class="btn gacha" id="bPull">1回まわす<small>消しカス 100</small></button><button class="btn gacha" id="bPull10">10連まわす<small>消しカス 1000</small></button></div>
+  <div class="gaInfo">10連は激レア以上1つ確定</div>
   <div class="row2"><button class="btn ghost sm" id="bGaDress">きせかえ</button><button class="btn ghost sm" id="bGaBack">もどる</button></div>
-  <div class="rnote">ランクマッチ1戦ごとに消しカスがもらえる（勝ち +30 ／ 負け +10）。景品は見た目と称号だけ。</div>
+  <div class="rnote">確率：ノーマル51%・レア30%・激レア9%・伝説3%・特殊7%<br>ダブりは消しカス20に変わる。景品は見た目と称号だけ。</div>
+  <div class="rnote">消しカス：ランクマッチ 勝ち+30・負け+10／勝ち抜き戦 1勝+10／毎日はじめて開くと+30</div>
 </div>
 
 <div id="rankDress" class="screen hidden">
@@ -151,14 +158,11 @@
     PCは <b>←→キー</b>で向き、<b>スペース長押し→離す</b>で発射（マウスでドラッグもOK）。打ち方は <b>1〜4 / Tキー</b>。<br>
     <b>鉛筆と定規は動く！</b> 鉛筆はコロコロ転がり、長い定規はぶつけるとグルンと回って相手をなぎ払うことも。机から落ちることもある。<br><br>
     <b>消しゴムは5種類</b>から選べる。<br>
-    ふつうの消しゴム：普通のステータスだぞ。<br>
-    ツルツル消しゴム：めっちゃ滑る。当てた相手もツルッと滑らせる。でも当てられると止まらない。<br>
-    もちもち消しゴム：弾力で相手をボヨーンと弾き飛ばす。足はおそい。<br>
-    ちびちび消しゴム：小さくて当たりにくく、足が速い。軽いので当たると吹っ飛ぶ。<br>
-    ブッとび消しゴム：ぶつかると3回に1回、相手を空中にブッとばす。軽いので自分も飛ばされやすい。<br><br>
+    <div id="howEras"></div><br>
+
     <b>ステージ</b>：教室・音楽室・体育館。勝ち抜き戦は順番に、対戦はランダムで決まる。<br><br>
-    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、称号ランクが上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
-    <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。
+    <b>ランクマッチ</b>：同じくらいの強さの相手と自動でマッチング。勝つとレートが上がり、階級が上がっていく。対戦中に抜けると負け扱い。相手が見つからないときはCPUが相手をすることがあります。<br><br>
+    <b>制限時間</b>：ネット対戦とランクマッチは1手20秒。時間切れはパスになって相手の番。ランクマッチでは1試合に3回時間切れすると負け。
   </div>
   </details>
   <button class="btn red hidden" id="bHowGo">わかった！あそぶ</button>
@@ -197,12 +201,13 @@
   <div id="volPanel" class="hidden"><label>BGM<input type="range" id="volBgm" min="0" max="100" step="5"><b id="volBgmN"></b></label>
   <label>効果音<input type="range" id="volSe" min="0" max="100" step="5"><b id="volSeN"></b></label></div></div>
 <div id="pop"></div>
+<div id="abilPop"></div>
 <div id="toast" class="hidden"></div>
 <div id="hitTag" class="hidden"></div>
 <div id="ghost" class="hidden" aria-hidden="true"><div id="ghostLine"></div><div id="ghostF">👆</div><div id="ghostCap"></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=20261124"></script>
+<script src="game.js?v=20261206"></script>
 </body>
 </html>

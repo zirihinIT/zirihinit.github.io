@@ -1,10 +1,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const TOUT_MAX=3;const DEMO=false,DEMO_VER='';
+// 端末のセーブ（デモ版 /gekiochi-demo/ はここを別キーにしている）
+const LS={getItem(k){return localStorage.getItem(k)},setItem(k,v){localStorage.setItem(k,v)}};
 
 // ================= 定数 =================
 // 机2台をくっつけた盤面（教室あるあるで、ちょっとズレてる）
-const DESKS=[{x0:-20,x1:0,z0:-6,z1:7},{x0:0,x1:20,z0:-7,z1:6}];
-const W=20, D=7;                // 盤面全体のおおよその半分サイズ
+const DESKS=[{x0:-23,x1:0,z0:-8,z1:9},{x0:0,x1:23,z0:-9,z1:8}]; // 机を広く（本家 ±20・奥行13 → ±23・奥行17）
+const W=23, D=9;                // 盤面全体のおおよその半分サイズ
 const START_X=12;
 const EL=1.8, EH=0.7, EW=1.0;   // 消しゴム
 const R=0.62;                   // 当たり判定半径
@@ -15,25 +18,26 @@ const TYPE_NAMES=['ストレート','ループ','カーブ'];
 const PEER_PFX='gekiochi-keshigomu-v3-';
 // 消しゴムの種類
 const ETYPES=[
-  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',stats:[3,3,3,3],
-   spd:1.0,mu:9,m:1.0,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
-  {name:'ツルツル消しゴム',rr:0.11,clear:1,short:'ツルツル',label:'ツルツル',desc:'めっちゃ滑る。当てた相手もツルッと滑らせる！ ぶつけられると止まらないのが弱点。',stats:[5,5,2,2],
-   spd:1.15,mu:6.2,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
-  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',stats:[2,1,5,4],
-   spd:0.9,mu:11,m:1.15,rest:1.3,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
+  {name:'ふつうの消しゴム',rr:0.07,short:'ふつう',label:'激落',desc:'普通のステータスだぞ。',abil:['ふつう','相手の能力を、1試合に3回まで打ち消す。'],stats:[3,3,3,3],
+   spd:1.0,mu:9,m:1.05,rest:0.85,oRest:0.45,land:0.22,squish:0.45,body:0xf7f6f0,rough:0.95,metal:0},
+  {name:'つるつる消しゴム',rr:0.11,clear:1,short:'つるつる',label:'つるつる',desc:'めっちゃ滑る。ぶつけられると止まらないのが弱点。',abil:['すべすべ','自分のショットでぶつけたとき、たまに相手をツルッと滑らせる（止まるまで摩擦がほぼゼロ）。'],stats:[5,5,2,2],
+   spd:1.15,mu:7.8,m:0.9,rest:0.7,oRest:0.35,land:0.15,squish:0.25,body:0x7fd2ff,rough:0.12,metal:0.15},
+  {name:'もちもち消しゴム',rr:0.26,jelly:1,short:'もちもち',label:'もちもち',desc:'弾力がすごい。当たった相手をボヨーンと弾き飛ばす。足はおそい。',abil:['もちっとな','机から落ちる瞬間、たまに縁にくっついて踏みとどまる。'],stats:[2,1,5,4],
+   spd:0.9,mu:11,m:1.15,rest:1.1,oRest:0.95,land:0.6,squish:1.0,body:0xff9cc0,rough:0.8,metal:0},
   // ボス専用（プレイヤーは選べない）。ふつうより少し重い
-  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',stats:[3,3,3,4],
-   spd:1.0,mu:9,m:1.12,rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
-  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',stats:[5,3,2,1],
-   spd:1.25,mu:8.5,m:0.8,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
-  {name:'ブッとび消しゴム',rr:0.3,stripe:1,short:'ブッとび',label:'ブッとび',desc:'ぶつかると3回に1回、相手を空中にブッとばす！ 軽いので自分も飛ばされやすい。',stats:[4,3,4,2],
-   spd:1.1,mu:9,m:0.85,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
+  {name:'おうごん消しゴム',rr:0.06,short:'おうごん',label:'王者',desc:'激落王だけが持つ伝説の消しゴム。',abil:['ずっしり','ぶつけられたとき、たまにズッシリ構えてその場から動かない。'],stats:[3,3,3,5],
+   spd:0.9,mu:9,m:1.3, // 重く（本家 1.12）
+  rest:0.85,oRest:0.45,land:0.22,squish:0.4,body:0xffc928,rough:0.35,metal:0,emis:0x8a5a00,sleeve:'#1b1430'},
+  {name:'ちびちび消しゴム',rr:0.16,worn:1,short:'ちびちび',label:'ちびちび',desc:'使い古しで小さい。当たりにくくて足が速い。でも軽いから当たると吹っ飛ぶ。',abil:['きめるぜ！','自分のショットで当てたとき、たまに衝撃が2倍になる。'],stats:[5,3,2,2],
+   spd:1.25,mu:8.5,m:0.9,rest:1.0,oRest:0.5,land:0.3,squish:0.4,body:0xe8e2d2,rough:0.95,metal:0,sz:0.7},
+  {name:'とびとび消しゴム',rr:0.3,stripe:1,short:'とびとび',label:'とびとび',desc:'ぶつかる力が強い暴れん坊。軽いので自分も飛ばされやすい。',abil:['ぶっとばす','ぶつかったとき、たまに相手を空中にブッとばす。'],stats:[4,3,4,2],
+   spd:1.1,mu:9,m:0.95,rest:0.95,oRest:0.55,land:0.4,squish:0.5,body:0xff9a3c,rough:0.7,metal:0,pop:1},
 ];
 // プレイヤーが選べる消しゴム（3番はボス専用）
 const PLAYABLE=[0,1,2,4,5],randType=()=>PLAYABLE[(Math.random()*PLAYABLE.length)|0];
 // 勝ち抜き戦で解放したもの（端末に保存）
-const UNL=new Set();try{(JSON.parse(localStorage.getItem('gekiochiUnlock')||'[]')||[]).forEach(x=>UNL.add(String(x)))}catch(e){}
-function unlock(id){if(UNL.has(id))return false;UNL.add(id);try{localStorage.setItem('gekiochiUnlock',JSON.stringify([...UNL]))}catch(e){}return true}
+const UNL=new Set();try{(JSON.parse(LS.getItem('gekiochiUnlock')||'[]')||[]).forEach(x=>UNL.add(String(x)))}catch(e){}
+function unlock(id){if(UNL.has(id))return false;UNL.add(id);try{LS.setItem('gekiochiUnlock',JSON.stringify([...UNL]))}catch(e){}return true}
 const goldOpen=()=>UNL.has('e3');
 const STAT_NAMES=['スピード','すべり','弾力','重さ'];
 
@@ -80,13 +84,14 @@ function newState(seed,types=[0,0]){return{e:[mkE(-START_X,0,0,types[0]),mkE(STA
 function cloneState(s){return{e:s.e.map(o=>Object.assign({},o)),obs:s.obs.map(o=>Object.assign({},o)),t:s.t}}
 function in0(x,z){for(const d of DESKS)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1)return true;return false}
 // m>0 のときは「縁から m 以上内側か」（つなぎ目は内側扱い）
-function edgeDist(e){const D=DESKS[e.x<0?0:1];return Math.min(20-Math.abs(e.x),e.z-D.z0,D.z1-e.z)}
+function edgeDist(e){const D=DESKS[e.x<0?0:1];return Math.min(W-Math.abs(e.x),e.z-D.z0,D.z1-e.z)}
 function inTable(x,z,m=0){return in0(x,z)&&(m===0||(in0(x+m,z+m)&&in0(x-m,z+m)&&in0(x+m,z-m)&&in0(x-m,z-m)))}
 const onTable=e=>inTable(e.x,e.z);
 // 一番近い机の上の点（落ちる方向を決めるため）
 function nearestOnTable(x,z){let best=null,bd=1e9;for(const d of DESKS){const cx=clamp(x,d.x0,d.x1),cz=clamp(z,d.z0,d.z1),dd=Math.hypot(x-cx,z-cz);if(dd<bd){bd=dd;best=[cx,cz]}}return best}
 
 function launch(s,i,sh){
+  s.shooter=i;
   const e=s.e[i],v=(3+17*sh.power)*e.spd;let a=sh.angle,hv=v;e.curve=0;e.w=0;
   if(sh.type===1){hv=v*0.78;e.vy=6+4.5*sh.power;e.y=0.001}
   if(sh.type===2){a-=sh.curve*0.32;e.curve=sh.curve;e.w=sh.curve*9;hv=v*1.05}
@@ -99,7 +104,27 @@ function startFall(e,ev,i){
   e.wr=4+Math.hypot(e.vx,e.vz)*0.5;
   ev&&ev.push({k:'fall',i,x:e.x,z:e.z});
 }
-const BUTTOBI_P=1/3;
+const BUTTOBI_P=1/4;   // 本家は1/3（強すぎたので下げて様子を見る）
+// ===== 能力。ブッとびと同じく盤面から決まる乱数で判定し、予測線とCPUの読みには入れない =====
+const CRIT_P=0.25,CRIT_MUL=2.0;     // ちびちび「きめるぜ！」：自分のショットで当てた一撃の衝撃（相手が受ける力積）×2.0
+const SLIP_P=0.25,SLIP_MU=0.05;     // つるつる「すべすべ」：自分のショットでぶつけた相手の摩擦を、止まるまで5%にする
+const ZUSHI_P=0.1;                 // おうごん「ずっしり」：ぶつけられたとき、その場から動かない
+const STICK_P=0.2,STICK_IN=0.35;   // もちもち「もちっとな」：机から落ちる瞬間、縁から0.35内側でピタッと止まる
+const GUARD_N=3;                    // ふつう「ふつう」：相手の能力（クリティカル・ツルッと滑らせ・縁でピタッ・ブッとび）を1試合に3回まで打ち消す
+const ABIL_COL={0:'#7a5cff',1:'#2fb3ff',2:'#ff6fa5',3:'#e0a800',4:'#ff3b2f',5:'#ff8a1a'};
+const abilHTML=k=>{const T=ETYPES[k];return T.abil?`<div class="abBox" style="--ac:${ABIL_COL[k]}"><span class="abN">${T.abil[0]}</span><span class="abT">${T.abil[1]}</span></div>`:''};
+const ABIL_NAME={crit:'きめるぜ！',slip:'すべすべ！',stick:'もちっとな！',guard:'ふつう！',zushi:'ずっしり！'};
+// ふつうの「能力無効」。g がふつうで残り回数があれば1回使って true（相手の能力は起きない）
+function useGuard(g,gi,ev,what){if(!g||g.k!==0||!(g.guard>0))return false;g.guard--;ev&&ev.push({k:'abil',a:'guard',i:gi,x:g.x,z:g.z,what,left:g.guard});return true}
+// もちもちが落ちる瞬間の判定。踏みとどまったら true
+function tryStick(s,e,ev,i){
+  if(e.k!==2||s.noLuck||luck(e,{x:e.vx,z:e.vz},s.t+i)>=STICK_P)return false;
+  if(useGuard(s.e[1-i],1-i,ev,'stick'))return false;
+  const c=nearestOnTable(e.x,e.z);let dx=c[0]-e.x,dz=c[1]-e.z;const dl=Math.hypot(dx,dz)||1;
+  e.x=c[0]+dx/dl*STICK_IN;e.z=c[1]+dz/dl*STICK_IN;
+  if(!onTable(e)){const D=DESKS[e.x<0?0:1];e.x=clamp(e.x,-W+STICK_IN,W-STICK_IN);e.z=clamp(e.z,D.z0+STICK_IN,D.z1-STICK_IN)}
+  e.y=0;e.vx=e.vy=e.vz=0;e.curve=0;e.w=0;e.slick=0;
+  ev&&ev.push({k:'abil',a:'stick',i,x:e.x,z:e.z});return true}
 function luck(a,b,t){const v=Math.sin(a.x*12.9898+a.z*4.1414+b.x*78.233+b.z*39.425+t*137.31)*43758.5453;return v-Math.floor(v)}
 function step(s,dt,ev){
   s.t+=dt;
@@ -113,17 +138,17 @@ function step(s,dt,ev){
       e.vy-=GRAV*dt;e.x+=e.vx*dt;e.z+=e.vz*dt;e.y+=e.vy*dt;
       if(e.y<=0){
         if(onTable(e)){const iv=e.vy;e.y=0;e.vy=iv<-4?-iv*e.land:0;e.vx*=0.85;e.vz*=0.85;ev&&ev.push({k:'land',i,p:-iv,x:e.x,z:e.z})}
-        else{e.y=0;startFall(e,ev,i)}
+        else{e.y=0;if(!tryStick(s,e,ev,i))startFall(e,ev,i)}
       }
     }else{
       let sp=Math.hypot(e.vx,e.vz);
       if(sp>0){
         if(e.curve&&sp>0.4){const k=CA*Math.min(1,sp/5)*dt*e.curve;const nx=-e.vz/sp,nz=e.vx/sp;e.vx+=nx*k;e.vz+=nz*k;const ns=Math.hypot(e.vx,e.vz);e.vx*=sp/ns;e.vz*=sp/ns}
-        const ns=Math.max(0,sp-e.mu*(e.slick?0.5:1)*dt);
+        const ns=Math.max(0,sp-e.mu*(e.slick===2?SLIP_MU:e.slick?0.5:1)*dt);
         if(ns===0){e.vx=e.vz=0;e.curve=0;e.slick=0}else{e.vx*=ns/sp;e.vz*=ns/sp}
         e.x+=e.vx*dt;e.z+=e.vz*dt;
       }
-      if(!onTable(e))startFall(e,ev,i);
+      if(!onTable(e)&&!tryStick(s,e,ev,i))startFall(e,ev,i);
     }
     e.yaw+=e.w*dt;e.w*=Math.max(0,1-(e.y>0?0.4:2.6)*dt);
   }
@@ -157,13 +182,33 @@ function step(s,dt,ev){
       const rv=(b.vx-a.vx)*nx+(b.vz-a.vz)*nz;
       if(rv<0){
         const j=-(1+(a.rest+b.rest)/2)*rv/(ia+ib);
-        a.vx-=j*nx*ia;a.vz-=j*nz*ia;b.vx+=j*nx*ib;b.vz+=j*nz*ib;
+        // 打った側（s.shooter）の能力。強く当たったとき（ツルッ・ブッとびと同じ条件）だけ判定
+        const sI=s.shooter,att=sI===0?a:sI===1?b:null,vic=att===a?b:a,lk=att&&-rv>2&&!s.noLuck?luck(a,b,s.t+0.5):1;
+        const vI=vic===a?0:1,lk2=att&&-rv>2&&!s.noLuck?luck(b,a,s.t+0.25):1;
+        // クリティカル（打ったちびちび）：当てた相手が受ける衝撃×2
+        let crit=!!att&&att.k===4&&lk<CRIT_P;
+        if(crit&&useGuard(vic,vI,ev,'crit'))crit=false;
+        // ツルッと滑らせ（打ったつるつる）：自分のショットでぶつけた相手を、たまに滑らせる
+        let slip=!!att&&att.k===1&&lk<SLIP_P;
+        if(slip&&useGuard(vic,vI,ev,'slip'))slip=false;
+        // ズッシリ（ぶつけられたおうごん）：おうごんは動かず、ぶつけた側だけが跳ね返る
+        let zushi=!!att&&vic.k===3&&lk2<ZUSHI_P;
+        if(zushi&&useGuard(att,sI,ev,'zushi'))zushi=false;
+        let ja=crit&&vic===a?j*CRIT_MUL:j,jb=crit&&vic===b?j*CRIT_MUL:j;
+        if(zushi){const ia2=vic===a?ib:ia,jz=-(1+(a.rest+b.rest)/2)*rv/ia2;if(vic===a){ja=0;jb=jz}else{jb=0;ja=jz}}
+        a.vx-=ja*nx*ia;a.vz-=ja*nz*ia;b.vx+=jb*nx*ib;b.vz+=jb*nz*ib;
         const tx=-nz,tz=nx,rt=(b.vx-a.vx)*tx+(b.vz-a.vz)*tz;
         a.w-=rt*1.2+(-rv)*0.4;b.w+=rt*1.2+(-rv)*0.5;a.curve=b.curve=0;
         let sl=false,bu=false;
-        if(-rv>2){if(a.k===1){b.slick=1;sl=true}if(b.k===1){a.slick=1;sl=true}
-          // ブッとびは確率技（3回に1回）。通信対戦でも両方で同じ結果になるよう、盤面から決まる乱数を使う。予測線とCPUの読みには入れない
-          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){if(a.k===5){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}if(b.k===5){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}}
+        // ツルツルが滑らせるのは相手のターンにぶつけられたときだけ（自分で当てた相手は滑らせない）
+        if(-rv>2){if(a.k===1&&att!==a){b.slick=b.slick||1;sl=true}if(b.k===1&&att!==b){a.slick=a.slick||1;sl=true}
+          // ブッとびは確率技（4回に1回）。通信対戦でも両方で同じ結果になるよう、盤面から決まる乱数を使う。予測線とCPUの読みには入れない
+          if((a.k===5||b.k===5)&&!s.noLuck&&luck(a,b,s.t)<BUTTOBI_P){
+            if(a.k===5&&!useGuard(b,1,ev,'buttobi')){b.vy=Math.max(b.vy,Math.min(9,-rv*0.55));bu=true}
+            if(b.k===5&&!useGuard(a,0,ev,'buttobi')){a.vy=Math.max(a.vy,Math.min(9,-rv*0.55));bu=true}}
+          if(slip){vic.slick=2;ev&&ev.push({k:'abil',a:'slip',i:sI,x:vic.x,z:vic.z})}
+          if(zushi){vic.w=0;ev&&ev.push({k:'abil',a:'zushi',i:vI,x:vic.x,z:vic.z})}
+          if(crit)ev&&ev.push({k:'abil',a:'crit',i:sI,x:vic.x,z:vic.z})}
         ev&&ev.push({k:'hit',vic:Math.hypot(a.vx,a.vz)>=Math.hypot(b.vx,b.vz)?0:1,p:-rv,x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2,mochi:(a.k===2||b.k===2),slick:sl,buttobi:bu});
       }
     }
@@ -255,7 +300,7 @@ function cpuChoose(s,i,diff){
 // ================= サウンド =================
 let AC=null,muted=false,noiseBuf=null,SEOUT=null;
 // 音量（0〜1）。BGMと効果音は別々に調整できる
-const VOL={bgm:1,se:1};try{const v=JSON.parse(localStorage.getItem('gekiochiVol')||'null');if(v){VOL.bgm=clamp(+v.bgm||0,0,1);VOL.se=clamp(+v.se||0,0,1)}else if(localStorage.getItem('gekiochiBgm')==='0')VOL.bgm=0}catch(e){}
+const VOL={bgm:1,se:1};try{const v=JSON.parse(LS.getItem('gekiochiVol')||'null');if(v){VOL.bgm=clamp(+v.bgm||0,0,1);VOL.se=clamp(+v.se||0,0,1)}else if(LS.getItem('gekiochiBgm')==='0')VOL.bgm=0}catch(e){}
 muted=VOL.se===0;
 function seOut(a){if(!SEOUT){SEOUT=a.createGain();SEOUT.connect(a.destination)}SEOUT.gain.value=VOL.se;return SEOUT}
 function ac(){
@@ -445,13 +490,22 @@ const boardTex=canvasTex(1024,360,(g,w,h)=>{
 });
 const grainTex=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);const r=mulberry32(5);for(let i=0;i<2600;i++){const v=150+r()*90|0;g.fillStyle=`rgb(${v},${v},${v})`;g.fillRect(r()*w,r()*h,1+r()*3,1+r()*3)}});
 const sleeveCache={};
-function sleeveTex(col,label){const key=col+label;if(sleeveCache[key])return sleeveCache[key];
+const PASTEL7=['#ffb3b3','#ffd2a6','#fff1a6','#bff0bf','#b3dcff','#c4c4ff','#e3c4ff'];
+const MOSAIC_COL=['#8e8e94','#8e8e94','#8e8e94','#b9b9be','#b9b9be','#b9b9be','#f4f4f2','#f4f4f2','#f4f4f2','#2a2a2e','#2a2a2e','#2a2a2e','#5c5c62','#5c5c62','#d8443a','#2f6fd6','#f2c230'];
+// o：スキンの指定（slDeco=スリーブの飾り、slText/slStroke=文字の色）
+function sleeveTex(col,label,o){o=o||{};const key=col+label+(o.slDeco||'')+(o.slText||'')+(o.slStroke||'');if(sleeveCache[key])return sleeveCache[key];
   const t=canvasTex(512,256,(g,w,h)=>{
-    g.fillStyle=col;g.fillRect(0,0,w,h);g.fillStyle='#fff';g.fillRect(0,h*0.1,w,h*0.07);g.fillRect(0,h*0.83,w,h*0.07);
+    g.fillStyle=col;g.fillRect(0,0,w,h);
+    if(o.slDeco==='rainbow'){PASTEL7.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,h*0.8+i*h*0.016,w,h*0.017)})}
+    else if(o.slDeco==='silver'){const gr=g.createLinearGradient(0,h*0.1,0,h*0.14);gr.addColorStop(0,'#f2f5f8');gr.addColorStop(0.5,'#9aa3ad');gr.addColorStop(1,'#e3e8ee');g.fillStyle=gr;g.fillRect(0,h*0.1,w,h*0.035)}
+    else if(o.slDeco==='mosaic'){const r=mulberry32(31),s=h*0.075;for(let x=0;x<w;x+=s){g.fillStyle=MOSAIC_COL[(r()*MOSAIC_COL.length)|0];g.fillRect(x,h*0.8,s+1,s)}}
+    else{g.fillStyle='#fff';g.fillRect(0,h*0.1,w,h*0.07);g.fillRect(0,h*0.83,w,h*0.07)}
     let fs=118;g.font=`900 ${fs}px 'Dela Gothic One', sans-serif`;const mw=g.measureText(label).width;
     if(mw>430){fs=Math.floor(fs*430/mw);g.font=`900 ${fs}px 'Dela Gothic One', sans-serif`}
     g.textAlign='center';g.textBaseline='middle';
-    g.lineWidth=fs*0.12;g.strokeStyle='#1b1430';g.strokeText(label,w/2,h/2+4);g.fillStyle='#fff';g.fillText(label,w/2,h/2+4);
+    g.lineWidth=fs*0.12;g.strokeStyle=o.slStroke||'#1b1430';g.strokeText(label,w/2,h/2+4);
+    if(o.slText==='silver'){const gr=g.createLinearGradient(0,h/2-fs/2,0,h/2+fs/2);gr.addColorStop(0,'#ffffff');gr.addColorStop(0.45,'#c3cad3');gr.addColorStop(0.55,'#9ea7b2');gr.addColorStop(1,'#e6eaef');g.fillStyle=gr}else g.fillStyle=o.slText||'#fff';
+    g.fillText(label,w/2,h/2+4);
   });redraws.push(t);return sleeveCache[key]=t}
 const PLCOL=['#ff4b3e','#2f8cff'];
 redraws.push(boardTex);
@@ -628,56 +682,96 @@ const eMesh=[makeEraser(0),makeEraser(1)];
 const RAR=['ノーマル','レア','激レア','伝説','勝ち抜き','特殊'];
 const SKINS={
   s1:{name:'すいか',rar:0,body:0x57c26a,sleeve:'#e23b3b',tex:'melon',rough:0.5},s2:{name:'チョコ',rar:0,body:0x7a4a2b,sleeve:'#c79a5b',tex:'choco',rough:0.35},
-  s3:{name:'ソーダ',rar:0,body:0x9be8ff,sleeve:'#1c7ed6',tex:'soda',rough:0.15,clear:0.85},s4:{name:'さくら',rar:0,body:0xffd6e6,sleeve:'#ff6fa5',tex:'sakura',rough:0.6},
-  s5:{name:'まっくろ',rar:1,body:0x2a2a33,sleeve:'#55556a',tex:'night',rough:0.45},s6:{name:'ほのお',rar:1,body:0xff7a1a,sleeve:'#b01212',emis:0x7a2000,tex:'fire',rough:0.5,emisTex:1},
-  s7:{name:'ぎんいろ',rar:2,body:0xc9d1da,sleeve:'#2c333d',tex:'silver',rough:0.25,metal:0.3,emis:0x30343a},s8:{name:'にじいろ',rar:2,body:0xff6ad5,sleeve:'#7b2ff7',tex:'rainbow',rough:0.3,anim:3},
-  s9:{name:'まぼろし',rar:3,body:0xbfe6ff,sleeve:'#2a1d6e',emis:0x2a4fb0,anim:2,tex:'ghost'},
+  s3:{name:'ソーダ',rar:0,body:0x9be8ff,sleeve:'#1c7ed6',tex:'soda',rough:0.15,clear:0.85,noSmudge:1},s4:{name:'さくら',rar:0,body:0xffd6e6,sleeve:'#ff6fa5',tex:'sakura',rough:0.6},
+  s5:{name:'まっくろ',rar:1,body:0x1c1c22,sleeve:'#0e0e12',tex:'night',rough:0.97,slRough:0.12,slMetal:0.2,slDeco:'silver'},s6:{name:'ほのお',rar:1,body:0xff7a1a,sleeve:'#b01212',emis:0x7a2000,tex:'fire',rough:0.5,emisTex:1},
+  s7:{name:'ぎんいろ',rar:2,body:0xc9d1da,sleeve:'#2c333d',tex:'silver',rough:0.25,metal:0.3,emis:0x30343a},s8:{name:'にじいろ',rar:2,body:0xfbf8f2,sleeve:'#ffffff',tex:'rainbow',faces:{y:'white'},rough:0.45,slDeco:'rainbow',slText:'#1b1430',slStroke:'#ffffff'},
+  s9:{name:'まぼろし',rar:3,body:0x8e74b8,sleeve:'#2a1d6e',emis:0x1e1236,anim:2,clear:0.7,tex:'ghost',noSmudge:1,slEnds:1,slText:'silver'},
+  // 2026-12 追加分
+  s10:{name:'レモン',rar:0,body:0xffe14a,sleeve:'#2f9e44',tex:'lemon',rough:0.45},s11:{name:'ミント',rar:0,body:0xa6ecd0,sleeve:'#1f8a6a',tex:'mint',rough:0.5},
+  s12:{name:'ゆうやけ',rar:1,body:0xff8a4a,sleeve:'#3a1f5c',tex:'sunset',rough:0.45},s13:{name:'しんかい',rar:1,body:0x0d3a6e,sleeve:'#0a1630',tex:'deepsea',rough:0.35,emis:0x0b2a5a,emisTex:1},
+  s14:{name:'きんいろ',rar:2,body:0xe8bf4a,sleeve:'#2a2016',tex:'gold',rough:0.25,metal:0.3,emis:0x3a2a08},
+  s15:{name:'モザイク',rar:3,body:0x9a9aa0,sleeve:'#111114',tex:'mosaic',faces:{x:'mosaic4'},rough:0.6,slDeco:'mosaic',noSmudge:1},
   // 特殊スキン（おもちゃっぽい形。見た目だけで性能は元の消しゴムのまま）
   x1:{name:'カブトムシ',rar:5,body:0x5a2e12,sleeve:'#3a1d0a',model:'beetle'},x7:{name:'王冠',rar:4,body:0xffc928,sleeve:'#c21f3a',model:'crown'},
   x3:{name:'レンガ',rar:5,body:0xc0532f,sleeve:'#7a2f18',model:'brick'},x4:{name:'たまご寿司',rar:5,body:0xffd23f,sleeve:'#1b1430',model:'sushi'},
   x5:{name:'将棋の駒',rar:5,body:0xe8c27a,sleeve:'#3a2410',model:'shogi'},x6:{name:'牛乳パック',rar:5,body:0xffffff,sleeve:'#2f8cff',model:'milk'},
   x8:{name:'ハンバーガー',rar:5,body:0xd99a4e,sleeve:'#7a3d12',model:'burger'},x9:{name:'招き猫',rar:5,body:0xffffff,sleeve:'#e23b3b',model:'maneki'},
   x10:{name:'こんにゃく',rar:5,body:0x8d8a86,sleeve:'#4a4744',model:'konnyaku',jelly:1},x11:{name:'土下座サラリーマン',rar:5,body:0x26324f,sleeve:'#26324f',model:'dogeza'},
-  x12:{name:'プリン',rar:5,body:0xffd977,sleeve:'#7a3d12',model:'pudding',jelly:1}};
+  x12:{name:'プリン',rar:5,body:0xffd977,sleeve:'#7a3d12',model:'pudding',jelly:1},
+  x13:{name:'黒板消し',rar:5,body:0x2c4a7a,sleeve:'#3a3a40',model:'kokuban'},x14:{name:'おにぎり',rar:5,body:0xfffdf4,sleeve:'#13241a',model:'onigiri'},
+  x15:{name:'ハムスター',rar:5,body:0xf2b872,sleeve:'#ffffff',model:'hamster'}};
 const TITLES={
   t1:{name:'かけだし',rar:0},t2:{name:'文房具マニア',rar:0},t3:{name:'えんぴつ派',rar:0},t4:{name:'定規使い',rar:0},
   t5:{name:'ギリギリ職人',rar:1},t6:{name:'机の端の住人',rar:1},t7:{name:'消しカス長者',rar:2},t8:{name:'休み時間の覇者',rar:2},
   t9:{name:'伝説の消しゴム',rar:3},
+  t12:{name:'一撃必落',rar:1},t13:{name:'縁際の曲芸師',rar:1},t14:{name:'机上の支配者',rar:2},t15:{name:'無敗の指先',rar:2},
+  t16:{name:'神に選ばれし消しゴム',rar:3},
   t10:{name:'激落王を倒した者',rar:4},t11:{name:'勝ち抜きの鬼',rar:4}};
 const PRIZES=Object.assign({},SKINS,TITLES),safeSkin=v=>SKINS[v]?v:'',safeTitle=v=>TITLES[v]?v:'';
-const MY={skin:'',title:''};try{MY.skin=safeSkin(localStorage.getItem('gekiochiSkin'));MY.title=safeTitle(localStorage.getItem('gekiochiTitle'))}catch(e){}
+const MY={skin:'',title:''};try{MY.skin=safeSkin(LS.getItem('gekiochiSkin'));MY.title=safeTitle(LS.getItem('gekiochiTitle'))}catch(e){}
 const skinOf=i=>i===(game.mode==='cpu'?0:game.me)?MY.skin:safeSkin(game.oppSkin),titleOf=i=>i===(game.mode==='cpu'?0:game.me)?MY.title:safeTitle(game.oppTitle);
 function applyLooks(types){
   types.forEach((k,i)=>{const T=Object.assign({},ETYPES[k],k!==3?SKINS[skinOf(i)]:null),m=eMesh[i],E=ETYPES[k];m.anim=T.anim|0;T.label=E.label;
     const sid=k!==3?skinOf(i):'',SK=SKINS[sid]||null,mdl=SK&&SK.model?skinModel(m,sid):null;
     if(m.models)for(const id in m.models)m.models[id].visible=m.models[id]===mdl;
     m.body.visible=m.sl.visible=!mdl;
-    m.body.geometry=bodyGeo(k);m.smudge.visible=!mdl&&(E.rr||0)<0.12;m.jelly=!!E.jelly||!!(SK&&SK.jelly);m.skinTex=SK&&SK.tex?skinTex(SK.tex):null;
+    m.body.material=m.bodyMat||(m.bodyMat=m.body.material);m.sl.material=m.slMat||(m.slMat=m.sl.material);
+    m.body.geometry=bodyGeo(k);m.smudge.visible=!mdl&&(E.rr||0)<0.12&&!(SK&&SK.noSmudge);m.jelly=!!E.jelly||!!(SK&&SK.jelly);m.skinTex=SK&&SK.tex?skinTex(SK.tex):null;
     const clear=SK&&SK.clear?SK.clear:(!!E.clear&&!SK)?0.82:0;m.body.material.transparent=m.anim===2||!!clear;m.body.material.opacity=clear||1;m.body.material.depthWrite=m.anim!==2;
     m.body.material.color.setHex(m.skinTex?0xffffff:T.body);m.body.material.map=m.skinTex||(E.worn?grimeTex:E.stripe?stripeTex:T.grain?grainTex:null);m.body.material.needsUpdate=true;
     m.body.material.roughness=SK&&SK.rough!=null?SK.rough:E.clear?0.06:T.rough;m.body.material.metalness=SK&&SK.metal!=null?SK.metal:E.clear?0.15:(T.metal||0);m.body.material.emissive.setHex(T.emis||0);
     m.body.material.emissiveMap=SK&&SK.emisTex?m.skinTex:null;
-    m.sl.material.map=sleeveTex(T.sleeve||PLCOL[i],T.label);m.sl.material.needsUpdate=true;});
+    m.sl.material.map=sleeveTex(T.sleeve||PLCOL[i],T.label,SK);m.sl.material.roughness=SK&&SK.slRough!=null?SK.slRough:0.65;m.sl.material.metalness=SK&&SK.slMetal||0;m.sl.material.needsUpdate=true;
+    // 面ごとに模様を変えるスキン（上下だけ別の模様／スリーブの端を無地に）
+    if(SK&&SK.faces){const M=m.body.material,fm=m.faceMat||(m.faceMat={}),f=a=>{if(!SK.faces[a])return M;const x=fm[a]||(fm[a]=M.clone());x.copy(M);x.map=skinTex(SK.faces[a]);x.needsUpdate=true;return x};
+      const X=f('x'),Y=f('y');m.body.material=[X,X,Y,Y,M,M]}
+    if(SK&&SK.slEnds){const end=m.slEnd||(m.slEnd=new THREE.MeshStandardMaterial({roughness:0.65}));end.color.set(SK.sleeve);m.sl.material=[end,end,m.slMat,m.slMat,m.slMat,m.slMat]}});
 }
 // ===== スキンの模様 =====
 const SKIN_TEX={};
+function mosaicTex(nx,ny,seed){const t=canvasTex(352,96,(g,w,h)=>{const r=mulberry32(seed),bw=w/nx,bh=h/ny;let prev='';for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){let c;do c=MOSAIC_COL[(r()*MOSAIC_COL.length)|0];while(c===prev);prev=c;g.fillStyle=c;g.fillRect(Math.floor(x*bw),Math.floor(y*bh),Math.ceil(bw)+1,Math.ceil(bh)+1)}});
+  t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;return t}
+// 金属：明るい→白→濃いの斜めグラデーションに、左上から斜めの光の帯を1本
+function metalTex(c,band){return canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,c[0]);gr.addColorStop(0.42,c[1]);gr.addColorStop(1,c[2]);g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.save();g.translate(w*0.2,0);g.transform(1,0,-0.6,1,0,0);const bg=g.createLinearGradient(-14,0,14,0);bg.addColorStop(0,'rgba(255,255,255,0)');bg.addColorStop(0.5,band);bg.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=bg;g.fillRect(-14,0,28,h*0.62);g.restore()})}
 const skinTex=n=>SKIN_TEX[n]||(SKIN_TEX[n]=({
   melon:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#4fb860';g.fillRect(0,0,w,h);g.fillStyle='#1f6e33';
     for(let x=-20;x<w+20;x+=36){g.beginPath();for(let y=0;y<=h;y+=8)g.lineTo(x+Math.sin(y*0.18+x)*7,y);for(let y=h;y>=0;y-=8)g.lineTo(x+14+Math.sin(y*0.18+x+1)*7,y);g.fill()}}),
   choco:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#6b3d22';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64)for(let y=0;y<h;y+=64){
     g.fillStyle='#7d4a2b';g.fillRect(x+6,y+6,52,52);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(x+6,y+6,52,6);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+6,y+52,52,6)}}),
   soda:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#c9f3ff');gr.addColorStop(1,'#7fd6f5');g.fillStyle=gr;g.fillRect(0,0,w,h);
-    const r=mulberry32(3);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=2.5;for(let i=0;i<40;i++){g.beginPath();g.arc(r()*w,r()*h,2+r()*7,0,7);g.stroke()}}),
+    // 泡は白い小さな丸だけ。下に多く、上に少なく
+    const r=mulberry32(3);g.fillStyle='rgba(255,255,255,.92)';for(let i=0;i<60;i++){const y=h*Math.pow(r(),0.45);g.beginPath();g.arc(r()*w,y,1.2+r()*2.2,0,7);g.fill()}}),
   sakura:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#ffe3ee';g.fillRect(0,0,w,h);const r=mulberry32(8);
     for(let i=0;i<14;i++){const x=r()*w,y=r()*h,s=6+r()*6;g.fillStyle=r()<.5?'#ff9ec4':'#ffbcd6';for(let k=0;k<5;k++){const a=k*Math.PI*2/5+r();g.beginPath();g.ellipse(x+Math.cos(a)*s,y+Math.sin(a)*s,s*0.7,s*0.45,a,0,7);g.fill()}
       g.fillStyle='#fff3a0';g.beginPath();g.arc(x,y,s*0.35,0,7);g.fill()}}),
-  night:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#22222c';g.fillRect(0,0,w,h);const r=mulberry32(12);for(let i=0;i<70;i++){g.fillStyle=`rgba(255,255,255,${0.3+r()*0.6})`;const x=r()*w,y=r()*h,s=r()<.12?2.4:1;g.fillRect(x,y,s,s)}}),
+  night:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#1b1b21';g.fillRect(0,0,w,h);const r=mulberry32(12);for(let i=0;i<60;i++){g.fillStyle=`rgba(255,255,255,${0.4+r()*0.55})`;const x=r()*w,y=r()*h,s=r()<.18?2.6:1.5;g.beginPath();g.arc(x,y,s,0,7);g.fill()}}),
   fire:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'#ffe066');gr.addColorStop(0.45,'#ff8a1a');gr.addColorStop(1,'#c4160e');g.fillStyle=gr;g.fillRect(0,0,w,h);
     g.fillStyle='rgba(255,240,150,.85)';for(let x=0;x<w;x+=40){g.beginPath();g.moveTo(x,h);g.quadraticCurveTo(x+6,h*0.45,x+20,h*0.25);g.quadraticCurveTo(x+18,h*0.6,x+40,h);g.fill()}}),
-  silver:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#f4f7fa');gr.addColorStop(0.5,'#c3ccd6');gr.addColorStop(1,'#e8edf2');g.fillStyle=gr;g.fillRect(0,0,w,h);const r=mulberry32(6);for(let i=0;i<120;i++){g.fillStyle=`rgba(255,255,255,${0.15+r()*0.25})`;g.fillRect(0,r()*h,w,1)}}),
-  rainbow:()=>{const t=canvasTex(256,64,(g,w,h)=>{const c=['#ff4b3e','#ff9f1a','#ffd23f','#3ccf6b','#2f8cff','#8a4bff','#ff4b3e'];const gr=g.createLinearGradient(0,0,w,0);c.forEach((x,i)=>gr.addColorStop(i/6,x));g.fillStyle=gr;g.fillRect(0,0,w,h);
-    g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,0,w,h*0.3)});t.wrapS=THREE.RepeatWrapping;return t},
-  ghost:()=>canvasTex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(w/2,h/2,4,w/2,h/2,w*0.7);gr.addColorStop(0,'#ffffff');gr.addColorStop(1,'#9fd2ff');g.fillStyle=gr;g.fillRect(0,0,w,h)}),
+  silver:()=>metalTex(['#d3d8de','#ffffff','#7b838d'],'rgba(255,255,255,.95)'),
+  gold:()=>metalTex(['#f0cf6a','#fff4c4','#9c6c12'],'rgba(255,252,225,.95)'),
+  // にじいろ：白地に、側面はパステルの虹を横帯で7色（上下の面は白＝topTex）
+  rainbow:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#fbf8f2';g.fillRect(0,0,w,h);const t=h*0.16,b=(h-t*2)/7;PASTEL7.forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,t+i*b,w,b+0.6)})}),
+  white:()=>canvasTex(64,64,(g,w,h)=>{g.fillStyle='#fbf8f2';g.fillRect(0,0,w,h)}),
+  // まぼろし：スモーク紫（半透明は clear で指定）の中に白いもやを2筋
+  ghost:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createRadialGradient(w*0.5,h*0.5,4,w*0.5,h*0.5,w*0.6);gr.addColorStop(0,'#a58bd0');gr.addColorStop(1,'#7c60a8');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.lineCap='round';for(const[y0,amp,ph]of[[h*0.38,10,0.4],[h*0.7,7,2.1]])for(const[lw,a]of[[26,.08],[17,.12],[10,.18],[4,.35]]){g.strokeStyle=`rgba(255,255,255,${a})`;g.lineWidth=lw;g.beginPath();
+      for(let x=-10;x<=w+10;x+=8){const y=y0+Math.sin(x*0.03+ph)*amp+Math.sin(x*0.071+ph*2)*amp*0.4;x<-5?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}}),
+  lemon:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#ffe14a';g.fillRect(0,0,w,h);const r=mulberry32(41);g.fillStyle='rgba(214,160,0,.22)';for(let i=0;i<260;i++){g.beginPath();g.arc(r()*w,r()*h,0.8+r()*1.2,0,7);g.fill()}
+    for(const[x,y,s]of[[44,40,22],[150,88,24],[226,30,18]]){g.fillStyle='#fff8d0';g.beginPath();g.arc(x,y,s,0,7);g.fill();g.fillStyle='#ffd21f';g.beginPath();g.arc(x,y,s*0.82,0,7);g.fill();
+      g.strokeStyle='#fff8d0';g.lineWidth=2;for(let k=0;k<8;k++){const a=k*Math.PI/4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*s*0.82,y+Math.sin(a)*s*0.82);g.stroke()}g.fillStyle='#fff8d0';g.beginPath();g.arc(x,y,s*0.14,0,7);g.fill()}}),
+  mint:()=>canvasTex(256,128,(g,w,h)=>{g.fillStyle='#a6ecd0';g.fillRect(0,0,w,h);const r=mulberry32(52);
+    for(let i=0;i<9;i++){const x=r()*w,y=r()*h,s=9+r()*6,a=r()*Math.PI;g.save();g.translate(x,y);g.rotate(a);g.fillStyle=r()<.5?'#3fbf8a':'#4fcf98';g.beginPath();g.moveTo(-s,0);g.quadraticCurveTo(0,-s*0.75,s,0);g.quadraticCurveTo(0,s*0.75,-s,0);g.fill();
+      g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1.2;g.beginPath();g.moveTo(-s*0.8,0);g.lineTo(s*0.8,0);g.stroke();g.restore()}}),
+  sunset:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4a2c7a');gr.addColorStop(0.42,'#d9507a');gr.addColorStop(0.72,'#ff9a4a');gr.addColorStop(1,'#ffd36b');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(255,236,170,.95)';g.beginPath();g.arc(w*0.66,h*0.98,h*0.3,Math.PI,0);g.fill();
+    g.fillStyle='rgba(70,30,90,.35)';for(const[x,y,l]of[[20,30,90],[130,46,110],[40,62,70],[170,22,60]]){g.beginPath();g.ellipse(x+l/2,y,l/2,3.5,0,0,7);g.fill()}}),
+  deepsea:()=>canvasTex(256,128,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#1f78b4');gr.addColorStop(0.5,'#0b2f5e');gr.addColorStop(1,'#04122b');g.fillStyle=gr;g.fillRect(0,0,w,h);
+    g.fillStyle='rgba(200,240,255,.09)';for(const x of[30,95,170,225]){g.beginPath();g.moveTo(x-8,0);g.lineTo(x+8,0);g.lineTo(x+30,h);g.lineTo(x+4,h);g.fill()}
+    const r=mulberry32(63);for(let i=0;i<34;i++){const x=r()*w,y=h*0.3+r()*h*0.7,s=0.8+r()*1.8;g.fillStyle=`rgba(127,243,255,${0.5+r()*0.5})`;g.beginPath();g.arc(x,y,s,0,7);g.fill()}}),
+  // モザイク：1面あたり4×3の大きなブロック。グレー・白・黒が中心で、赤・青・黄を少し
+  // 横と上の面はスリーブで中央が隠れるので、見えている両端でそれぞれ約4×6ブロックになるよう22×6、端の面は9×6（ユーザー指示で細かめ）
+  mosaic:()=>mosaicTex(22,6,77),mosaic4:()=>mosaicTex(9,6,78),
 })[n]());
 // ===== 特殊スキン：おもちゃっぽい形（大きさは消しゴムと同じ箱 1.8×0.7×1.0 の中） =====
 const SKIN_MODEL={};
@@ -815,6 +909,37 @@ const MODELS={
     const cherry=new THREE.Mesh(new THREE.SphereGeometry(0.075,14,10),toyMat(0xe2163a,{roughness:0.15}));cherry.position.y=0.45;G.add(cherry);
     const stem=new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.01,0.14,6),toyMat(0x3a8a2a));stem.position.set(0.03,0.54,0);stem.rotation.z=-0.4;G.add(stem);
     return G},
+  // 2026-12 追加の特殊スキン
+  kokuban(){const G=new THREE.Group();
+    const cloth=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#2c4a7a';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=1;for(let x=0;x<w;x+=4){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}
+      g.fillStyle='#f4f1e8';g.fillRect(w*0.3,h*0.3,w*0.4,h*0.4);g.fillStyle='#1b1430';g.font="800 30px 'M PLUS Rounded 1c',sans-serif";g.textAlign='center';g.textBaseline='middle';g.fillText('黒板消し',w/2,h/2+2)});redraws.push(cloth);
+    const plain=toyMat(0x2c4a7a,{roughness:0.85}),top=toyMat(0xffffff,{map:cloth,roughness:0.85});
+    const hd=new THREE.Mesh(roundBox(1.8,0.3,0.98,0.08),[plain,plain,top,plain,plain,plain]);hd.position.y=0.2;G.add(hd);
+    const felt=canvasTex(128,64,(g,w,h)=>{g.fillStyle='#45454c';g.fillRect(0,0,w,h);const r=mulberry32(91);for(let i=0;i<260;i++){const y=h*Math.pow(r(),0.6);g.fillStyle=`rgba(255,255,255,${0.15+r()*0.45})`;g.fillRect(r()*w,y,1+r()*2,1+r()*2)}});
+    for(let k=0;k<7;k++){const z=-0.42+k*0.14,f=new THREE.Mesh(roundBox(1.74,0.4,0.13,0.05),toyMat(k%2?0x3c3c43:0x4a4a52,{map:felt,roughness:1}));f.position.set(0,-0.13,z);G.add(f)}
+    return G},
+  onigiri(){const G=new THREE.Group(),sh=new THREE.Shape(),R=0.2,P=[[-0.86,-0.47],[0.86,-0.47],[0,0.49]];
+    // 角の丸い三角形（寝かせて置く。頂点が奥、底辺が手前）
+    for(let i=0;i<3;i++){const a=P[i],b=P[(i+1)%3],c=P[(i+2)%3],lerp=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],da=Math.hypot(b[0]-a[0],b[1]-a[1]),dc=Math.hypot(b[0]-c[0],b[1]-c[1]);
+      const p1=lerp(b,a,R/da),p2=lerp(b,c,R/dc);i?sh.lineTo(p1[0],p1[1]):sh.moveTo(p1[0],p1[1]);sh.quadraticCurveTo(b[0],b[1],p2[0],p2[1])}
+    const geo=new THREE.ExtrudeGeometry(sh,{depth:0.44,bevelEnabled:true,bevelThickness:0.12,bevelSize:0.1,bevelSegments:5,curveSegments:10});geo.translate(0,0,-0.22);geo.rotateX(-Math.PI/2);
+    const rice=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#fffdf6';g.fillRect(0,0,w,h);const r=mulberry32(2);for(let i=0;i<110;i++){g.fillStyle=`rgba(205,198,182,${0.25+r()*0.35})`;g.beginPath();g.ellipse(r()*w,r()*h,4,2,r()*3,0,7);g.fill()}});
+    rice.wrapS=rice.wrapT=THREE.RepeatWrapping;rice.repeat.set(1.6,1.6);
+    const o=new THREE.Mesh(geo,toyMat(0xffffff,{map:rice,roughness:0.75}));o.position.y=-0.02;G.add(o);
+    const nori=new THREE.Mesh(roundBox(0.62,0.74,0.5,0.04),toyMat(0x0c1a12,{roughness:0.4}));nori.position.set(0,-0.02,0.34);G.add(nori);
+    return G},
+  hamster(){const G=new THREE.Group(),tan=toyMat(0xe8964a,{roughness:0.75}),wh=toyMat(0xfff8ee,{roughness:0.75}),pink=toyMat(0xff9fb2,{roughness:0.5}),blk=toyMat(0x1b1430,{roughness:0.2});
+    const add=(geo,m,x,y,z,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);G.add(o);return o};
+    const S=r=>new THREE.SphereGeometry(r,28,18);
+    add(S(0.5),tan,-0.04,0.12,0,1.55,1.05,1.6);
+    add(S(0.5),wh,0.18,0.02,0,1.28,0.86,1.45);
+    for(const z of[-1,1]){add(S(0.11),tan,0.35,0.52,z*0.3,0.6,1,1);add(S(0.075),pink,0.39,0.52,z*0.3,0.4,0.8,0.8);
+      add(S(0.065),blk,0.71,0.2,z*0.2);add(S(0.022),wh,0.75,0.235,z*0.21);
+      add(S(0.09),pink,0.7,0.0,z*0.34,0.45,0.6,1);
+      add(S(0.06),pink,0.62,-0.36,z*0.15,1.3,0.6,1)}
+    add(S(0.04),pink,0.81,0.07,0);
+    add(S(0.07),tan,-0.8,0.0,0);
+    G.position.y=0.03;return G},
 };
 function skinModel(m,id){m.models=m.models||{};if(!m.models[id]){const G=MODELS[SKINS[id].model]();G.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});m.g.add(G);m.models[id]=G}return m.models[id]}
 // ぷにっと変形（もちもちは大きく揺れる）
@@ -930,6 +1055,13 @@ const aiming=()=>['dir','power'].includes(game.phase);
 
 function toast(t,ms=2600,prio=0){const el=$('toast'),now=performance.now();if(prio<(toast.p||0)&&now<(toast.until||0))return;toast.p=prio;toast.until=now+ms;
   el.textContent=t;el.classList.toggle('big',prio>0);el.classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>{el.classList.add('hidden');toast.p=0},ms)}
+// 能力が発動した瞬間に能力名を出す（ふつうのポップとは別の場所に出して、重なっても両方見えるようにする）
+let abilT=0;
+function abilPop(e){const el=$('abilPop');el.textContent=ABIL_NAME[e.a]||'';el.className='';void el.offsetWidth;el.className='show '+e.a;
+  game.abil=game.abil||{};if(e.i===myIdx())game.abil[e.a]=(game.abil[e.a]||0)+1;
+  if(e.a==='guard'){if(game.guard&&S&&S.e[e.i])game.guard[e.i]=S.e[e.i].guard|0;el.innerHTML='ふつう！<small>のこり'+(e.left|0)+'回</small>'}
+  ({crit:()=>{SFX.hit(14);shake=Math.max(shake,1)},slip:()=>SFX.flick(0.4),stick:()=>SFX.boing(4),guard:()=>SFX.max(),zushi:()=>{SFX.hit(10);shake=Math.max(shake,0.8)}}[e.a]||(()=>{}))();
+  clearTimeout(abilT);abilT=setTimeout(()=>el.className='',1500)}
 function pop(text,cls){const el=$('pop');el.textContent=text;el.className='';void el.offsetWidth;el.className='show '+cls}
 function showScreen(id){if(id==='pickMenu'){pickSel=null;pickRender()}['title','rankName','rankLobby','rankGacha','rankDress','rankQueue','rankVs','rankBoard','pickMenu','netMenu','howto','result','challenge'].forEach(s=>$(s).classList.toggle('hidden',s!==id))}
 function showPanel(id){['pAim','pWait'].forEach(p=>$(p).classList.toggle('hidden',p!==id))}
@@ -959,14 +1091,14 @@ function stageOf(n){
   return{name:GT_NAMES[(n-1-Math.floor(n/5))%GT_NAMES.length],k:n<=4?fixed[n-1]:randType(),need:1,
     cfg:{n:Math.round(lerp(40,300,t)),na:lerp(0.2,0.02,t),np:lerp(0.16,0.022,t)}}}
 const GT=()=>game.mode==='cpu'&&!game.ranked?game.gt:null,cpuName=()=>GT()?GT().st.name:'CPU';
-let gtBest=0;try{gtBest=+localStorage.getItem('gekiochiBest')||0}catch(e){}
+let gtBest=0;try{gtBest=+LS.getItem('gekiochiBest')||0}catch(e){}
 function gtBestText(){$('bestTxt').textContent=gtBest?'自己ベスト：'+gtBest+'人激落':'どこまで勝ち抜ける？'}
 const allInv=()=>{const a=rkInv();UNL.forEach(x=>{if(PRIZES[x]&&!a.includes(x))a.push(x)});return a};
 // ボスを倒すと解放されるもの
 const GT_REWARDS={5:{id:'t10',name:'称号「激落王を倒した者」'},10:{id:'e3',name:'おうごん消しゴム'},15:{id:'t11',name:'称号「勝ち抜きの鬼」'},20:{id:'x7',name:'スキン「王冠」'}};
 function gtReward(n){const R=GT_REWARDS[n];if(!R||!unlock(R.id))return;
   later(()=>{toast('🎉 解放！ '+R.name+(R.id==='e3'?'\n消しゴム選択で使えるよ':'\nきせかえで使えるよ'),4200,1);SFX.max()},1500)}
-function gtRecord(wins){if(wins<=gtBest)return false;gtBest=wins;try{localStorage.setItem('gekiochiBest',wins)}catch(e){}gtBestText();return true}
+function gtRecord(wins){if(wins<=gtBest)return false;gtBest=wins;try{LS.setItem('gekiochiBest',wins)}catch(e){}gtBestText();return true}
 function gtGo(n,keep,cont){if(n===1)stat('gt_start');game.oppSkin=game.oppTitle='';const st=stageOf(n);game.gt={n,st,won:false,cont:!!cont};game.me=0;game.ranked=null;startMatch('cpu',(Math.random()*1e9)|0,0,[game.myType,st.k],st.need,keep)}
 function startMatch(mode,seed,first,types,need,keepBgm){
   {const g=mode==='cpu'&&!game.ranked?game.gt:null;setStage(g?(g.n-1)%3:((seed>>>0)%3));}
@@ -975,12 +1107,14 @@ function startMatch(mode,seed,first,types,need,keepBgm){
   bgmPlay('battle',!keepBgm);game.need=need||2;
   game.turnLimit=(mode==='net'||game.ranked)?TURN_SEC:0;
   game.token++;game.mode=mode;game.seed=seed;game.types=types.slice();applyLooks(game.types);game.score=[0,0];game.round=1;
+  game.draws=0;game.abil={};game.tout=[0,0];game.logged=false;game.guard=game.types.map(k=>k===0?GUARD_N:0);
   game.pendingShot=null;game.pendingSettle=null;game.waitSettle=false;game.againMe=game.againRemote=false;
   showScreen(null);$('hud').classList.remove('hidden');
   startRound(first);
 }
 function startRound(first){
   S=newState(game.seed+game.round*7919,game.types);buildObs(S.obs);
+  S.e.forEach((e,i)=>e.guard=(game.guard||[])[i]|0);
   {const g=GT();if(g&&g.st.easy){const o=S.e[1];o.m*=0.5;o.mu*=0.75}}   // 練習相手は軽くてよく滑るclearParts();fallCam=null;sq.forEach(q=>{q.v=0;q.vel=0});
   game.shooter=first;game.phase='between';updateHUD();$('turn').textContent='';showPanel(null);
   const g=GT();pop(g&&game.round===1?(g.st.boss?'強敵出現！！':g.n+'人目！'):'ROUND '+game.round,'mid');if(game.round===1)toast('ステージ：'+STAGE_NAMES[game.stage]);SFX.round();if(game.round>1)bgmHit('crash');
@@ -1005,10 +1139,10 @@ function beginTurn(){
 }
 // 打ち方は1つのボタンで「ストレート→ループ→カーブ↪→カーブ↩」と切り替え（次のターンも引き継ぐ）
 const SHOT_MODES=[{type:0,curve:1,name:'ストレート'},{type:1,curve:1,name:'ループ'},{type:2,curve:1,name:'カーブ↪'},{type:2,curve:-1,name:'カーブ↩'}];
-let shotMode=0;try{shotMode=clamp(+localStorage.getItem('gekiochiShot')||0,0,3)}catch(e){}
+let shotMode=0;try{shotMode=clamp(+LS.getItem('gekiochiShot')||0,0,3)}catch(e){}
 function applyShotMode(anim){const m=SHOT_MODES[shotMode];game.shot.type=m.type;game.shot.curve=m.curve;
   document.querySelectorAll('#typeRow button').forEach((b,i)=>{b.className=i===shotMode?'on':'';if(anim&&i===shotMode){void b.offsetWidth;b.classList.add('pulse')}});
-  try{localStorage.setItem('gekiochiShot',shotMode)}catch(e){}}
+  try{LS.setItem('gekiochiShot',shotMode)}catch(e){}}
 function cycleShot(){if(!isMyTurn()||!aiming())return;shotMode=(shotMode+1)%SHOT_MODES.length;applyShotMode(true);SFX.click()}
 function setShotMode(i){if(!isMyTurn()||!aiming())return;shotMode=i;applyShotMode(true);SFX.click()}
 // 互換用（撮影スクリプトなどから呼ばれる）
@@ -1020,8 +1154,8 @@ function curveLabel(){}
 // 引っぱって弾く：左右で向き、下に引っぱるとパワー、離すと発射
 const PULL_MAX=()=>Math.min(innerWidth,innerHeight)*0.36;
 // ===== 指のお手本（弾けた回数が2回になるまで、自分の番に出す） =====
-const TUT={n:0};try{TUT.n=+localStorage.getItem('gekiochiTut')||0}catch(e){}
-function tutCount(){TUT.n++;try{localStorage.setItem('gekiochiTut',TUT.n)}catch(e){}}
+const TUT={n:0};try{TUT.n=+LS.getItem('gekiochiTut')||0}catch(e){}
+function tutCount(){TUT.n++;try{LS.setItem('gekiochiTut',TUT.n)}catch(e){}}
 const _tv=new THREE.Vector3();
 function tutUpdate(){const el=$('ghost');
   const on=TUT.n<2&&game.phase==='dir'&&isMyTurn()&&!drag&&!game.kbCharge&&matchMedia('(pointer:coarse)').matches;
@@ -1079,6 +1213,10 @@ function fireShot(sh){
 // 時間切れ：その手はパスして相手の番へ
 function passTurn(){
   chargeStop();drag=null;game.kbCharge=false;game.cpuAnim=null;game.phase='between';showPanel(null);
+  // ランクマッチ荒らし対策。1試合で時間切れ3回なら強制敗北（両端末とも同じ passTurn を通るので結果は一致）
+  if(game.ranked&&game.tout){const p=game.shooter;game.tout[p]++;
+    if(game.tout[p]>=TOUT_MAX){pop('時間切れ3回！','mid');SFX.buzz();toast(p===myIdx()?'時間切れが3回になったため負けになりました':'相手が時間切れ3回のため、あなたの勝ち！');later(()=>endMatch(1-p),900);return}
+    if(p===myIdx())toast(`時間切れ ${game.tout[p]}/${TOUT_MAX}（${TOUT_MAX}回で負け）`)}
   pop('時間切れ！','mid');SFX.buzz();game.shooter=1-game.shooter;later(beginTurn,1200);
 }
 function doTimeout(){if(!isMyTurn()||!aiming())return;if(game.mode==='net')netSend({t:'pass'});passTurn()}
@@ -1114,21 +1252,22 @@ function resolveTurn(){
     game.shooter=1-game.shooter;game.phase='between';later(beginTurn,msg?1100:250);return}
   const gE=GT();
   // 1人目（練習相手）は自分が落ちてもセーフ。机に戻してもう一回
-  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
+  if(gE&&gE.st.easy&&f0&&!f1){const o=S.e[1],e=mkE(-START_X,0,0,S.e[0].k);e.guard=S.e[0].guard|0;if(Math.hypot(o.x-e.x,o.z-e.z)<1.6)e.z=o.z>0?-1.8:1.8;
     e.yaw=Math.atan2(o.z-e.z,o.x-e.x);S.e[0]=e;fallCam=null;camTarget=0;pop('セーフ！もう一回！','mid');SFX.max();
     game.shooter=0;game.phase='between';later(beginTurn,1300);return}
   let w=-1;if(f0&&!f1)w=1;else if(f1&&!f0)w=0;else if(gE&&gE.st.easy)w=0;
   game.phase='between';let next;
-  if(w<0){pop('相打ち！！','mid');next=1-game.shooter}
+  if(w<0){pop('相打ち！！','mid');next=1-game.shooter;game.draws=(game.draws|0)+1}
   else{game.score[w]++;updateHUD();pop(w===myIdx()?'ナイス激落！':'落とされた…','mid');next=1-w}
-  if(w>=0&&game.score[w]>=game.need){const g=GT();
+  if(w>=0&&game.score[w]>=game.need){const g=GT();logMatch(w);
     // 勝ち抜き中に勝ったら、結果画面をはさまずに次の相手へ
-    if(g&&w===myIdx()){if(g.n<=5)stat('gt_win'+g.n);chalCheck(g.n);if(g.st.boss){later(()=>pop('強敵撃破！！','mid'),1000);gtReward(g.n)}
+    if(g&&w===myIdx()){gtKasu();if(g.n<=5)stat('gt_win'+g.n);chalCheck(g.n);if(g.st.boss){later(()=>pop('強敵撃破！！','mid'),1000);gtReward(g.n)}
       later(()=>{const r=(!g.cont&&gtRecord(g.n))||g.rec;gtGo(g.n+1,true,g.cont);game.gt.rec=r},g.st.boss?2300:1500)}
     else later(()=>endMatch(w),1700)}
   else later(()=>{game.round++;startRound(next)},1500);
 }
 function endMatch(w){
+  if(!game.logged)logMatch(w);
   game.token++;chargeStop();if(game.ranked)stat('rank_end');
   if(game.mode==='net'&&!(game.ranked&&game.ranked.bot))stat((w===myIdx()?'vsw_':'vsl_')+game.types[myIdx()]);
   game.phase='over';$('hud').classList.add('hidden');showScreen('result');
@@ -1175,9 +1314,11 @@ function toTitle(){
   bgmPlay('menu');gachaBadge();
   game.token++;game.phase='title';chargeStop();game.ranked=null;game.gt=null;rkCleanupQueue();netClose();$('hud').classList.add('hidden');showScreen('title');
   S=newState(12345);buildObs(S.obs);applyLooks([0,0]);clearParts();
+  dailyNotice();dailyBonus();
 }
 function handleEvents(ev){
   for(const e of ev){
+    if(e.k==='abil'){abilPop(e);continue}
     if(e.k==='hit'){if(e.p<1)continue;SFX.hit(e.p);if(e.mochi)SFX.boing(e.p);if(e.slick)SFX.flick(0.25);if(e.buttobi)SFX.boing(e.p*0.6);spawn(e.x,e.y+0.5,e.z,Math.min(24,(e.p*2)|0),pMatE,2+e.p*0.3);
       const am=Math.min(3.2,e.p*0.2),vi=e.vic|0;squash(vi,am*1.5);squash(1-vi,am*0.4);eMesh[vi].vib=Math.min(0.22,0.05+e.p*0.012);
       if(e.p>5){hitstop=0.04+Math.min(0.09,e.p*0.006);shake=Math.min(1.2,e.p*0.09);pop(e.buttobi?'ブッとび！！':e.slick?'ツルッ！！':e.mochi?'ボヨーン！！':e.p>11?'ドカーン！！':e.p>8?'バシッ！！':'パシッ！','small')}}
@@ -1267,38 +1408,66 @@ const FIREBASE_CONFIG={
 const RK_HOSTS=['zirihinit.github.io','localhost','127.0.0.1'];
 const RK_URL='https://zirihinit.github.io/gekiochi/';
 // ===== 遊ばれた回数（日ごとの合計だけ。誰が遊んだかは記録しない） =====
-const STAT_EV=new Set(["open", "open_new", "howto", "shot1", "gt_start", "gt_win1", "gt_win2", "gt_win3", "gt_win4", "gt_win5", "gt_lose1", "gt_lose2", "gt_lose3", "gt_lose4", "gt_lose5", "gt_lose6", "net_host", "net_join", "net_start", "rank_open", "rank_human", "rank_bot", "rank_end", "gacha", "share", "pick_0", "vsw_0", "vsl_0", "pick_1", "vsw_1", "vsl_1", "pick_2", "vsw_2", "vsl_2", "pick_4", "vsw_4", "vsl_4", "pick_5", "vsw_5", "vsl_5", "src_direct", "src_x", "src_tiktok", "src_yt", "src_line", "src_search", "src_plicy", "src_portal", "src_other", "ch_open", "ch_start", "ch_beat", "ch_share", "inv_make", "inv_open", "inv_join"]);
+const STAT_EV=new Set(["open", "open_new", "howto", "shot1", "gt_start", "gt_win1", "gt_win2", "gt_win3", "gt_win4", "gt_win5", "gt_lose1", "gt_lose2", "gt_lose3", "gt_lose4", "gt_lose5", "gt_lose6", "net_host", "net_join", "net_start", "rank_open", "rank_human", "rank_bot", "rank_end", "gacha", "gacha10", "share", "pick_0", "vsw_0", "vsl_0", "pick_1", "vsw_1", "vsl_1", "pick_2", "vsw_2", "vsl_2", "pick_4", "vsw_4", "vsl_4", "pick_5", "pick_3", "vsw_3", "vsl_3", "vsw_5", "vsl_5", "src_direct", "src_x", "src_tiktok", "src_yt", "src_line", "src_search", "src_plicy", "src_portal", "src_other", "ch_open", "ch_start", "ch_beat", "ch_share", "inv_make", "inv_open", "inv_join"]);
 const statOnce=new Set();
-function stat(k,once){
-  if(!STAT_EV.has(k)||(once&&statOnce.has(k)))return;statOnce.add(k);
-  if(!/^https?:$/.test(location.protocol)||['localhost','127.0.0.1',''].includes(location.hostname)){if(!window.__statTest)return}
-  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),P='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents';
-  const body={writes:[{transform:{document:P+'/gekiochi_stats/'+day,fieldTransforms:[{fieldPath:k,increment:{integerValue:'1'}}]}}]};
+// デモ版の記録は本家（gekiochi_stats）と混ざらないよう、別コレクションに書く
+const STAT_COL=DEMO?'gekiochi_demo_stats':'gekiochi_stats',MLOG_COL='gekiochi_demo_match_log';
+const statOK=()=>/^https?:$/.test(location.protocol)&&!['localhost','127.0.0.1',''].includes(location.hostname)||!!window.__statTest;
+// 端末ごとのプレイヤー識別子（ランダム。個人を特定する情報は入れない）
+function playerId(){let id='';try{id=LS.getItem('gekiochiPid')||''}catch(e){}
+  if(!/^[a-z0-9]{12,32}$/.test(id)){id=Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).toString(36)).join('')+Date.now().toString(36);try{LS.setItem('gekiochiPid',id)}catch(e){}}return id}
+// 1試合ぶんの記録（消しゴムごとの勝率を測るため）。w は勝った側（-1 は相打ち）
+function logMatch(w){
+  if(game.logged)return;game.logged=true;if(!DEMO)return;   // 1試合ごとの記録はデモ版だけ
+  const me=myIdx(),g=GT(),rk=game.ranked,online=game.mode==='net'&&!(rk&&rk.bot);
+  const sub=rk?(rk.bot?'rank_bot':'rank'):game.mode==='net'?'net':'gt';
+  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),ab=game.abil||{};
+  const f={demo:true,ver:DEMO_VER,pid:playerId(),me:game.types[me]|0,opp:game.types[1-me]|0,kind:online?'online':'cpu',sub,
+    result:w<0?'draw':w===me?'win':'lose',n:g?g.n|0:1,day,score_me:game.score[me]|0,score_opp:game.score[1-me]|0,draws:game.draws|0,
+    ab_crit:ab.crit|0,ab_slip:ab.slip|0,ab_stick:ab.stick|0};
+  window.__lastMatchLog=f;
+  if(!statOK())return;
+  const P='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents',fields={};
+  for(const[k,v]of Object.entries(f))fields[k]=typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:{stringValue:v};
+  const id=Date.now().toString(36)+'-'+Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>(b%36).toString(36)).join('');
+  const body={writes:[{update:{name:P+'/'+MLOG_COL+'/'+id,fields},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]};
   try{fetch('https://firestore.googleapis.com/v1/'+P+':commit?key='+FIREBASE_CONFIG.apiKey,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}
 }
-const FB_VER='10.14.1',RK_K=32,COL={p:'gekiochi_players',q:'gekiochi_queue',m:'gekiochi_matches'};
+function stat(k,once){
+  if(!STAT_EV.has(k)||(once&&statOnce.has(k)))return;statOnce.add(k);
+  if(!statOK())return;
+  const day=new Date(Date.now()+9*3600e3).toISOString().slice(0,10),P='projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents';
+  const body={writes:[{transform:{document:P+'/'+STAT_COL+'/'+day,fieldTransforms:[{fieldPath:k,increment:{integerValue:'1'}}]}}]};
+  try{fetch('https://firestore.googleapis.com/v1/'+P+':commit?key='+FIREBASE_CONFIG.apiKey,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).catch(()=>{})}catch(e){}
+}
+const FB_VER='10.14.1',RK_K=32,COL=DEMO?{p:'gekiochi_demo_players',q:'gekiochi_demo_queue',m:'gekiochi_demo_matches'}:{p:'gekiochi_players',q:'gekiochi_queue',m:'gekiochi_matches'};
 const TIERS=[
   {min:-1e9,name:'消しカス',col:'#9a9aa8'},{min:1350,name:'落書きノート',col:'#62c46a'},{min:1450,name:'ふでばこ',col:'#3fb6f2'},
   {min:1550,name:'学級委員',col:'#f5b800'},{min:1650,name:'生徒会長',col:'#ff8a1a'},{min:1750,name:'校長先生',col:'#ff4b3e'},{min:1900,name:'激落王',col:'#a64bff'}];
 const tierOf=r=>{let t=TIERS[0];for(const x of TIERS)if(r>=x.min)t=x;return t};
 const RK={db:null,uid:null,prof:null,name:'',q:null,qtk:0};
-try{RK.name=localStorage.getItem('gekiochiName')||''}catch(e){}
+try{RK.name=LS.getItem('gekiochiName')||''}catch(e){}
 // 名前がまだなければ仮の名前を付ける（あとで「名前を変える」から変更できる）
-function rkAutoName(){if(RK.name)return;RK.name='けしごむ'+String(1000+((Math.random()*9000)|0));RK.autoName=true;try{localStorage.setItem('gekiochiName',RK.name)}catch(e){}}
+function rkAutoName(){if(RK.name)return;RK.name='けしごむ'+String(1000+((Math.random()*9000)|0));RK.autoName=true;try{LS.setItem('gekiochiName',RK.name)}catch(e){}}
 const rkRating=()=>RK.prof&&typeof RK.prof.rating==='number'?RK.prof.rating:1500;
 // 消しカス（初回だけ100＝1回ぶん持っている）と、当てた景品
 const GACHA_COST=100,KASU_WIN=30,KASU_LOSE=10,KASU_DUP=20;
 const rkKasu=()=>RK.prof&&Number.isInteger(RK.prof.kasu)?RK.prof.kasu:100,rkInv=()=>RK.prof&&Array.isArray(RK.prof.inv)?RK.prof.inv.filter(x=>PRIZES[x]):[];
 const rkBase=()=>Object.assign({name:RK.name,rating:1500,wins:0,losses:0,games:0},RK.prof||{},{name:RK.name,updated:Date.now()});
-function mySave(){try{localStorage.setItem('gekiochiSkin',MY.skin);localStorage.setItem('gekiochiTitle',MY.title)}catch(e){}}
+function mySave(){try{LS.setItem('gekiochiSkin',MY.skin);LS.setItem('gekiochiTitle',MY.title)}catch(e){}}
 async function rkSaveProf(patch){const d=Object.assign(rkBase(),patch);RK.prof=d;try{await pRef().set(d);return true}catch(e){console.warn(e);return false}}
 const safeType=k=>[0,1,2,3,4,5].includes(k|0)?k|0:0;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s)})}
-async function rkInit(){
-  if(RK.db)return true;
-  if(!FIREBASE_CONFIG.apiKey){toast('ランクマッチは準備中です（サーバー未設定）');return false}
-  if(!RK_HOSTS.includes(location.hostname)){toast('ランクマッチは公開版で遊べます → '+RK_URL.replace('https://',''));return false}
-  toast('サーバーに接続中…');
+// quiet=true：ホームの裏でそっと接続（ログインボーナス・勝ち抜きの消しカス用）。同時に呼ばれても接続は1回だけ
+function rkInit(quiet){
+  if(RK.db)return Promise.resolve(true);
+  if(!FIREBASE_CONFIG.apiKey){if(!quiet)toast('ランクマッチは準備中です（サーバー未設定）');return Promise.resolve(false)}
+  if(!RK_HOSTS.includes(location.hostname)){if(!quiet)toast('ランクマッチは公開版で遊べます → '+RK_URL.replace('https://',''));return Promise.resolve(false)}
+  if(!quiet)toast('サーバーに接続中…');
+  if(!rkInit.p)rkInit.p=rkInit0().finally(()=>{rkInit.p=null});
+  return rkInit.p.then(ok=>{if(!ok&&!quiet)toast('サーバーにつながりませんでした');return ok});
+}
+async function rkInit0(){
   try{
     if(!window.firebase||!firebase.firestore)for(const f of['app','auth','firestore'])await loadScript(`https://cdn.jsdelivr.net/npm/firebase@${FB_VER}/firebase-${f}-compat.js`);
     if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
@@ -1309,9 +1478,31 @@ async function rkInit(){
     const d=await RK.db.collection(COL.p).doc(RK.uid).get();RK.prof=d.exists?d.data():null;
     if(RK.prof&&RK.prof.name&&!RK.name)RK.name=RK.prof.name;
     if(RK.prof){const inv=allInv();MY.skin=inv.includes(RK.prof.skin)?RK.prof.skin:'';MY.title=inv.includes(RK.prof.title)?RK.prof.title:'';mySave()}
-    $('toast').classList.add('hidden');return true;
-  }catch(e){console.error(e);RK.db=null;toast('サーバーにつながりませんでした');return false}
+    if($('toast').textContent==='サーバーに接続中…')$('toast').classList.add('hidden');return true;
+  }catch(e){console.error(e);RK.db=null;return false}
 }
+// ===== 消しカスの収入（勝ち抜き戦の1勝・1日1回のログインボーナス） =====
+const KASU_GT=10,KASU_DAILY=30;
+const localDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+// 消しカスを足して保存（ランクマッチと同じプロフィールの kasu）。保存できたら新しい合計、できなければ null
+async function kasuAdd(n,extra){
+  if(!await rkInit(true))return null;
+  const kasu=rkKasu()+n,patch=Object.assign({kasu},extra||{});
+  if(RK.prof)return await rkSaveProf(patch)?kasu:null;
+  // まだプロフィールが無い人：レートは書かない（ランキングに載らない）。消しカスと今の見た目だけ保存
+  const d=Object.assign({skin:MY.skin,title:MY.title,updated:Date.now()},patch);RK.prof=d;
+  try{await pRef().set(d);return kasu}catch(e){console.warn(e);RK.prof=null;return null}
+}
+function gtKasu(){kasuAdd(KASU_GT).then(k=>{if(k!=null){toast(`消しカス +${KASU_GT}（合計 ${KASU_INF?'∞':k}）`,2400);gachaBadge()}})}
+// その日はじめて開いたら +30（日付は端末の日付。受け取った日をプロフィールの daily に保存）
+async function dailyBonus(){
+  const day=localDay();if(dailyBonus.busy||dailyBonus.day===day)return;dailyBonus.busy=true;
+  try{if(!await rkInit(true))return;
+    if(RK.prof&&RK.prof.daily===day){dailyBonus.day=day;return}
+    const k=await kasuAdd(KASU_DAILY,{daily:day});if(k==null)return;
+    dailyBonus.day=day;dailyBonus.msg=`ログインボーナス 消しカス+${KASU_DAILY}`;dailyNotice();gachaBadge()}
+  finally{dailyBonus.busy=false}}
+function dailyNotice(){if(!dailyBonus.msg||$('title').classList.contains('hidden'))return;toast(dailyBonus.msg,3600);dailyBonus.msg=null}
 const pRef=()=>RK.db.collection(COL.p).doc(RK.uid);
 function sanitizeName(v){return String(v||'').replace(/[\u0000-\u001f\u007f<>]/g,'').trim().slice(0,10)}
 function rkRenderLobby(){
@@ -1319,8 +1510,8 @@ function rkRenderLobby(){
   const r=Math.round(rkRating()),t=tierOf(r),i=TIERS.indexOf(t),n=TIERS[i+1],p=RK.prof||{};
   $('rkTier').textContent=t.name;$('rkTier').style.background=t.col;$('rkName').textContent=RK.name+' ✎';$('rkNameHint').classList.toggle('hidden',!RK.autoName);$('rkRate').textContent=r;
   $('rkWL').textContent=`${p.wins|0}勝 ${p.losses|0}敗`;
-  $('rkKasu').textContent=rkKasu();gachaBadge();
-  $('rkNext').textContent=n?`次の称号「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
+  $('rkKasu').textContent=kasuTxt();gachaBadge();
+  $('rkNext').textContent=n?`次の階級「${n.name}」まで あと ${n.min-r} pt`:'最高ランク！ 君こそ激落王だ';
 }
 function eraserIcon(k,sk){const d=document.createElement('div'),S2=SKINS[sk];d.className='eras k'+k;d.dataset.l=ETYPES[k].label;d.style.setProperty('--b','#'+(S2?S2.body:ETYPES[k].body).toString(16).padStart(6,'0'));return d}
 function vsCard(el,name,rating,k,sk,ti){
@@ -1477,32 +1668,85 @@ async function rkReportEnd(won){
   el.innerHTML='';
   const a=document.createElement('div');a.textContent='レート';
   const b=document.createElement('div');b.className='big';b.innerHTML=`${pre} → ${now} <span class="${dl>=0?'up':'dn'}">(${dl>=0?'+':''}${dl})</span>`;
-  const c=document.createElement('div');c.textContent='称号：'+t1.name;
+  const c=document.createElement('div');c.textContent='階級：'+t1.name;
   el.append(a,b,c);
   if(t1!==t0){const e=document.createElement('div');e.className='tch';e.textContent=TIERS.indexOf(t1)>TIERS.indexOf(t0)?`ランクアップ！「${t1.name}」`:`ランクダウン…「${t1.name}」`;el.append(e)}
-  const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${kasu}）`+(kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
+  const k=document.createElement('div');k.className='ks';k.innerHTML=`消しカス <b>+${gain}</b>（合計 ${KASU_INF?'∞':kasu}）`+(KASU_INF||kasu>=GACHA_COST?'<br>ガチャが引ける！':'');el.append(k);
   el.classList.remove('hidden');
 }
 // ===== ガチャ =====
-function gachaBadge(){$('bGacha').classList.toggle('ready',!!(RK.db&&rkKasu()>=GACHA_COST))}
-function gachaRender(){gachaBadge();const k=rkKasu();$('gaKasu').textContent=k;$('bPull').disabled=k<GACHA_COST||!!gachaRender.busy}
+// デモ版は消しカス無限（ガチャで減らない。保存されている消しカスの数はそのまま）
+const KASU_INF=DEMO,kasuTxt=()=>KASU_INF?'∞':String(rkKasu()),kasuHave=n=>KASU_INF||rkKasu()>=n;
+function gachaBadge(){$('bGacha').classList.toggle('ready',!!(RK.db&&kasuHave(GACHA_COST)))}
+function gachaRender(){gachaBadge();$('gaKasu').textContent=kasuTxt();$('bPull').disabled=!kasuHave(GACHA_COST)||!!gachaRender.busy;$('bPull10').disabled=!kasuHave(GACHA_COST*GACHA_TEN)||!!gachaRender.busy}
 function prizeIcon(id){const p=PRIZES[id],d=document.createElement('span');
   if(SKINS[id]){d.className='sw';d.style.background='#'+p.body.toString(16).padStart(6,'0');d.style.setProperty('--s',p.sleeve)}else d.textContent='「'+p.name+'」';return d}
-async function gachaPull(){
-  if(gachaRender.busy||rkKasu()<GACHA_COST)return;gachaRender.busy=true;gachaRender();
-  const r=Math.random(),rar=r<0.05?5:r<0.08?3:r<0.17?2:r<0.47?1:0,pool=Object.keys(PRIZES).filter(k=>PRIZES[k].rar===rar),id=pool[(Math.random()*pool.length)|0];
-  const inv=rkInv(),dup=inv.includes(id),kasu=rkKasu()-GACHA_COST+(dup?KASU_DUP:0);
-  const ok=await rkSaveProf({kasu,inv:dup?inv:inv.concat(id)});
-  if(ok)stat('gacha');
+// 抽選：ノーマル51%／レア30%／激レア9%／伝説3%／特殊7%（RAR の番号：0=ノーマル 1=レア 2=激レア 3=伝説 5=特殊）
+const GACHA_TEN=10,GACHA_RATES=[[5,0.07],[3,0.03],[2,0.09],[1,0.30],[0,0.51]];
+function gachaRar(){const r=Math.random();let a=0;for(const[k,p]of GACHA_RATES){a+=p;if(r<a)return k}return 0}
+function gachaPick(rar){const pool=Object.keys(PRIZES).filter(k=>PRIZES[k].rar===rar);return pool[(Math.random()*pool.length)|0]}
+// 10連：9回ふつうに引いて、激レア以上（激レア・伝説）が1つも無ければ10回目は激レア9：伝説3で引き直す（特殊は対象外）
+function gachaRoll(n){const rs=[];for(let i=0;i<n;i++)rs.push(gachaRar());
+  if(n===GACHA_TEN&&!rs.slice(0,n-1).some(r=>r===2||r===3))rs[n-1]=Math.random()<0.75?2:3;
+  return rs.map(gachaPick)}
+// 演出の強さ：伝説 > 特殊 > 激レア > レア > ノーマル（10連はいちばん強いものだけ演出）
+const GA_ORDER={0:0,1:1,2:2,5:3,3:4};
+const GA={tm:[],on:false,res:null,top:null};
+const gaT=(fn,ms)=>GA.tm.push(setTimeout(fn,ms));
+async function gachaPull(n){
+  n=n||1;const cost=GACHA_COST*n;
+  if(gachaRender.busy||GA.on||!kasuHave(cost))return;gachaRender.busy=true;gachaRender();
+  // 結果は演出の前に決めて保存する（スキップや中断で変わらない）
+  const ids=gachaRoll(n),raw=RK.prof&&Array.isArray(RK.prof.inv)?RK.prof.inv.slice():[],res=[];let back=0;
+  for(const id of ids){const dup=raw.includes(id);if(dup)back+=KASU_DUP;else raw.push(id);res.push({id,dup})}
+  const kasu=KASU_INF?rkKasu():rkKasu()-cost+back;
+  const ok=await rkSaveProf({kasu,inv:raw});
   if(!ok){gachaRender.busy=false;gachaRender();toast('保存できませんでした。もう一度ためしてね');const d=await pRef().get().catch(()=>null);if(d&&d.exists)RK.prof=d.data();gachaRender();return}
-  const cap=$('gaCap'),card=$('gaCard');card.classList.add('hidden');cap.style.visibility='';cap.classList.remove('shake');void cap.offsetWidth;cap.classList.add('shake');SFX.round();
-  setTimeout(()=>{const p=PRIZES[id];cap.style.visibility='hidden';card.className='gaCard r'+p.rar;
-    $('gaRar').textContent=RAR[p.rar];$('gaKind').textContent=SKINS[id]?'消しゴムのスキン':'称号';$('gaName').textContent=p.name;
-    $('gaIcon').innerHTML='';$('gaIcon').append(prizeIcon(id));$('gaNote').textContent=dup?`もう持っている → 消しカス +${KASU_DUP}`:'NEW！ きせかえで使えるよ';
-    p.rar>=2?SFX.win():p.rar===1?SFX.max():SFX.click();if(p.rar>=2)bgmHit(p.rar===3?'boom':'crash');
-    gachaRender.busy=false;gachaRender()},950);
+  stat(n>1?'gacha10':'gacha');
+  gachaPlay(res);
 }
-function gachaOpen(){$('gaCard').classList.add('hidden');$('gaCap').style.visibility='';gachaRender.busy=false;gachaRender();showScreen('rankGacha')}
+function gachaReset(){GA.tm.forEach(clearTimeout);GA.tm=[];GA.on=false;
+  const w=$('gaWrap');w.className='gaWrap';w.style.display='';w.style.removeProperty('--t');$('gaRays').className='gaRays';$('gaFx').className='gaFx';$('gaKz').innerHTML='';
+  $('gaStage').className='gaStage';$('gaCard').className='gaCard hidden';$('gaList').className='gaList hidden';$('gaTap').classList.add('hidden')}
+function gaBurst(n,big){const el=$('gaKz'),cols=['#e2ded2','#cfc9b8','#fff','#bdb7a6','#f3efe4'];
+  for(let i=0;i<n;i++){const k=document.createElement('i'),a=Math.random()*Math.PI*2,d=(big?110:80)+Math.random()*(big?120:70);
+    k.style.cssText=`--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d*0.8-20}px;--r:${(Math.random()-.5)*720}deg;--d:${0.7+Math.random()*0.5}s;--w:${5+Math.random()*7}px;--h:${3+Math.random()*4}px;--c:${cols[i%cols.length]};animation-delay:${Math.random()*0.08}s`;el.append(k)}}
+function gaTear(sec){const w=$('gaWrap');w.style.setProperty('--t',sec+'s');w.classList.add('open');void w.offsetWidth;w.classList.add('go');SFX.flick(0.3)}
+function gachaPlay(res){
+  gachaReset();GA.on=true;GA.res=res;
+  GA.top=res.reduce((a,b)=>GA_ORDER[PRIZES[b.id].rar]>GA_ORDER[PRIZES[a.id].rar]?b:a);
+  const rar=PRIZES[GA.top.id].rar,w=$('gaWrap'),rays=$('gaRays');$('gaTap').classList.remove('hidden');
+  const leak=c=>{w.classList.remove('wob');w.classList.add('leak',c);SFX.max()};
+  if(rar===0){w.classList.add('wob');SFX.round();gaT(()=>gaTear(0.25),150);gaT(gachaFinish,420)}
+  else if(rar===1){w.classList.add('wob');SFX.round();gaT(()=>leak('c1'),300);gaT(()=>gaTear(0.3),820);gaT(gachaFinish,1130)}
+  else if(rar===2){w.classList.add('wob');SFX.round();gaT(()=>{leak('c2');rays.classList.add('c2','on')},250);gaT(()=>{gaTear(0.32);gaBurst(40,true);bgmHit('crash')},880);gaT(gachaFinish,1250)}
+  else if(rar===3){$('gaFx').classList.add('dark');w.classList.add('glow');gaT(()=>leak('c3'),450);gaT(()=>rays.classList.add('c3','on'),700);
+    gaT(()=>{gaTear(0.8);gaBurst(30,true)},900);gaT(gachaFinish,1650)}
+  else{w.classList.add('wob');SFX.round();gaT(()=>w.classList.add('still'),500);
+    gaT(()=>{w.style.display='none';gachaFinish(true)},1050)}
+}
+// 演出のあと（またはタップでスキップしたとき）に結果を出す
+function gachaFinish(don){
+  if(!GA.res)return;const res=GA.res,top=GA.top,p=PRIZES[top.id],skip=don===false;
+  GA.tm.forEach(clearTimeout);GA.tm=[];GA.on=false;GA.res=null;
+  $('gaWrap').style.display='none';$('gaTap').classList.add('hidden');if(skip){$('gaKz').innerHTML='';$('gaFx').className='gaFx';$('gaRays').className='gaRays'}
+  else{setTimeout(()=>{$('gaRays').classList.remove('on');$('gaFx').classList.remove('dark')},600)}
+  if(res.length===1){const card=$('gaCard'),x=res[0];card.className='gaCard r'+p.rar+(don===true?' don':'');
+    $('gaRar').textContent=RAR[p.rar];$('gaKind').textContent=SKINS[x.id]?'消しゴムのスキン':'称号';$('gaName').textContent=p.name;
+    $('gaIcon').innerHTML='';$('gaIcon').append(prizeIcon(x.id));const nt=$('gaNote');nt.className='gaNote '+(x.dup?'dup':'new');nt.textContent=x.dup?`ダブり → 消しカス +${KASU_DUP}`:'NEW！ きせかえで使えるよ'}
+  else{$('gaStage').classList.add('ten');const el=$('gaList');el.innerHTML='';el.className='gaList';let nd=0;
+    res.forEach((x,i)=>{const q=PRIZES[x.id],d=document.createElement('div');d.className='gaLi r'+q.rar+(x===top?' top':'');d.style.animationDelay=(skip?0:i*45)+'ms';
+      const e=document.createElement('em');e.className='r'+q.rar;e.textContent=RAR[q.rar];d.append(e);if(SKINS[x.id])d.append(prizeIcon(x.id));
+      const nm=document.createElement('span');nm.className='nm';nm.textContent=SKINS[x.id]?q.name:'「'+q.name+'」';d.append(nm);
+      const tg=document.createElement('span');tg.className='tg '+(x.dup?'dup':'new');tg.textContent=x.dup?`ダブり→消しカス${KASU_DUP}`:'NEW';d.append(tg);if(x.dup)nd++;el.append(d)});
+    const sm=document.createElement('div');sm.className='gaSum';sm.textContent=nd?`ダブり ${nd}個 → 消しカス +${nd*KASU_DUP}`:'ぜんぶ NEW！';el.append(sm)}
+  if(don===true){$('gaStage').classList.add('shk');SFX.hit(14);bgmHit('boom')}
+  else if(!skip){p.rar===3||p.rar===2?SFX.win():p.rar===1?SFX.max():SFX.click();if(p.rar===3)bgmHit('boom')}
+  gachaRender.busy=false;gachaRender()}
+function gachaOpen(){gachaReset();GA.res=null;gachaRender.busy=false;gachaRender();showScreen('rankGacha')}
+// 演出中は画面のどこをタップしてもスキップ（下のボタンには届かない）
+$('rankGacha').addEventListener('pointerdown',e=>{if(!GA.on)return;e.preventDefault();e.stopPropagation();gachaFinish.eat=performance.now()+400;gachaFinish(false)},true);
+$('rankGacha').addEventListener('click',e=>{if(GA.on||gachaFinish.eat>performance.now()){e.preventDefault();e.stopPropagation()}},true);
 // ===== きせかえ =====
 function dressRender(){const inv=allInv();
   for(const[box,all,key,cnt]of[['drSkins',SKINS,'skin','drSkinN'],['drTitles',TITLES,'title','drTitleN']]){
@@ -1545,7 +1789,7 @@ document.querySelectorAll('#typeRow button').forEach(b=>{b.addEventListener('poi
 function volRender(){$('volBgm').value=Math.round(VOL.bgm*100);$('volSe').value=Math.round(VOL.se*100);
   $('volBgmN').textContent=Math.round(VOL.bgm*100);$('volSeN').textContent=Math.round(VOL.se*100);
   $('volBtn').textContent=VOL.bgm||VOL.se?'🔊':'🔇'}
-function volSave(){try{localStorage.setItem('gekiochiVol',JSON.stringify(VOL))}catch(e){}}
+function volSave(){try{LS.setItem('gekiochiVol',JSON.stringify(VOL))}catch(e){}}
 volRender();
 $('volBtn').onclick=e=>{e.stopPropagation();ac();$('volPanel').classList.toggle('hidden')};
 for(const[id,k]of[['volBgm','bgm'],['volSe','se']]){const el=$(id);
@@ -1559,19 +1803,19 @@ addEventListener('pointerdown',()=>ac(),{passive:true});addEventListener('keydow
 $('bRank').onclick=async()=>{ac();SFX.click();if(!await rkInit())return;stat('rank_open');
   rkAutoName();if(RK.prof&&RK.prof.name&&RK.prof.name!==RK.name)RK.name=RK.prof.name;rkRenderLobby();showScreen('rankLobby')};
 $('bNameOk').onclick=async()=>{const n=sanitizeName($('nameIn').value);if(!n){toast('名前を入れてね');return}
-  SFX.click();RK.name=n;RK.autoName=false;try{localStorage.setItem('gekiochiName',n)}catch(e){}
+  SFX.click();RK.name=n;RK.autoName=false;try{LS.setItem('gekiochiName',n)}catch(e){}
   if(RK.prof){RK.prof.name=n;pRef().update({name:n}).catch(e=>console.warn(e))}
   const af=rkReady.after;rkReady.after=null;
   if(af==='gacha')gachaOpen();else if(af==='title'){dressRender();showScreen('rankDress')}else{rkRenderLobby();showScreen('rankLobby')}};
 $('nameIn').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('bNameOk').click()});
 $('bNameBack').onclick=()=>{SFX.click();if(RK.name){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
-$('bRename').onclick=$('rkName').onclick=()=>{SFX.click();$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
+$('rkName').onclick=()=>{SFX.click();$('nameIn').value=RK.autoName?'':RK.name;showScreen('rankName')};
 $('bQueue').onclick=()=>{SFX.click();game.pickFor='rank';showScreen('pickMenu')};
 $('bBoard').onclick=()=>{SFX.click();rkShowBoard()};
 let dressFrom='title';
 // ガチャ・きせかえはタイトルから。サーバーと名前が要るので、なければ先に用意する
 async function rkReady(){if(!await rkInit())return false;rkAutoName();return true}
-$('bGacha').onclick=async()=>{ac();SFX.click();dressFrom='gacha';if(await rkReady())gachaOpen()};$('bPull').onclick=()=>{ac();gachaPull()};
+$('bGacha').onclick=async()=>{ac();SFX.click();dressFrom='gacha';if(await rkReady())gachaOpen()};$('bPull').onclick=()=>{ac();gachaPull(1)};$('bPull10').onclick=()=>{ac();gachaPull(GACHA_TEN)};
 $('bDress').onclick=async()=>{ac();SFX.click();dressFrom='title';if(await rkReady()){dressRender();showScreen('rankDress')}};
 $('bGaDress').onclick=()=>{SFX.click();dressFrom='gacha';dressRender();showScreen('rankDress')};
 $('bGaBack').onclick=()=>{SFX.click();dressFrom='title';showScreen('title')};
@@ -1584,27 +1828,29 @@ $('bNet').onclick=()=>{ac();SFX.click();game.pickFor='net';showScreen('pickMenu'
 const CARDC={0:'#ffd23f',1:'#5cc8ff',2:'#ff8fb8',3:'#ffe27a',4:'#d8cfb8',5:'#ffb066'};
 const PICK_LIST=[0,1,2,4,5,3];
 const canPick=k=>PLAYABLE.includes(k)||(k===3&&goldOpen());
-try{const t=+localStorage.getItem('gekiochiType');if(canPick(t))game.myType=t}catch(e){}
+try{const t=+LS.getItem('gekiochiType');if(canPick(t))game.myType=t}catch(e){}
 const hexC=k=>'#'+ETYPES[k].body.toString(16).padStart(6,'0');
 $('cards').innerHTML=PICK_LIST.map(k=>`<button class="card" role="radio" data-k="${k}" style="--c:${CARDC[k]};--b:${hexC(k)}"><div class="ic"><div class="eras k${k}" data-l=""></div></div><div class="tn">${ETYPES[k].short}</div></button>`).join('');
 let pickSel=null;
+// くわしいルールの消しゴム一覧（能力は色つきの枠で、選択画面と同じ見た目）
+$('howEras').innerHTML=[0,1,2,4,5,3].map(k=>{const T=ETYPES[k];return `<div class="hwE"><b>${T.name}</b>${k===3?'（勝ち抜き戦の10人目を倒すと使える）':''}<div>${T.desc}</div>${abilHTML(k)}</div>`}).join('');
 function pickRender(){if(pickSel===null||!PICK_LIST.includes(pickSel))pickSel=canPick(game.myType)?game.myType:0;const k=pickSel,T=ETYPES[k],lock=!canPick(k);
   document.querySelectorAll('#cards .card').forEach(b=>{const kk=+b.dataset.k,on=kk===k;b.classList.toggle('on',on);b.classList.toggle('lock',!canPick(kk));b.querySelector('.tn').textContent=canPick(kk)?ETYPES[kk].short:'？？？';b.setAttribute('aria-checked',on)});
   const p=$('pickInfo');p.style.setProperty('--c',CARDC[k]);p.style.setProperty('--b',hexC(k));p.classList.toggle('lock',lock);
-  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc}</div>
+  p.innerHTML=`<div class="ic"><div class="eras k${k}" data-l="${T.label}"></div></div><div class="nm">${lock?'？？？':T.name}</div><div class="ds">${lock?'勝ち抜き戦で10人目の強敵を倒すと使えるようになる。':T.desc+abilHTML(k)}</div>
   <div class="sts">${T.stats.map((v,j)=>`<div class="stat"><span>${STAT_NAMES[j]}</span><span class="bar">${[0,1,2,3,4].map(n=>`<i class="${!lock&&n<v?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>`;
   $('bPickOk').disabled=lock;$('bPickOk').textContent=lock?'まだ使えない':'これで勝負！'}
 pickRender();
 document.querySelectorAll('#cards .card').forEach(b=>b.onclick=()=>{ac();pickSel=+b.dataset.k;if(canPick(pickSel))game.myType=pickSel;pickRender();
   if(!canPick(pickSel)){SFX.buzz();return}
   ({1:()=>SFX.flick(0.3),2:()=>SFX.boing(6),4:()=>SFX.flick(0.15),5:()=>SFX.boing(3)}[game.myType]||(()=>SFX.click()))()});
-$('bPickOk').onclick=()=>{ac();SFX.click();try{localStorage.setItem('gekiochiType',game.myType)}catch(e){}
+$('bPickOk').onclick=()=>{ac();SFX.click();try{LS.setItem('gekiochiType',game.myType)}catch(e){}
   if(game.pickFor==='rank')rkStartQueue();else if(game.pickFor==='cpu')gtGo(1);else{showScreen('netMenu');netStatus('部屋を作るか、相手から聞いた<br>4ケタのコードで入ってね')}};
 $('bPickBack').onclick=()=>{SFX.click();if(game.pickFor==='rank'){rkRenderLobby();showScreen('rankLobby')}else showScreen('title')};
 $('bHow').onclick=()=>{ac();SFX.click();openHowto(null)};
 // ===== あそびかた（スライド） =====
 let howSeen=false,howNext=null,hwIdx=0;
-try{howSeen=localStorage.getItem('gekiochiHow')==='1'}catch(e){}
+try{howSeen=LS.getItem('gekiochiHow')==='1'}catch(e){}
 const HW_N=document.querySelectorAll('#hwTrack .hwSlide').length;
 $('hwDots').innerHTML='<i></i>'.repeat(HW_N);
 function hwGo(i){hwIdx=clamp(i,0,HW_N-1);$('hwTrack').style.transform=`translateX(${-100*hwIdx}%)`;
@@ -1614,7 +1860,7 @@ function hwGo(i){hwIdx=clamp(i,0,HW_N-1);$('hwTrack').style.transform=`translate
 function openHowto(next){stat('howto');howNext=next||null;hwGo(0);
   $('bHowGo').classList.toggle('hidden',!howNext);$('bHowBack').classList.toggle('hidden',!!howNext);
   document.querySelector('.hwMore').open=false;showScreen('howto')}
-function closeHowto(){howSeen=true;try{localStorage.setItem('gekiochiHow','1')}catch(e){}
+function closeHowto(){howSeen=true;try{LS.setItem('gekiochiHow','1')}catch(e){}
   const n=howNext;howNext=null;if(n)n();else showScreen('title')}
 $('hwPrev').onclick=()=>{SFX.click();hwGo(hwIdx-1)};$('hwNext').onclick=()=>{SFX.click();hwGo(hwIdx+1)};
 $('bHowBack').onclick=()=>{SFX.click();closeHowto()};
@@ -1649,7 +1895,9 @@ $('bAgain').onclick=()=>{ac();SFX.click();
   if(game.mode==='cpu'){const g=game.gt;gtGo(g&&g.won?g.n+1:1)}
   else{game.againMe=true;netSend({t:'again'});$('bAgain').textContent='相手を待っています…';$('bAgain').disabled=true;checkAgain()}};
 // スマホもPCも、文章入りのXの投稿画面を開く（共有シートだとXアプリがURLしか拾わないことがあるため）
-{let nw=false;try{nw=!localStorage.getItem('gekiochiSeen');localStorage.setItem('gekiochiSeen','1')}catch(e){}stat('open');if(nw)stat('open_new')}
+{let nw=false;try{nw=!LS.getItem('gekiochiSeen');LS.setItem('gekiochiSeen','1')}catch(e){}stat('open');if(nw)stat('open_new')}
+// ログインボーナス（ホームを出したあと、裏でサーバーに接続して確認）
+setTimeout(dailyBonus,1200);
 entryFromURL();
 $('bRetry').onclick=()=>{ac();SFX.click();const g=game.gt;if(g)gtGo(g.n,false,true)};
 $('bShare').addEventListener('click',()=>{SFX.click();stat('share')});
@@ -1826,7 +2074,7 @@ function syncMeshes(dt){
     const sp=Math.hypot(e.vx,e.vz),jig=m.jelly&&!e.falling?Math.min(0.09,sp*0.012)*Math.sin(game.realT*24+i):0;
     // プルン：ぶつかった後しばらく揺れが残る
     let pw=0,pr=0;if(m.pw>0.004&&!e.falling){m.pt=(m.pt||0)+dt;const ph=Math.sin(m.pt*26);pw=m.pw*ph;pr=m.pw*Math.cos(m.pt*26)*0.5;m.pw*=Math.exp(-dt*2.6)}else m.pw=0;
-    const v=(e.falling?0:q.v)+jig,z=e.sz||1;m.g.scale.set((1+v*0.6+pw*0.55)*z,(1-v-pw*0.7)*z,(1+v*0.6-pw*0.25+pr*0.4)*z);if(m.anim===3&&m.skinTex)m.skinTex.offset.x=(game.realT*0.25)%1;else if(m.anim===1)m.body.material.color.setHSL((game.realT*0.3+i*0.5)%1,0.9,0.62);else if(m.anim===2)m.body.material.opacity=0.45+0.3*Math.sin(game.realT*3+i);
+    const v=(e.falling?0:q.v)+jig,z=e.sz||1;m.g.scale.set((1+v*0.6+pw*0.55)*z,(1-v-pw*0.7)*z,(1+v*0.6-pw*0.25+pr*0.4)*z);if(m.anim===3&&m.skinTex)m.skinTex.offset.x=(game.realT*0.25)%1;else if(m.anim===1)m.body.material.color.setHSL((game.realT*0.3+i*0.5)%1,0.9,0.62);else if(m.anim===2)m.body.material.opacity=0.7+0.04*Math.sin(game.realT*2+i);
     m.g.position.set(e.x,e.y+EH/2*(1-v)*z,e.z);if(m.vib>0.003){m.g.position.x+=(Math.random()-0.5)*m.vib;m.g.position.z+=(Math.random()-0.5)*m.vib;m.vib*=hitstop>0?0.97:0.82}m.g.rotation.set(e.rx,-e.yaw,e.rz);
     const wb=game.phase==='title'?null:edgeWobble(e);
     if(wb){_wq.setFromAxisAngle(_wa.set(wb[1],0,-wb[0]),wb[2]*(0.55+0.45*Math.sin(game.realT*11+i*2)));m.g.quaternion.premultiply(_wq)}
