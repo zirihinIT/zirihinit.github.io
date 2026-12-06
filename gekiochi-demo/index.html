@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&text=%E7%8E%8B%E5%B0%86&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&family=Murecho:wght@900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=demo20261205l">
+<link rel="stylesheet" href="style.css?v=demo20261206a">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -73,13 +73,20 @@
 </div>
 
 <div id="rankGacha" class="screen hidden">
+  <div class="gaFx" id="gaFx"></div>
   <h2>消しカスガチャ</h2>
   <div class="rkasu big">消しカス <b id="gaKasu">0</b></div>
-  <div class="gaStage"><div class="capsule" id="gaCap"><i></i></div>
-    <div class="gaCard hidden" id="gaCard"><div class="gaRar" id="gaRar"></div><div class="gaKind" id="gaKind"></div><div class="gaIcon" id="gaIcon"></div><div class="gaName" id="gaName"></div><div class="gaNote" id="gaNote"></div></div></div>
-  <button class="btn gacha" id="bPull">1回まわす<small>消しカス 100</small></button>
+  <div class="gaStage" id="gaStage"><div class="gaRays" id="gaRays"></div>
+    <div class="gaWrap" id="gaWrap"><div class="gw gwF"><div class="paper">激落</div></div><div class="gw gwL"><div class="paper">激落</div></div><div class="gw gwR"><div class="paper">激落</div></div><i class="gwSeam"></i></div>
+    <div class="gaKz" id="gaKz"></div>
+    <div class="gaCard hidden" id="gaCard"><div class="gaRar" id="gaRar"></div><div class="gaKind" id="gaKind"></div><div class="gaIcon" id="gaIcon"></div><div class="gaName" id="gaName"></div><div class="gaNote" id="gaNote"></div></div>
+    <div class="gaList hidden" id="gaList"></div></div>
+  <div class="gaTap hidden" id="gaTap">タップでスキップ</div>
+  <div class="gaBtns"><button class="btn gacha" id="bPull">1回まわす<small>消しカス 100</small></button><button class="btn gacha" id="bPull10">10連まわす<small>消しカス 1000</small></button></div>
+  <div class="gaInfo">10連は激レア以上1つ確定</div>
   <div class="row2"><button class="btn ghost sm" id="bGaDress">きせかえ</button><button class="btn ghost sm" id="bGaBack">もどる</button></div>
-  <div class="rnote">ランクマッチ1戦ごとに消しカスがもらえる（勝ち +30 ／ 負け +10）。景品は見た目と称号だけ。</div>
+  <div class="rnote">確率：ノーマル51%・レア30%・激レア9%・伝説3%・特殊7%<br>ダブりは消しカス20に変わる。景品は見た目と称号だけ。</div>
+  <div class="rnote">消しカス：ランクマッチ 勝ち+30・負け+10／勝ち抜き戦 1勝+10／毎日はじめて開くと+30</div>
 </div>
 
 <div id="rankDress" class="screen hidden">
@@ -203,6 +210,6 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="game.js?v=demo20261205n"></script>
+<script src="game.js?v=demo20261206b"></script>
 </body>
 </html>
