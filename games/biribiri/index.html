@@ -1,0 +1,2242 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070b15">
+<title>ビリビリ静電気</title>
+<meta name="description" content="冬の部屋で画面をこすって帯電、ドアノブに触れて放電。何ボルトためられるか。">
+<meta property="og:title" content="ビリビリ静電気">
+<meta property="og:description" content="こすって帯電、触れて放電。何ボルトためられるか。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Noto+Sans+JP:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#070b15;
+  --ink:#e8ecf4;
+  --dim:#7f8aa3;
+  --acc:#ffe27a;
+  --acc2:#fff7d1;
+  --jp:"Noto Sans JP","Hiragino Kaku Gothic StdN","Hiragino Sans","Yu Gothic",sans-serif;
+  --num:"Barlow Condensed","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--navy);color:var(--ink);
+  font-family:var(--jp);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#fx{pointer-events:none;z-index:2}
+#ui{position:fixed;inset:0;z-index:3;pointer-events:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s}
+.screen.on{opacity:1;visibility:visible;transition:opacity .45s ease}
+button{font-family:var(--jp);pointer-events:auto;cursor:pointer;border:none;background:none;color:inherit}
+
+/* ---------- TITLE ---------- */
+#title{justify-content:center;background:radial-gradient(120% 70% at 50% 38%,rgba(7,11,21,0) 0%,rgba(7,11,21,.55) 70%,rgba(7,11,21,.85) 100%)}
+.logo{text-align:center;margin-top:-18vh}
+.logo .kana{font-weight:900;font-size:17px;letter-spacing:.9em;margin-right:-.9em;color:var(--acc);opacity:.9}
+.logo .kanji{font-weight:900;font-size:clamp(68px,21vw,96px);line-height:1.05;letter-spacing:.06em;margin-right:-.06em;color:var(--acc2);
+  text-shadow:0 0 14px rgba(255,226,122,.55),0 0 42px rgba(255,226,122,.25)}
+.logo .kanji.flick{animation:flick .18s steps(2) 1}
+@keyframes flick{0%{opacity:.35;text-shadow:none}50%{opacity:1}100%{opacity:.6}}
+.logo svg{display:block;margin:6px auto 0;width:min(70vw,300px);height:22px;overflow:visible}
+.logo svg polyline{fill:none;stroke:var(--acc);stroke-width:2;stroke-linejoin:miter;filter:drop-shadow(0 0 4px rgba(255,226,122,.8));stroke-dasharray:400;stroke-dashoffset:400;animation:bolt 2.6s ease-in-out infinite}
+@keyframes bolt{0%{stroke-dashoffset:400;opacity:1}30%{stroke-dashoffset:0;opacity:1}60%{stroke-dashoffset:0;opacity:0}100%{stroke-dashoffset:400;opacity:0}}
+.sub{margin-top:18px;font-weight:700;font-size:15px;letter-spacing:.18em;color:var(--ink);opacity:.82}
+#startBtn{margin-top:13vh;min-width:200px;padding:17px 0;font-family:var(--num);font-weight:800;font-size:26px;letter-spacing:.32em;text-indent:.32em;
+  color:var(--navy);background:var(--acc);border-radius:2px;box-shadow:0 0 0 1px rgba(255,247,209,.6),0 0 28px rgba(255,226,122,.35);transition:transform .12s}
+#startBtn:active{transform:scale(.96)}
+
+/* ---------- HUD ---------- */
+#hud{justify-content:flex-start;padding-top:max(14px,env(safe-area-inset-top))}
+#volt{display:flex;align-items:baseline;justify-content:center;font-family:var(--num);font-weight:800;line-height:.9;will-change:transform}
+#vnum{font-size:clamp(76px,24vw,118px);letter-spacing:.01em;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .2s}
+#volt .unit{font-size:clamp(34px,10vw,50px);margin-left:4px;color:var(--acc)}
+#tline{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-weight:900}
+#tline .lab{font-size:14px;letter-spacing:.15em;color:var(--dim)}
+#tnum{font-family:var(--num);font-weight:800;font-size:40px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;min-width:2.2ch;text-align:right}
+#tnum.hurry{color:var(--acc)}
+#meter{position:relative;width:min(78vw,340px);height:4px;margin-top:12px;background:rgba(232,236,244,.14);border-radius:2px}
+#mfill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--acc);border-radius:2px;box-shadow:0 0 10px rgba(255,226,122,.8)}
+#meter i{position:absolute;top:-4px;width:1px;height:12px;background:rgba(232,236,244,.4)}
+#meter i.hit{background:var(--acc)}
+
+#hint{justify-content:flex-end;padding-bottom:22vh}
+#hint .t{font-weight:900;font-size:19px;letter-spacing:.18em;color:var(--ink)}
+.swipe{position:relative;width:150px;height:2px;margin:22px auto 0;background:rgba(232,236,244,.18)}
+.swipe b{position:absolute;top:-6px;left:0;width:14px;height:14px;border-radius:50%;background:var(--acc);box-shadow:0 0 14px var(--acc);animation:swp .55s ease-in-out infinite alternate}
+@keyframes swp{to{left:136px}}
+
+@keyframes pulse{from{opacity:.75}to{opacity:1}}
+
+/* ---------- RESULT ---------- */
+#result{justify-content:space-between;padding:max(60px,calc(env(safe-area-inset-top) + 50px)) 18px max(20px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,rgba(7,11,21,.82) 0%,rgba(7,11,21,0) 34%,rgba(7,11,21,0) 58%,rgba(7,11,21,.9) 82%)}
+.rtop{text-align:center}
+.rlab{font-family:var(--num);font-weight:600;font-size:14px;letter-spacing:.4em;color:var(--dim)}
+.rvolt{font-family:var(--num);font-weight:800;line-height:.9;margin-top:2px;display:flex;justify-content:center;align-items:baseline}
+#rv{font-size:clamp(84px,27vw,128px);color:var(--acc2);text-shadow:0 0 22px rgba(255,226,122,.45);font-variant-numeric:tabular-nums}
+.rvolt .unit{font-size:clamp(36px,11vw,54px);color:var(--acc);margin-left:4px}
+.rrank{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px;opacity:0;transform:scale(1.6);transition:opacity .25s,transform .35s cubic-bezier(.2,1.6,.4,1)}
+.rrank.on{opacity:1;transform:scale(1)}
+#rrank{font-family:var(--num);font-weight:800;font-size:56px;line-height:1;color:var(--navy);background:var(--acc);padding:2px 12px 0;border-radius:2px;min-width:64px;text-align:center}
+#rrank.ex{background:var(--acc2);box-shadow:0 0 26px rgba(255,226,122,.95),0 0 60px rgba(255,226,122,.5);animation:exg .7s ease-in-out infinite alternate}
+@keyframes exg{from{box-shadow:0 0 14px rgba(255,226,122,.6)}to{box-shadow:0 0 34px rgba(255,247,214,1),0 0 80px rgba(255,226,122,.6)}}
+#rtitle{font-weight:900;font-size:clamp(22px,6.6vw,30px);letter-spacing:.06em}
+#rbest{display:inline-block;margin-top:10px;font-weight:900;font-size:13px;letter-spacing:.3em;padding:4px 10px;border:1px solid var(--acc);color:var(--acc);opacity:0}
+#rbest.on{opacity:1;animation:pulse .6s ease-in-out infinite alternate}
+.rbot{width:100%;max-width:420px}
+#rphen span{font-size:13px;font-weight:700;padding:5px 10px;border:1px solid rgba(255,226,122,.55);color:var(--acc2);border-radius:2px;background:rgba(7,11,21,.5)}
+#rphen span.none{border-color:rgba(232,236,244,.25);color:var(--dim)}
+#rmeta{margin-top:12px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--dim);line-height:1.7}
+#rmeta b{font-family:var(--num);font-size:15px;color:var(--ink);font-weight:800;letter-spacing:.02em}
+.rbtns{display:flex;gap:10px;margin-top:14px}
+.rbtns button{flex:1;padding:16px 0;font-weight:900;font-size:17px;letter-spacing:.12em;border-radius:2px;transition:transform .12s}
+.rbtns button:active{transform:scale(.96)}
+#againBtn{background:var(--acc);color:var(--navy)}
+#moreBtn{display:block;margin-top:10px;padding:13px 0;text-align:center;font-weight:900;font-size:15px;letter-spacing:.12em;color:var(--dim);text-decoration:none;border:1px solid rgba(232,236,244,.18);border-radius:2px;background:rgba(7,11,21,.55);pointer-events:auto;transition:transform .12s}
+#moreBtn:active{transform:scale(.97)}
+#shareBtn{border:1px solid rgba(232,236,244,.5);color:var(--ink);background:rgba(7,11,21,.55)}
+
+/* ---------- SOUND ---------- */
+#snd{position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:2px;
+  background:rgba(7,11,21,.5);transition:opacity .3s}
+#snd.hide{opacity:0;pointer-events:none}
+#snd.hide *{pointer-events:none}
+#muteBtn{width:30px;height:30px;display:flex;align-items:center;justify-content:center}
+#muteBtn svg{width:22px;height:22px;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#muteBtn .x{display:none}
+#muteBtn.m .w{display:none}
+#muteBtn.m .x{display:inline}
+#vol{-webkit-appearance:none;appearance:none;width:84px;height:3px;background:rgba(232,236,244,.3);border-radius:2px;pointer-events:auto;touch-action:none}
+#vol::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--acc);border:none}
+#vol::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:none}
+
+#flash{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at 60% 55%,#fffdf2 0%,#ffe9a0 45%,rgba(255,226,122,.6) 100%);opacity:0}
+#loading{position:fixed;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;background:var(--navy);font-family:var(--num);font-weight:600;letter-spacing:.4em;color:var(--dim);transition:opacity .5s}
+#loading.gone{opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+
+<div id="ui">
+  <div id="title" class="screen">
+    <div class="logo">
+      <div class="kana">ビリビリ</div>
+      <div class="kanji" id="logoK">静電気</div>
+      <svg viewBox="0 0 300 22" preserveAspectRatio="none"><polyline points="0,11 46,11 58,3 70,19 84,6 96,15 108,11 300,11"/></svg>
+    </div>
+    <div class="sub">こすって帯電、触れて放電</div>
+    <button id="startBtn">START</button>
+  </div>
+
+  <div id="hud" class="screen">
+    <div id="volt"><span id="vnum">0</span><span class="unit">V</span></div>
+    <div id="tline"><span class="lab">残り</span><span id="tnum">7.0</span><span class="lab">秒</span></div>
+    <div id="meter"><div id="mfill"></div></div>
+  </div>
+
+  <div id="hint" class="screen">
+    <div class="t">画面をこすって帯電</div>
+    <div class="swipe"><b></b></div>
+  </div>
+
+  <div id="result" class="screen">
+    <div class="rtop">
+      <div class="rlab">FINAL VOLTAGE</div>
+      <div class="rvolt"><span id="rv">0</span><span class="unit">V</span></div>
+      <div class="rrank" id="rrankWrap"><span id="rrank">E</span><span id="rtitle"></span></div>
+      <div id="rbest">BEST更新</div>
+    </div>
+    <div class="rbot">
+      <div id="rmeta"></div>
+      <div class="rbtns">
+        <button id="againBtn">もう一度</button>
+        <button id="shareBtn">Xで共有</button>
+      </div>
+      <a id="moreBtn" href="https://zirihinit.github.io/games/">他のゲームであそぶ</a>
+    </div>
+  </div>
+</div>
+
+<div id="snd">
+  <button id="muteBtn" aria-label="ミュート切替"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><g class="w"><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></g><g class="x"><path d="M16 9.5l5 5M21 9.5l-5 5"/></g></svg></button>
+  <input id="vol" type="range" min="0" max="100" value="70" aria-label="音量">
+</div>
+<div id="flash"></div>
+<div id="loading">LOADING</div>
+
+<!-- ===================== GAME LOGIC (pure / testable) ===================== -->
+<script id="logic">
+var CFG = {
+  CHARGE_TIME: 7,      // 帯電フェーズ秒数
+  PX_RATE: 0.9,        // 1pxあたりのV（390px幅に正規化したpx）
+  TURN_BONUS: 150,     // 方向転換1回あたりの最大V
+  STROKE_FULL: 160,    // この長さ以上のストロークで往復ボーナス満額（小刻みこすり対策）
+  BASE_SIDE: 390,      // 正規化の基準：画面の短辺390px
+  KNEES: [[18000, 0.9], [30000, 0.7]], // [これを超えると, 伸び率] 高電圧ほど伸びにくい
+  MAX_V: 99999,        // 上限
+  METER_V: 45000,      // ゲージの満タン
+  SEG_LEN: 14,         // 方向判定に使う区間の長さ(px)
+  SEG_STRAIGHT: 0.6,   // 区間が「まっすぐ」とみなす直進率
+  TURN_DOT: -0.5,      // 前区間との内積がこれ未満なら方向転換（約120度以上）
+  MAX_STEP: 300,       // 1イベントでの最大移動量（ワープ除け）
+  LEAK_STEP: 0.1, LEAK_RATE: 0.02
+};
+var THRESH = { HAIR: 3000, BALLOON: 8000, PROPS: 12000, SPARK: 15000, AURA: 22000, LEVITATE: 25000, STORM: 28000, POP: 30000, OVER: 36000, FLICKER: 10000 };
+// 被害段階（最終ボルト数）：1 ドアノブ / 2 ドア / 3 壁に穴 / 4 部屋 / 5 家 / 6 街 / 7 日本 / 8 世界 / 9 地球爆発
+var TIERS = [8000, 12000, 16000, 20000, 25000, 30000, 40000, 55000, 80000];
+var TIER_NAMES = ['なし', 'ドアノブ爆発', 'ドア消失', '壁に大穴', '部屋が崩壊', '家が消し飛んだ', '街が全域停電', '日本が光った', '世界が停電', '地球が爆発'];
+function tierOf(v) { var t = 0; for (var i = 0; i < TIERS.length; i++) if (v >= TIERS[i]) t = i + 1; return t; }
+var RANKS = [
+  { min: 80000, rank: '∞',   title: '地球最後の静電気' },
+  { min: 55000, rank: 'Ω',   title: '星を焦がす者' },
+  { min: 40000, rank: 'EX',  title: '雷神' },
+  { min: 30000, rank: 'SSS', title: '歩く発電所' },
+  { min: 25000, rank: 'SS',  title: 'ドアノブの悪夢' },
+  { min: 20000, rank: 'S',   title: '帯電人間' },
+  { min: 16000, rank: 'A',   title: 'バチバチ級' },
+  { min: 12000, rank: 'B',   title: 'セーターの申し子' },
+  { min: 8000,  rank: 'C',   title: 'ちょっと痛い人' },
+  { min: 4000,  rank: 'D',   title: '湿気には勝てない' },
+  { min: 0,     rank: 'E',   title: '帯電初心者' }
+];
+// 素の帯電量 = こすり距離×0.9 + 往復ボーナス合計
+function rawVoltage(distPx, bonus) { return distPx * CFG.PX_RATE + bonus; }
+// 高電圧域は伸びにくくする（単調増加）
+function computeVoltage(distPx, bonus) {
+  var r = rawVoltage(distPx, bonus), v = 0, prevK = 0, rate = 1;
+  // 区分線形：各ニーを超えた分は伸び率が下がる
+  for (var i = 0; i <= CFG.KNEES.length; i++) {
+    var kv = i < CFG.KNEES.length ? CFG.KNEES[i][0] : Infinity;
+    var span = (kv - v) / rate;           // このレートで kv に届くまでの素の量
+    if (r - prevK <= span) { v += (r - prevK) * rate; return Math.min(CFG.MAX_V, v); }
+    v = kv; prevK += span; rate = CFG.KNEES[i][1];
+  }
+  return Math.min(CFG.MAX_V, v);
+}
+function turnBonus(strokeLen) { var k = Math.min(1, strokeLen / CFG.STROKE_FULL); return CFG.TURN_BONUS * k * k; }
+function leakedVoltage(v, sec) { var steps = Math.floor(sec / CFG.LEAK_STEP + 1e-9); return v * Math.pow(1 - CFG.LEAK_RATE, steps); }
+function rankOf(v) {
+  for (var i = 0; i < RANKS.length; i++) if (v >= RANKS[i].min) return RANKS[i];
+  return RANKS[RANKS.length - 1];
+}
+// こすり入力の解析：累計距離・方向転換・往復ボーナス
+function RubTracker() { this.scale = 1; this.reset(); }
+RubTracker.prototype.setScreen = function (w, h) { this.scale = CFG.BASE_SIDE / Math.max(1, Math.min(w, h)); };
+RubTracker.prototype.reset = function () {
+  this.dist = 0; this.turns = 0; this.bonus = 0; this.stroke = 0; this.last = null;
+  this.sx = 0; this.sy = 0; this.slen = 0; this.prev = null;
+};
+RubTracker.prototype.lift = function () {
+  this.last = null; this.sx = 0; this.sy = 0; this.slen = 0; this.prev = null; this.stroke = 0;
+};
+// 戻り値: {d: 今回の移動量(正規化px), turned: 方向転換したか}
+RubTracker.prototype.move = function (x, y) {
+  if (!this.last) { this.last = { x: x, y: y }; return { d: 0, turned: false }; }
+  var dx = (x - this.last.x) * this.scale, dy = (y - this.last.y) * this.scale;
+  this.last = { x: x, y: y };
+  var d = Math.sqrt(dx * dx + dy * dy);
+  if (d === 0) return { d: 0, turned: false };
+  if (d > CFG.MAX_STEP) { var k = CFG.MAX_STEP / d; dx *= k; dy *= k; d = CFG.MAX_STEP; }
+  this.dist += d; this.stroke += d;
+  this.sx += dx; this.sy += dy; this.slen += d;
+  var turned = false;
+  if (this.slen >= CFG.SEG_LEN) {
+    var net = Math.sqrt(this.sx * this.sx + this.sy * this.sy);
+    if (net / this.slen >= CFG.SEG_STRAIGHT) {
+      var ux = this.sx / net, uy = this.sy / net;
+      if (this.prev && ux * this.prev.x + uy * this.prev.y < CFG.TURN_DOT) {
+        this.turns++; turned = true;
+        this.bonus += turnBonus(this.stroke - this.slen);
+        this.stroke = this.slen;
+      }
+      this.prev = { x: ux, y: uy };
+    }
+    this.sx = 0; this.sy = 0; this.slen = 0;
+  }
+  return { d: d, turned: turned };
+};
+RubTracker.prototype.voltage = function () { return computeVoltage(this.dist, this.bonus); };
+if (typeof module !== 'undefined') module.exports = { CFG: CFG, THRESH: THRESH, TIERS: TIERS, TIER_NAMES: TIER_NAMES, tierOf: tierOf, RANKS: RANKS, rawVoltage: rawVoltage, computeVoltage: computeVoltage, turnBonus: turnBonus, rankOf: rankOf, RubTracker: RubTracker };
+</script>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<!-- ===================== GAME ===================== -->
+<script type="module">
+import * as THREE from 'three';
+const VMAX = 35000; // 演出の強さの基準（上限とは別）
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+const rand = (a, b) => a + Math.random() * (b - a);
+const fmt = (v) => Math.floor(v).toLocaleString('en-US');
+const ACC = new THREE.Color('#ffe27a');
+const ACC_W = new THREE.Color('#fff7d6');
+
+/* ============================================================
+   AUDIO (Web Audio 合成のみ)
+   ============================================================ */
+const Snd = {
+  ctx: null, master: null, vol: 0.7, muted: false,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    const ctx = this.ctx = new AC();
+    this.master = ctx.createGain();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.002; comp.release.value = 0.15;
+    this.master.connect(comp); comp.connect(ctx.destination);
+    // ノイズバッファ（ピンク寄り）
+    const len = ctx.sampleRate * 2;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.0990460; b1 = 0.96300 * b1 + w * 0.2965164; b2 = 0.57000 * b2 + w * 1.0526913;
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.25;
+    }
+    this.noise = buf;
+    const wbuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const wd = wbuf.getChannelData(0);
+    for (let i = 0; i < len; i++) wd[i] = Math.random() * 2 - 1;
+    this.white = wbuf;
+    // 衣擦れ（こすり連動）
+    const rub = ctx.createBufferSource(); rub.buffer = buf; rub.loop = true;
+    this.rubF = ctx.createBiquadFilter(); this.rubF.type = 'bandpass'; this.rubF.frequency.value = 900; this.rubF.Q.value = 0.6;
+    this.rubG = ctx.createGain(); this.rubG.gain.value = 0;
+    rub.connect(this.rubF); this.rubF.connect(this.rubG); this.rubG.connect(this.master); rub.start();
+    // 部屋の空気（冬の夜の低いルームトーン）
+    const room = ctx.createBufferSource(); room.buffer = buf; room.loop = true; room.loopStart = 0.3;
+    const rf = ctx.createBiquadFilter(); rf.type = 'lowpass'; rf.frequency.value = 260;
+    const rg = ctx.createGain(); rg.gain.value = 0.05;
+    room.connect(rf); rf.connect(rg); rg.connect(this.master); room.start();
+    // 帯電の唸り（高電圧時のジリジリ）
+    const hum = ctx.createBufferSource(); hum.buffer = wbuf; hum.loop = true;
+    this.humF = ctx.createBiquadFilter(); this.humF.type = 'highpass'; this.humF.frequency.value = 3500;
+    this.humG = ctx.createGain(); this.humG.gain.value = 0;
+    hum.connect(this.humF); this.humF.connect(this.humG); this.humG.connect(this.master); hum.start();
+    this.apply();
+  },
+  apply() {
+    if (!this.ctx) return;
+    this.master.gain.setTargetAtTime(this.muted ? 0 : this.vol, this.ctx.currentTime, 0.03);
+  },
+  setRub(speed, hum) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.rubG.gain.setTargetAtTime(Math.min(0.32, speed * 0.32), t, 0.04);
+    this.rubF.frequency.setTargetAtTime(700 + speed * 1500, t, 0.05);
+    this.humG.gain.setTargetAtTime(hum * 0.035, t, 0.1);
+  },
+  // パチッ（短いノイズの粒）
+  crackle(amp = 0.3, bright = 0.5, when = 0) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime + when;
+    const src = ctx.createBufferSource(); src.buffer = this.white;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800 + bright * 5000 + Math.random() * 2000; f.Q.value = 0.9;
+    const g = ctx.createGain();
+    const dur = 0.004 + Math.random() * 0.014 * (0.6 + bright);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(amp, t + 0.0006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t, Math.random() * 1.8, dur + 0.02);
+  },
+  click() { this.crackle(0.12, 0.15); },
+  burst(buf, type, freq, q, amp, dur, when = 0, att = 0.002, freqEnd = 0) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime + when;
+    const src = ctx.createBufferSource(); src.buffer = buf === 'w' ? this.white : this.noise;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t); f.Q.value = q;
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amp, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.loop = true; src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+  },
+  sub(f0, f1, amp, dur, when = 0) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime + when;
+    const o = ctx.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(amp, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+  },
+  // 落雷（帯電中に周囲へ飛ぶ稲妻）
+  thunder(s) {
+    this.burst('w', 'highpass', 1400, 0.7, 0.22 + s * 0.35, 0.05 + s * 0.04);
+    this.burst('n', 'lowpass', 900, 0.7, 0.18 + s * 0.3, 0.35 + s * 0.7, 0.01, 0.01, 120);
+    for (let i = 0; i < 4 + s * 8; i++) this.crackle(0.12 + s * 0.2, 0.7, Math.random() * 0.25);
+  },
+  // 爆発
+  boom(s, tier) {
+    this.sub(70, 22, 0.75 + tier * 0.06, 0.9 + tier * 0.35);
+    this.burst('n', 'lowpass', 1600, 0.6, 0.7 + tier * 0.08, 1.1 + tier * 0.5, 0.005, 0.01, 90);
+    this.burst('w', 'bandpass', 2400, 0.5, 0.45, 0.25 + tier * 0.08, 0.0, 0.002, 500);
+    const n = 12 + Math.min(tier, 5) * 22;
+    for (let i = 0; i < n; i++) { // 瓦礫
+      const w = 0.12 + Math.pow(Math.random(), 1.5) * (0.8 + tier * 0.35);
+      this.burst('w', 'bandpass', 500 + Math.random() * 2200, 1.2, 0.05 + Math.random() * 0.16, 0.02 + Math.random() * 0.06, w);
+    }
+    if (tier >= 3) for (let i = 0; i < 26; i++) { // ガラス
+      this.burst('w', 'bandpass', 4200 + Math.random() * 5000, 9, 0.1 + Math.random() * 0.12, 0.04 + Math.random() * 0.12, 0.04 + Math.pow(Math.random(), 1.4) * 1.1);
+    }
+  },
+  distant(a = 0.5) {
+    this.sub(55, 24, 0.3 * a + 0.1, 0.7);
+    this.burst('n', 'lowpass', 700, 0.7, 0.25 * a + 0.08, 0.6 + a * 0.6, 0.0, 0.01, 90);
+  },
+  pop() {
+    this.burst('w', 'bandpass', 1300, 0.9, 0.7, 0.07);
+    this.sub(110, 40, 0.4, 0.14);
+  },
+  zap(s) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const amp = 0.35 + 0.65 * s;
+    // 鋭い破裂
+    const a = ctx.createBufferSource(); a.buffer = this.white;
+    const ah = ctx.createBiquadFilter(); ah.type = 'highpass'; ah.frequency.value = 700;
+    const sh = ctx.createWaveShaper();
+    const curve = new Float32Array(1024); const k = 2 + s * 30;
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x)); }
+    sh.curve = curve;
+    const ag = ctx.createGain();
+    const ad = 0.06 + s * 0.12;
+    ag.gain.setValueAtTime(0.0001, t); ag.gain.linearRampToValueAtTime(amp, t + 0.001); ag.gain.exponentialRampToValueAtTime(0.0001, t + ad);
+    a.connect(ah); ah.connect(sh); sh.connect(ag); ag.connect(this.master); a.start(t, Math.random(), ad + 0.05);
+    // 空気の裂ける胴鳴り
+    const b = ctx.createBufferSource(); b.buffer = this.noise;
+    const bl = ctx.createBiquadFilter(); bl.type = 'lowpass'; bl.frequency.setValueAtTime(2400, t); bl.frequency.exponentialRampToValueAtTime(180, t + 0.5);
+    const bg = ctx.createGain(); const bd = 0.2 + s * 0.6;
+    bg.gain.setValueAtTime(0.0001, t); bg.gain.linearRampToValueAtTime(amp * 0.9, t + 0.004); bg.gain.exponentialRampToValueAtTime(0.0001, t + bd);
+    b.connect(bl); bl.connect(bg); bg.connect(this.master); b.start(t, Math.random(), bd + 0.05);
+    // 低い衝撃
+    if (s > 0.15) {
+      const o = ctx.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(120, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.28);
+      const og = ctx.createGain();
+      og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(0.55 * s, t + 0.006); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.32);
+      o.connect(og); og.connect(this.master); o.start(t); o.stop(t + 0.35);
+    }
+    // 残りのパチパチ
+    const n = Math.round(6 + s * 36);
+    for (let i = 0; i < n; i++) {
+      const w = Math.pow(Math.random(), 1.6) * (0.25 + s * 0.6);
+      this.crackle(amp * 0.35 * (1 - w), 0.6, 0.03 + w);
+    }
+  }
+};
+
+/* ============================================================
+   RENDERER / SCENE
+   ============================================================ */
+const canvas = $('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#070b15');
+scene.fog = new THREE.Fog('#070b15', 8, 22);
+
+const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
+
+// 反射用の簡易環境マップ（暗い部屋＋暖色の灯り＋窓の青）
+(function buildEnv() {
+  const pm = new THREE.PMREMGenerator(renderer);
+  const es = new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(10, 16, 8), new THREE.MeshBasicMaterial({ color: '#0a1020', side: THREE.BackSide })));
+  const warm = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb070').multiplyScalar(5) }));
+  warm.position.set(-5, 4, 3); warm.lookAt(0, 0, 0); es.add(warm);
+  const cool = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color('#5a7ab8').multiplyScalar(1.2) }));
+  cool.position.set(-3, 3, -6); cool.lookAt(0, 0, 0); es.add(cool);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: '#05070d' }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = -2; es.add(floor);
+  scene.environment = pm.fromScene(es, 0.04).texture;
+  pm.dispose();
+})();
+
+/* ---------- textures ---------- */
+function makeKnit() {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3a3a3a'; g.fillRect(0, 0, S, S);
+  const cw = 16, rh = 12;
+  for (let col = 0; col < S / cw; col++) for (let row = -1; row < S / rh + 1; row++) {
+    const x = col * cw, y = row * rh + (col % 2) * 0;
+    for (const s of [-1, 1]) {
+      g.save(); g.translate(x + cw / 2 + s * cw * 0.2, y + rh / 2); g.rotate(s * 0.6);
+      const grd = g.createRadialGradient(0, 0, 0, 0, 0, cw * 0.36);
+      grd.addColorStop(0, '#f0f0f0'); grd.addColorStop(0.7, '#9a9a9a'); grd.addColorStop(1, '#3a3a3a');
+      g.fillStyle = grd; g.beginPath(); g.ellipse(0, 0, cw * 0.2, rh * 0.66, 0, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+  }
+  const id = g.getImageData(0, 0, S, S), p = id.data;
+  for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - 0.5) * 26; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+  g.putImageData(id, 0, 0);
+  const bump = new THREE.CanvasTexture(c);
+  // カラー用（コントラスト控えめ）
+  const c2 = document.createElement('canvas'); c2.width = c2.height = S;
+  const g2 = c2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, S, S); g2.globalAlpha = 0.42; g2.drawImage(c, 0, 0);
+  const col = new THREE.CanvasTexture(c2); col.colorSpace = THREE.SRGBColorSpace;
+  for (const t of [bump, col]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; }
+  return { bump, col };
+}
+function makeDot(inner = '#ffffff', mid = 'rgba(255,240,180,0.5)') {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grd.addColorStop(0, inner); grd.addColorStop(0.25, mid); grd.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const knit = makeKnit();
+const dotTex = makeDot();
+const glowTex = makeDot('rgba(255,240,190,0.9)', 'rgba(255,220,120,0.25)');
+
+/* ---------- materials ---------- */
+function knitMat(color, rx, ry) {
+  const b = knit.bump.clone(), c = knit.col.clone();
+  b.repeat.set(rx, ry); c.repeat.set(rx, ry); b.needsUpdate = c.needsUpdate = true;
+  return new THREE.MeshPhysicalMaterial({
+    color, map: c, bumpMap: b, bumpScale: 1.2, roughness: 0.92, metalness: 0,
+    sheen: 1, sheenColor: new THREE.Color('#9fb2dc'), sheenRoughness: 0.55, envMapIntensity: 0.4
+  });
+}
+const M = {
+  skin: new THREE.MeshPhysicalMaterial({ color: '#c3c7d0', roughness: 0.42, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.5, envMapIntensity: 0.6 }),
+  sweaterBody: knitMat('#4b5f96', 7, 4),
+  sweaterArm: knitMat('#4b5f96', 3, 2.5),
+  sweaterRib: knitMat('#43568a', 12, 1),
+  pants: new THREE.MeshStandardMaterial({ color: '#141a28', roughness: 0.8, envMapIntensity: 0.3 }),
+  shoe: new THREE.MeshStandardMaterial({ color: '#0b0d13', roughness: 0.35, envMapIntensity: 0.6 }),
+  hair: new THREE.MeshStandardMaterial({ color: '#1a1e2a', roughness: 0.5, metalness: 0.05, envMapIntensity: 0.7, emissive: '#000000' }),
+  floor: new THREE.MeshStandardMaterial({ color: '#0e1422', roughness: 0.62, envMapIntensity: 0.25 }),
+  wall: new THREE.MeshStandardMaterial({ color: '#141e36', roughness: 0.95, envMapIntensity: 0.15 }),
+  door: new THREE.MeshStandardMaterial({ color: '#192339', roughness: 0.7, envMapIntensity: 0.3 }),
+  doorIn: new THREE.MeshStandardMaterial({ color: '#16203a', roughness: 0.75, envMapIntensity: 0.3 }),
+  frame: new THREE.MeshStandardMaterial({ color: '#0f1626', roughness: 0.6, envMapIntensity: 0.3 }),
+  metal: new THREE.MeshStandardMaterial({ color: '#e7e1d2', roughness: 0.16, metalness: 1, envMapIntensity: 1.6, emissive: '#000000' }),
+  balloon: new THREE.MeshPhysicalMaterial({ color: '#3d5c94', roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.3, sheenColor: new THREE.Color('#9fb6e8'), envMapIntensity: 1.1 })
+};
+
+const BASE_COL = {}; for (const k of ['sweaterBody', 'sweaterArm', 'sweaterRib', 'skin', 'pants']) BASE_COL[k] = M[k].color.clone();
+const CHAR_COL = new THREE.Color('#353b4c'), CHAR_SKIN = new THREE.Color('#8a8d96');
+function setCharred(k) {
+  for (const n of ['sweaterBody', 'sweaterArm', 'sweaterRib', 'pants']) M[n].color.copy(BASE_COL[n]).lerp(CHAR_COL, k);
+  M.skin.color.copy(BASE_COL.skin).lerp(CHAR_SKIN, k * 0.8);
+}
+/* ---------- room ---------- */
+const room = new THREE.Group(); scene.add(room);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 7), M.floor);
+floor.rotation.x = -Math.PI / 2; floor.position.z = 3.08; floor.receiveShadow = true; room.add(floor);
+const rug = new THREE.Mesh(new THREE.CircleGeometry(0.95, 64), new THREE.MeshStandardMaterial({ color: '#1a2440', roughness: 1, envMapIntensity: 0.1 }));
+rug.rotation.x = -Math.PI / 2; rug.position.set(0.05, 0.003, 0.15); rug.scale.set(1.25, 1, 1); rug.receiveShadow = true; room.add(rug);
+
+const OUT_HOUSES = [];
+const OUT_N = 320;
+const outGeo = new THREE.BufferGeometry();
+const outPos = new Float32Array(OUT_N * 3);
+for (let i = 0; i < OUT_N; i++) { outPos[i * 3] = rand(-5, 5); outPos[i * 3 + 1] = rand(0, 4.5); outPos[i * 3 + 2] = rand(-8, -0.5); }
+outGeo.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+const outSnow = new THREE.Points(outGeo, new THREE.PointsMaterial({ size: 0.022, map: dotTex, color: '#c4d2ee', transparent: true, opacity: 0.8, depthWrite: false }));
+outSnow.frustumCulled = false; scene.add(outSnow);
+
+// 壁：吹き飛ばせるようにタイル分割（窓とドアの部分は空ける）
+const blastables = [];
+function regBlast(obj, kind) { obj.userData.home = { p: obj.position.clone(), q: obj.quaternion.clone(), vis: obj.visible }; obj.userData.kind = kind; obj.userData.bl = null; blastables.push(obj); return obj; }
+const WX = [-2.2, -1.75, -1.34, -0.95, -0.56, -0.2, 0.2, 0.69, 1.55, 1.95, 2.4], WY = [0, 0.5, 1.02, 1.55, 2.08, 2.55, 3.0, 3.5];
+for (let i = 0; i < WX.length - 1; i++) for (let j = 0; j < WY.length - 1; j++) {
+  const x0 = WX[i], x1 = WX[i + 1], y0 = WY[j], y1 = WY[j + 1];
+  if (x0 >= 0.69 && x1 <= 1.55 && y1 <= 2.08) continue;               // ドア
+  if (x0 >= -1.34 && x1 <= -0.56 && y0 >= 1.02 && y1 <= 2.08) continue; // 窓
+  const w = x1 - x0, h = y1 - y0;
+  const tile = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), M.wall);
+  tile.position.set((x0 + x1) / 2, (y0 + y1) / 2, -0.445); tile.receiveShadow = true; room.add(tile);
+  if (j === 0) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.09, 0.02), M.frame); b.position.set(0, -h / 2 + 0.045, 0.035); tile.add(b); }
+  regBlast(tile, 'tile');
+}
+for (const [w, h, x, y] of [[8, 6, -6.2, 3], [8, 6, 6.4, 3], [5, 3, 0.1, 5]]) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M.wall); m.position.set(x, y, -0.42); m.receiveShadow = true; room.add(m); regBlast(m, 'outer');
+}
+
+let winGlass = null;
+// 窓（冬の夜）
+const win = new THREE.Group(); win.position.set(-0.95, 1.55, -0.41); room.add(win); regBlast(win, 'win');
+{
+  const c = document.createElement('canvas'); c.width = 64; c.height = 128;
+  const g = c.getContext('2d'); const grd = g.createLinearGradient(0, 0, 0, 128);
+  grd.addColorStop(0, '#0b1428'); grd.addColorStop(1, '#1f3560'); g.fillStyle = grd; g.fillRect(0, 0, 64, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const glass = winGlass = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 1.05), new THREE.MeshBasicMaterial({ map: t, fog: true }));
+  glass.position.z = 0.004; win.add(glass);
+  const bars = [[0.86, 0.05, 0, 0.55], [0.86, 0.05, 0, -0.55], [0.05, 1.15, -0.41, 0], [0.05, 1.15, 0.41, 0], [0.025, 1.05, 0, 0], [0.78, 0.025, 0, 0.05]];
+  for (const [w, h, x, y] of bars) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.04), M.frame); m.position.set(x, y, 0.02); win.add(m); }
+}
+// 窓の外の雪
+const SNOW_N = 90;
+const snowGeo = new THREE.BufferGeometry();
+const snowPos = new Float32Array(SNOW_N * 3);
+for (let i = 0; i < SNOW_N; i++) { snowPos[i * 3] = rand(-0.37, 0.37); snowPos[i * 3 + 1] = rand(-0.5, 0.5); snowPos[i * 3 + 2] = 0.008; }
+snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.012, map: dotTex, color: '#9fb3d8', transparent: true, opacity: 0.7, depthWrite: false }));
+win.add(snow);
+
+// 間接照明（壁付けブラケットライト）：暖色はここ1か所だけ
+const sconce = new THREE.Group(); sconce.position.set(-0.5, 2.58, -0.41); room.add(sconce); regBlast(sconce, 'sconce');
+const shadeMat = new THREE.MeshStandardMaterial({ color: '#2a2418', emissive: new THREE.Color('#ffb86a'), emissiveIntensity: 0.9, roughness: 0.8, side: THREE.DoubleSide });
+{
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.06, 0.15, 32, 1, true, -Math.PI / 2, Math.PI), shadeMat);
+  shade.position.z = 0.0; sconce.add(shade);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.01, 20), M.frame);
+  plate.rotation.x = Math.PI / 2; plate.position.z = 0.005; sconce.add(plate);
+}
+const wallGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.9), new THREE.MeshBasicMaterial({
+  map: makeDot('rgba(255,190,120,0.6)', 'rgba(255,170,100,0.16)'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+}));
+wallGlow.position.set(-0.5, 2.35, -0.415); room.add(wallGlow);
+
+// ドア＋ドアノブ
+const door = new THREE.Group(); door.position.set(1.12, 0, -0.42); room.add(door);
+const leaf = new THREE.Group(); door.add(leaf);
+{
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(0.86, 2.02, 0.045), M.door);
+  panel.position.set(0, 1.01, 0.03); panel.castShadow = true; panel.receiveShadow = true; leaf.add(panel);
+  for (const [y, h] of [[1.48, 0.7], [0.6, 0.78]]) {
+    const ins = new THREE.Mesh(new THREE.BoxGeometry(0.6, h, 0.015), M.doorIn);
+    ins.position.set(0.02, y, 0.058); ins.receiveShadow = true; leaf.add(ins);
+  }
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.12, 0.07), M.frame); fl.position.set(-0.465, 1.06, 0.03); fl.castShadow = true; door.add(fl); regBlast(fl, 'frame');
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.12, 0.07), M.frame); fr.position.set(0.465, 1.06, 0.03); door.add(fr); regBlast(fr, 'frame');
+  const ft = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.07), M.frame); ft.position.set(0, 2.08, 0.03); door.add(ft); regBlast(ft, 'frame');
+}
+regBlast(leaf, 'door');
+const knob = new THREE.Group(); knob.position.set(-0.22, 0.98, 0.055); leaf.add(knob);
+{
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.014, 32), M.metal); rose.rotation.x = Math.PI / 2; rose.position.z = 0.007; knob.add(rose);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.05, 20), M.metal); neck.rotation.x = Math.PI / 2; neck.position.z = 0.035; knob.add(neck);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.031, 32, 20), M.metal); ball.scale.set(1, 1, 0.82); ball.position.z = 0.072; ball.castShadow = true; knob.add(ball);
+}
+const knobGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: ACC, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+knobGlow.position.set(0, 0, 0.08); knobGlow.scale.setScalar(0.3); knob.add(knobGlow);
+const KNOB_TIP = new THREE.Vector3();
+function knobTip() { return knob.localToWorld(KNOB_TIP.set(0, 0, 0.098)); }
+room.updateMatrixWorld(true);
+const KNOB_HOME = knobTip().clone();
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight('#3a4f88', '#070a12', 0.75); scene.add(hemi);
+const key = new THREE.SpotLight('#ffe2c6', 34, 9, 0.5, 0.85, 1.6);
+key.position.set(-1.25, 2.85, 1.55); key.target.position.set(0.1, 0.9, -0.1);
+key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02; key.shadow.radius = 6;
+key.shadow.camera.near = 0.5; key.shadow.camera.far = 7;
+scene.add(key, key.target);
+const sconceLight = new THREE.PointLight('#ffb470', 0.9, 2.0, 1.6); sconceLight.position.set(-0.5, 2.4, -0.28); scene.add(sconceLight);
+const moon = new THREE.DirectionalLight('#7f9ee0', 0.9); moon.position.set(-1.6, 2.6, -2.4); moon.target.position.set(0, 1.2, 0); scene.add(moon, moon.target);
+const front = new THREE.DirectionalLight('#8ea4d8', 0.18); front.position.set(0.6, 1.6, 3); scene.add(front);
+const elec = new THREE.PointLight('#fff0b0', 0, 2.2, 1.8); elec.position.set(0.05, 1.45, 0.7); scene.add(elec);
+const zapLight = new THREE.PointLight('#fff4c8', 0, 4, 1.2); scene.add(zapLight);
+const BASE_KEY = key.intensity, BASE_SC = sconceLight.intensity, BASE_HEMI = hemi.intensity, BASE_SHADE = shadeMat.emissiveIntensity;
+
+/* ============================================================
+   CHARACTER（丸みのあるマネキン＋毛糸のセーター）
+   ============================================================ */
+const char = new THREE.Group(); scene.add(char);
+function addMesh(parent, geo, mat, x = 0, y = 0, z = 0, cast = true) {
+  const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m;
+}
+const LEGS = [];
+// 胴（セーター）：ラセで滑らかなシルエット
+const TORSO = [[0.152, 0.9], [0.16, 0.94], [0.162, 1.0], [0.166, 1.08], [0.178, 1.18], [0.19, 1.27], [0.192, 1.33], [0.18, 1.385], [0.15, 1.425], [0.108, 1.452], [0.07, 1.466], [0.0, 1.468]];
+const TORSO_Z = 0.7;
+function torsoR(y) {
+  for (let i = 0; i < TORSO.length - 1; i++) {
+    const [r0, y0] = TORSO[i], [r1, y1] = TORSO[i + 1];
+    if (y >= y0 && y <= y1) return lerp(r0, r1, (y - y0) / (y1 - y0));
+  }
+  return 0.16;
+}
+{
+  const g = new THREE.LatheGeometry(TORSO.map(([r, y]) => new THREE.Vector2(r, y)), 64);
+  const torso = addMesh(char, g, M.sweaterBody); torso.scale.z = TORSO_Z;
+  // 裾リブ
+  const hem = new THREE.LatheGeometry([[0.162, 0.868], [0.172, 0.88], [0.175, 0.93], [0.17, 0.945]].map(([r, y]) => new THREE.Vector2(r, y)), 64);
+  addMesh(char, hem, M.sweaterRib).scale.z = TORSO_Z + 0.02;
+  // タートルネック
+  const tn = new THREE.LatheGeometry([[0.07, 1.44], [0.075, 1.47], [0.072, 1.53], [0.066, 1.558], [0.054, 1.562]].map(([r, y]) => new THREE.Vector2(r, y)), 48);
+  addMesh(char, tn, M.sweaterRib).scale.z = 0.92;
+  // 腰・パンツ
+  const hip = new THREE.LatheGeometry([[0.0, 0.76], [0.13, 0.775], [0.158, 0.82], [0.162, 0.9], [0.15, 0.94]].map(([r, y]) => new THREE.Vector2(r, y)), 48);
+  addMesh(char, hip, M.pants).scale.z = 0.72;
+  for (const s of [-1, 1]) {
+    const hip = new THREE.Group(); hip.position.set(s * 0.083, 0.78, 0); char.add(hip); LEGS.push(hip);
+    const leg = addMesh(hip, new THREE.CapsuleGeometry(0.066, 0.66, 8, 20), M.pants, 0, -0.34, 0);
+    leg.scale.z = 0.95;
+    const shoe = addMesh(hip, new THREE.SphereGeometry(0.07, 24, 16), M.shoe, s * 0.005, -0.74, 0.05);
+    shoe.scale.set(0.82, 0.55, 1.55);
+  }
+  addMesh(char, new THREE.CylinderGeometry(0.043, 0.047, 0.08, 24), M.skin, 0, 1.565, 0.005);
+}
+// 頭
+const headG = new THREE.Group(); headG.position.set(0, 1.665, 0.012); char.add(headG);
+const HEAD_R = 0.116, HEAD_S = new THREE.Vector3(0.9, 1.12, 1.0);
+{
+  const head = addMesh(headG, new THREE.SphereGeometry(HEAD_R, 48, 32), M.skin); head.scale.copy(HEAD_S);
+  for (const s of [-1, 1]) { const ear = addMesh(headG, new THREE.SphereGeometry(0.024, 16, 12), M.skin, s * 0.103, -0.01, -0.004); ear.scale.set(0.42, 1, 0.72); }
+}
+// 髪：キャップ＋インスタンスの毛束
+const CAP_TILT = -0.55, CAP_THETA = 1.55;
+{
+  const cap = addMesh(headG, new THREE.SphereGeometry(HEAD_R * 1.045, 40, 20, 0, Math.PI * 2, 0, CAP_THETA), M.hair);
+  cap.scale.copy(HEAD_S); cap.rotation.x = CAP_TILT;
+}
+const HAIR_N = 820;
+const hairGeo = new THREE.ConeGeometry(0.0115, 1, 5, 1); hairGeo.translate(0, 0.5, 0);
+const hairInst = new THREE.InstancedMesh(hairGeo, M.hair, HAIR_N);
+hairInst.castShadow = true; headG.add(hairInst);
+const strands = [];
+{
+  const qInv = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -CAP_TILT);
+  const u = new THREE.Vector3(), l = new THREE.Vector3();
+  const R = HEAD_R * 1.03;
+  while (strands.length < HAIR_N) {
+    u.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)); if (u.lengthSq() > 1 || u.lengthSq() < 0.01) continue; u.normalize();
+    l.copy(u).applyQuaternion(qInv);
+    if (Math.acos(clamp(l.y, -1, 1)) > CAP_THETA - 0.05) continue;
+    const pos = new THREE.Vector3(u.x * R * HEAD_S.x, u.y * R * HEAD_S.y, u.z * R * HEAD_S.z);
+    const n = new THREE.Vector3(u.x / HEAD_S.x, u.y / HEAD_S.y, u.z / HEAD_S.z).normalize();
+    const g = new THREE.Vector3(0, -0.3, -1);
+    const t = g.clone().sub(n.clone().multiplyScalar(g.dot(n)));
+    if (t.lengthSq() < 1e-4) t.set(0, 0, -1);
+    t.normalize();
+    const rest = t.clone().add(n.clone().multiplyScalar(-0.12)).normalize();
+    const up = n.clone().add(new THREE.Vector3(rand(-0.2, 0.2), 0.25 + rand(0, 0.15), rand(-0.2, 0.2))).normalize();
+    strands.push({ pos, rest, up, len: rand(0.07, 0.115), w: rand(0.75, 1.25), th: Math.random(), ph: rand(0, 6.28) });
+  }
+}
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+function updateHair(level, time, jitter) {
+  for (let i = 0; i < HAIR_N; i++) {
+    const s = strands[i];
+    let k = clamp(level * 1.35 - s.th * 0.35, 0, 1); k = smooth(k);
+    _d.copy(s.rest).lerp(s.up, k);
+    if (jitter > 0) { _d.x += Math.sin(time * 31 + s.ph) * jitter; _d.z += Math.cos(time * 27 + s.ph * 1.3) * jitter; }
+    _d.normalize();
+    _q.setFromUnitVectors(_Y, _d);
+    const L = s.len * (0.55 + k * 0.95);
+    _s.set(s.w * (1 - k * 0.25), L, s.w * (1 - k * 0.25));
+    _m.compose(s.pos, _q, _s);
+    hairInst.setMatrixAt(i, _m);
+  }
+  hairInst.instanceMatrix.needsUpdate = true;
+}
+// 腕
+function makeArm(side) {
+  const sh = new THREE.Group(); sh.position.set(side * 0.168, 1.378, 0); char.add(sh);
+  addMesh(sh, new THREE.SphereGeometry(0.052, 24, 16), M.sweaterArm, 0, -0.005, 0);
+  addMesh(sh, new THREE.CapsuleGeometry(0.05, 0.21, 8, 20), M.sweaterArm, 0, -0.125, 0);
+  const el = new THREE.Group(); el.position.set(0, -0.25, 0); sh.add(el);
+  addMesh(el, new THREE.CapsuleGeometry(0.044, 0.18, 8, 20), M.sweaterArm, 0, -0.105, 0);
+  addMesh(el, new THREE.CylinderGeometry(0.046, 0.044, 0.035, 24), M.sweaterRib, 0, -0.21, 0);
+  const hand = new THREE.Group(); hand.position.set(0, -0.235, 0); el.add(hand);
+  const palm = addMesh(hand, new THREE.CapsuleGeometry(0.033, 0.045, 8, 16), M.skin, 0, -0.045, 0); palm.scale.set(1, 1, 0.62);
+  const thumb = addMesh(hand, new THREE.CapsuleGeometry(0.012, 0.03, 6, 10), M.skin, -side * 0.028, -0.035, 0.012); thumb.rotation.z = side * 0.5;
+  const rest = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.04, 0, side * 0.1));
+  sh.quaternion.copy(rest); el.rotation.x = -0.18;
+  return { sh, el, hand, rest, side };
+}
+const armL = makeArm(1);   // キャラの左腕（画面右＝ドア側）
+const armR = makeArm(-1);
+const FINGER = new THREE.Vector3();
+const ARM_LEN = 0.25 + 0.235 + 0.09;
+function fingerTip() { return armL.hand.localToWorld(FINGER.set(0, -0.09, 0)); }
+
+// 足元の接地影
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.55), new THREE.MeshBasicMaterial({ map: makeDot('rgba(0,0,0,0.75)', 'rgba(0,0,0,0.35)'), transparent: true, depthWrite: false }));
+blob.rotation.x = -Math.PI / 2; blob.position.set(0, 0.005, 0.03); scene.add(blob);
+
+// 帯電のオーラ
+const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: ACC, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+aura.position.set(0, 1.35, -0.3); aura.scale.set(1.5, 1.9, 1); scene.add(aura);
+
+/* ---------- balloon ---------- */
+const balloon = new THREE.Group(); scene.add(balloon);
+{
+  const b = addMesh(balloon, new THREE.SphereGeometry(0.13, 40, 28), M.balloon); b.scale.set(1, 1.16, 1);
+  const knot = addMesh(balloon, new THREE.ConeGeometry(0.016, 0.03, 12), M.balloon, 0, -0.158, 0); knot.rotation.x = Math.PI;
+}
+const B_FLOAT = new THREE.Vector3(-0.5, 1.5, 0.22);
+const B_STICK = new THREE.Vector3(-0.285, 1.31, 0.1);
+balloon.position.copy(B_FLOAT);
+const STR_N = 14;
+const strGeo = new THREE.BufferGeometry(); strGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(STR_N * 3), 3));
+const balloonStr = new THREE.Line(strGeo, new THREE.LineBasicMaterial({ color: '#8e9bb8', transparent: true, opacity: 0.6 }));
+scene.add(balloonStr);
+const bState = { stuck: 0, vel: new THREE.Vector3(), squash: 0 };
+
+/* ---------- 部屋の小物（帯電で浮き上がる） ---------- */
+const props = [];
+{
+  const mk = (c, r = 0.6) => new THREE.MeshStandardMaterial({ color: c, roughness: r, envMapIntensity: 0.4 });
+  const add = (g, x, z, ry, y0) => { g.position.set(x, y0, z); g.rotation.y = ry; g.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); room.add(g); regBlast(g, 'prop');
+    props.push({ g, r: rand(0.42, 0.68), h: rand(0.55, 1.75), ph: rand(0, 6.28), sp: rand(0.9, 1.5) * (Math.random() < 0.5 ? -1 : 1), th: THRESH.PROPS + props.length * 900, tum: new THREE.Vector3(rand(-2, 2), rand(-2, 2), rand(-2, 2)), k: 0 }); };
+  // 本の山
+  const books = new THREE.Group();
+  [['#22305a', 0.22, 0.04], ['#3a4a78', 0.2, 0.035], ['#b39a5a', 0.18, 0.03]].forEach(([c, w, h], i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.7), mk(c, 0.8)); b.position.y = 0.02 + i * 0.037; b.rotation.y = rand(-0.3, 0.3); books.add(b); });
+  add(books, -0.62, 0.55, 0.3, 0);
+  // マグカップ
+  const mug = new THREE.Group();
+  const mm = mk('#d8dce6', 0.35);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.095, 24), mm); body.position.y = 0.0475; mug.add(body);
+  const hd = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 8, 16, Math.PI), mm); hd.position.set(0.04, 0.05, 0); hd.rotation.z = -Math.PI / 2; mug.add(hd);
+  add(mug, 0.56, 0.6, -0.4, 0);
+  // スリッパ
+  for (const [x, z, r] of [[-0.3, 0.82, 0.2], [-0.15, 0.86, -0.1]]) {
+    const sl = new THREE.Group(); const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.12, 6, 12), mk('#2c3a60', 0.95));
+    m.rotation.x = Math.PI / 2; m.scale.set(1, 1, 0.45); m.position.y = 0.02; sl.add(m); add(sl, x, z, r, 0);
+  }
+  // クッション
+  const cu = new THREE.Group(); const cm = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 12), M.sweaterRib.clone()); cm.scale.set(1, 0.32, 1); cm.position.y = 0.05; cu.add(cm);
+  add(cu, 0.78, 0.25, 0, 0);
+  // リモコン
+  const rc = new THREE.Group(); const rm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 0.17), mk('#0c1018', 0.4)); rm.position.y = 0.01; rc.add(rm);
+  add(rc, 0.32, 0.85, 0.5, 0);
+}
+const _pc = new THREE.Vector3();
+function updateProps(dt, vis, active) {
+  char.getWorldPosition(_pc);
+  for (const o of props) {
+    if (o.g.userData.bl) continue;
+    const want = active ? smooth(clamp((vis - o.th) / 3500, 0, 1)) : 0;
+    o.k = lerp(o.k, want, 1 - Math.exp(-dt * (want > o.k ? 2.5 : 4)));
+    const h = o.g.userData.home;
+    if (o.k < 0.001) { o.g.position.copy(h.p); o.g.quaternion.copy(h.q); continue; }
+    const a = o.ph + time * o.sp * (0.4 + vis / VMAX);
+    _p.set(_pc.x + Math.cos(a) * o.r, o.h + Math.sin(time * 2.1 + o.ph) * 0.04, _pc.z + Math.sin(a) * o.r * 0.75 + 0.05);
+    o.g.position.lerpVectors(h.p, _p, o.k);
+    o.g.position.x += (Math.random() - 0.5) * 0.004 * o.k;
+    o.g.rotation.x += o.tum.x * dt * o.k; o.g.rotation.y += o.tum.y * dt * o.k; o.g.rotation.z += o.tum.z * dt * o.k;
+  }
+}
+
+/* ============================================================
+   FX：火花パーティクル（プール）、放電アーク（プール）、稲妻
+   ============================================================ */
+const SP_N = 480;
+const spGeo = new THREE.BufferGeometry();
+const spPos = new Float32Array(SP_N * 3), spCol = new Float32Array(SP_N * 3);
+spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+spGeo.setAttribute('color', new THREE.BufferAttribute(spCol, 3));
+const sparks = new THREE.Points(spGeo, new THREE.PointsMaterial({ size: 0.026, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+sparks.frustumCulled = false; scene.add(sparks);
+const spV = new Float32Array(SP_N * 3), spL = new Float32Array(SP_N), spM = new Float32Array(SP_N), spB = new Float32Array(SP_N);
+let spHead = 0;
+for (let i = 0; i < SP_N; i++) spPos[i * 3 + 1] = -99;
+function spawnSpark(p, vx, vy, vz, life, bright) {
+  const i = spHead; spHead = (spHead + 1) % SP_N;
+  spPos[i * 3] = p.x; spPos[i * 3 + 1] = p.y; spPos[i * 3 + 2] = p.z;
+  spV[i * 3] = vx; spV[i * 3 + 1] = vy; spV[i * 3 + 2] = vz;
+  spL[i] = spM[i] = life; spB[i] = bright;
+}
+function updateSparks(dt) {
+  const damp = Math.pow(0.08, dt);
+  for (let i = 0; i < SP_N; i++) {
+    if (spL[i] <= 0) continue;
+    spL[i] -= dt;
+    const j = i * 3;
+    if (spL[i] <= 0) { spPos[j + 1] = -99; spCol[j] = spCol[j + 1] = spCol[j + 2] = 0; continue; }
+    spV[j + 1] -= 0.8 * dt;
+    spV[j] *= damp; spV[j + 1] *= damp; spV[j + 2] *= damp;
+    spPos[j] += spV[j] * dt; spPos[j + 1] += spV[j + 1] * dt; spPos[j + 2] += spV[j + 2] * dt;
+    const f = Math.pow(spL[i] / spM[i], 1.3) * spB[i];
+    spCol[j] = lerp(ACC.r, 1, f * 0.6) * f; spCol[j + 1] = lerp(ACC.g, 1, f * 0.6) * f; spCol[j + 2] = lerp(ACC.b, 1, f * 0.6) * f;
+  }
+  spGeo.attributes.position.needsUpdate = true; spGeo.attributes.color.needsUpdate = true;
+}
+function clearSparks() { for (let i = 0; i < SP_N; i++) { spL[i] = 0; spPos[i * 3 + 1] = -99; spCol[i * 3] = spCol[i * 3 + 1] = spCol[i * 3 + 2] = 0; } }
+
+// 稲妻（カメラに向く太い帯。1ドローコールのプール）
+const RB_N = 80, RB_P = 12;
+const rbGeo = new THREE.BufferGeometry();
+const rbPos = new Float32Array(RB_N * RB_P * 2 * 3), rbCol = new Float32Array(RB_N * RB_P * 2 * 3), rbUV = new Float32Array(RB_N * RB_P * 2 * 2);
+{
+  const idx = [];
+  for (let i = 0; i < RB_N; i++) {
+    for (let k = 0; k < RB_P; k++) { const v = (i * RB_P + k) * 2; rbUV[v * 2] = 0; rbUV[v * 2 + 1] = k / (RB_P - 1); rbUV[v * 2 + 2] = 1; rbUV[v * 2 + 3] = k / (RB_P - 1); }
+    for (let k = 0; k < RB_P - 1; k++) { const v = (i * RB_P + k) * 2; idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); }
+  }
+  rbGeo.setIndex(idx);
+}
+rbGeo.setAttribute('position', new THREE.BufferAttribute(rbPos, 3));
+rbGeo.setAttribute('color', new THREE.BufferAttribute(rbCol, 3));
+rbGeo.setAttribute('uv', new THREE.BufferAttribute(rbUV, 2));
+const boltTex = (() => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 4;
+  const g = c.getContext('2d'); const grd = g.createLinearGradient(0, 0, 64, 0);
+  grd.addColorStop(0, 'rgba(255,200,80,0)'); grd.addColorStop(0.2, 'rgba(255,210,90,0.16)'); grd.addColorStop(0.38, 'rgba(255,232,150,0.55)');
+  grd.addColorStop(0.46, 'rgba(255,252,235,1)'); grd.addColorStop(0.54, 'rgba(255,252,235,1)');
+  grd.addColorStop(0.62, 'rgba(255,232,150,0.55)'); grd.addColorStop(0.8, 'rgba(255,210,90,0.16)'); grd.addColorStop(1, 'rgba(255,200,80,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 4);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const ribbons = new THREE.Mesh(rbGeo, new THREE.MeshBasicMaterial({ map: boltTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+ribbons.frustumCulled = false; ribbons.renderOrder = 5; scene.add(ribbons);
+const rb = Array.from({ length: RB_N }, () => ({ path: null, plen: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), pts: Array.from({ length: RB_P }, () => new THREE.Vector3()), life: 0, max: 1, w: 0.02, bright: 1, rough: 0.3, rejag: 0, rj: 0 }));
+let rbHead = 0;
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _p = new THREE.Vector3(), _perp = new THREE.Vector3();
+function rbJag(o) {
+  const len = o.path ? o.plen : o.a.distanceTo(o.b);
+  let ox = 0, oy = 0, oz = 0;
+  for (let k = 0; k < RB_P; k++) {
+    const t = k / (RB_P - 1), p = o.pts[k];
+    if (o.path) p.copy(o.path[k]); else p.lerpVectors(o.a, o.b, t);
+    if (k > 0 && k < RB_P - 1) {
+      const s = o.rough * len * (o.path ? 0.12 : 0.35);
+      ox = ox * 0.4 + rand(-s, s); oy = oy * 0.4 + rand(-s, s); oz = oz * 0.4 + rand(-s, s);
+      const env = Math.sin(Math.PI * t);
+      p.x += ox * env; p.y += oy * env; p.z += oz * env;
+    }
+  }
+}
+function spawnBolt(a, b, w, life, bright = 1, rough = 0.35, rejag = 0.04) {
+  const o = rb[rbHead]; rbHead = (rbHead + 1) % RB_N;
+  o.a.copy(a); o.b.copy(b); o.w = w; o.life = o.max = life; o.bright = bright; o.rough = rough; o.rejag = rejag; o.rj = rejag; o.path = null;
+  rbJag(o); return o;
+}
+// 曲線（球面など）に沿った稲妻：path は RB_P 個の点
+function spawnBoltPath(path, w, life, bright = 1, rough = 0.5, rejag = 0.04) {
+  const o = spawnBolt(path[0], path[RB_P - 1], w, life, bright, rough, rejag);
+  o.path = o.path || []; o.plen = 0;
+  for (let k = 0; k < RB_P; k++) { o.path[k] = (o.path[k] || new THREE.Vector3()).copy(path[k]); if (k) o.plen += path[k].distanceTo(path[k - 1]); }
+  rbJag(o); return o;
+}
+function spawnBranchy(a, b, w, life, bright, rough, branches) {
+  const o = spawnBolt(a, b, w, life, bright, rough);
+  const len = a.distanceTo(b);
+  _perp.subVectors(b, a).normalize();
+  for (let n = 0; n < branches; n++) {
+    const st = o.pts[1 + Math.floor(Math.random() * (RB_P - 3))].clone();
+    const end = st.clone().addScaledVector(_perp, len * rand(0.1, 0.3)).add(_p.set(rand(-1, 1), rand(-1, 0.6), rand(-1, 1)).multiplyScalar(len * rand(0.15, 0.35)));
+    spawnBolt(st, end, w * rand(0.3, 0.5), life * rand(0.5, 1), bright * 0.8, rough * 1.3);
+  }
+  return o;
+}
+function spawnArc(a, b, life, bright, amp = 0.35) { spawnBolt(a, b, 0.016, life, bright, amp, 0.03); }
+const _vd = new THREE.Vector3(), _tg = new THREE.Vector3(), _sd = new THREE.Vector3();
+function updateRibbons(dt) {
+  const cp = camera.position;
+  for (let i = 0; i < RB_N; i++) {
+    const o = rb[i];
+    let f = 0;
+    if (o.life > 0) {
+      o.life -= dt;
+      if (o.life > 0) {
+        if (o.rejag > 0) { o.rj -= dt; if (o.rj <= 0) { o.rj = o.rejag; rbJag(o); } }
+        f = Math.pow(o.life / o.max, 0.6) * o.bright * (Math.random() < 0.22 ? 0.4 : 1);
+      }
+    }
+    for (let k = 0; k < RB_P; k++) {
+      const v = (i * RB_P + k) * 2, c = v * 3;
+      rbCol[c] = rbCol[c + 1] = rbCol[c + 2] = rbCol[c + 3] = rbCol[c + 4] = rbCol[c + 5] = f;
+      if (f <= 0) continue;
+      const p = o.pts[k];
+      _tg.subVectors(o.pts[Math.min(k + 1, RB_P - 1)], o.pts[Math.max(k - 1, 0)]);
+      _vd.subVectors(cp, p);
+      _sd.crossVectors(_tg, _vd).normalize().multiplyScalar(o.w * 0.5 * (1 - 0.5 * k / (RB_P - 1)));
+      rbPos[c] = p.x - _sd.x; rbPos[c + 1] = p.y - _sd.y; rbPos[c + 2] = p.z - _sd.z;
+      rbPos[c + 3] = p.x + _sd.x; rbPos[c + 4] = p.y + _sd.y; rbPos[c + 5] = p.z + _sd.z;
+    }
+  }
+  rbGeo.attributes.position.needsUpdate = true; rbGeo.attributes.color.needsUpdate = true;
+}
+function clearRibbons() { for (const o of rb) o.life = 0; updateRibbons(0); }
+
+// セーター表面のサンプル（キャラローカル）
+function torsoSurface(out, nOut, front = 0.62) {
+  const y = rand(0.96, 1.4);
+  const r = torsoR(y) + 0.008;
+  const ang = rand(-1, 1) * Math.PI * front;
+  out.set(Math.sin(ang) * r, y, Math.cos(ang) * r * TORSO_Z);
+  if (nOut) nOut.set(Math.sin(ang), 0.15, Math.cos(ang) / TORSO_Z).normalize();
+  return out;
+}
+// 表面を走る火花
+const crawlers = [];
+function spawnCrawler(bright) {
+  if (crawlers.length > 14) return;
+  crawlers.push({ y: rand(0.98, 1.38), ang: rand(-1.9, 1.9), dy: rand(-0.6, 0.6), da: rand(-4, 4), life: rand(0.12, 0.28), bright });
+}
+const _cn = new THREE.Vector3();
+function updateCrawlers(dt) {
+  for (let i = crawlers.length - 1; i >= 0; i--) {
+    const c = crawlers[i];
+    c.life -= dt; if (c.life <= 0) { crawlers.splice(i, 1); continue; }
+    c.y = clamp(c.y + c.dy * dt, 0.95, 1.42); c.ang += c.da * dt;
+    if (Math.random() < 0.25) { c.da += rand(-6, 6); c.dy += rand(-0.6, 0.6); }
+    const r = torsoR(c.y) + 0.01;
+    _p.set(Math.sin(c.ang) * r, c.y, Math.cos(c.ang) * r * TORSO_Z);
+    char.localToWorld(_p);
+    _cn.set(Math.sin(c.ang), 0, Math.cos(c.ang)).multiplyScalar(rand(0.05, 0.25));
+    for (let k = 0; k < 2; k++) spawnSpark(_p, _cn.x + rand(-0.1, 0.1), _cn.y + rand(-0.05, 0.15), _cn.z + rand(-0.1, 0.1), rand(0.08, 0.2), c.bright);
+  }
+}
+
+/* ---------- 爆発FX：煙・火球・衝撃波・瓦礫 ---------- */
+const smokeTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  for (let i = 0; i < 14; i++) {
+    const x = 64 + rand(-22, 22), y = 64 + rand(-22, 22), r = rand(22, 44);
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    grd.addColorStop(0, 'rgba(255,255,255,0.32)'); grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const SM_N = 44, smokes = [];
+for (let i = 0; i < SM_N; i++) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#56607a', transparent: true, opacity: 0, depthWrite: false }));
+  sp.visible = false; scene.add(sp);
+  smokes.push({ sp, life: 0, max: 1, size: 0.3, vel: new THREE.Vector3(), rot: 0 });
+}
+let smHead = 0;
+function spawnSmoke(p, size, life, vx = 0, vy = 0.15, vz = 0, dark = 0.5) {
+  const o = smokes[smHead]; smHead = (smHead + 1) % SM_N;
+  o.sp.position.copy(p); o.size = size; o.life = o.max = life; o.vel.set(vx, vy, vz); o.rot = rand(-0.6, 0.6);
+  o.sp.material.color.setRGB(0.36 - dark * 0.2, 0.38 - dark * 0.2, 0.46 - dark * 0.2); o.sp.material.rotation = rand(0, 6.28); o.sp.visible = true;
+}
+function updateSmoke(dt) {
+  for (const o of smokes) {
+    if (o.life <= 0) continue;
+    o.life -= dt; if (o.life <= 0) { o.sp.visible = false; continue; }
+    const age = 1 - o.life / o.max;
+    o.sp.position.addScaledVector(o.vel, dt); o.vel.multiplyScalar(Math.exp(-dt * 1.8)); o.vel.y += 0.06 * dt;
+    o.sp.scale.setScalar(o.size * (0.5 + age * 1.1));
+    o.sp.material.rotation += o.rot * dt;
+    o.sp.material.opacity = Math.min(1, age * 8) * (1 - age) * 0.42;
+  }
+}
+const fireballs = [];
+for (let i = 0; i < 3; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#fff6d8', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); sp.visible = false; scene.add(sp); fireballs.push({ sp, t: -1, size: 1 }); }
+const ringTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64, 64, 30, 64, 64, 63);
+  grd.addColorStop(0, 'rgba(255,230,140,0)'); grd.addColorStop(0.7, 'rgba(255,240,190,0.0)'); grd.addColorStop(0.86, 'rgba(255,248,220,0.9)'); grd.addColorStop(1, 'rgba(255,230,140,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const rings = [];
+for (let i = 0; i < 4; i++) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: ringTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  m.visible = false; scene.add(m); rings.push({ m, t: -1, size: 1, dur: 0.5, flat: false });
+}
+function spawnFireball(p, size) { const o = fireballs.find((f) => f.t < 0) || fireballs[0]; o.sp.position.copy(p); o.size = size; o.t = 0; o.sp.visible = true; }
+function spawnRing(p, size, dur, flat) { const o = rings.find((r) => r.t < 0) || rings[0]; o.m.position.copy(p); o.size = size; o.dur = dur; o.flat = flat; o.t = 0; o.m.visible = true; if (flat) o.m.rotation.set(-Math.PI / 2, 0, 0); }
+function updateBlastFx(dt) {
+  for (const o of fireballs) {
+    if (o.t < 0) continue; o.t += dt;
+    const k = o.t / 0.55; if (k >= 1) { o.t = -1; o.sp.visible = false; continue; }
+    o.sp.scale.setScalar(o.size * (0.25 + 1.2 * Math.pow(k, 0.35)));
+    o.sp.material.opacity = k < 0.08 ? 1 : Math.pow(1 - k, 1.6);
+  }
+  for (const o of rings) {
+    if (o.t < 0) continue; o.t += dt;
+    const k = o.t / o.dur; if (k >= 1) { o.t = -1; o.m.visible = false; continue; }
+    if (!o.flat) o.m.quaternion.copy(camera.quaternion);
+    o.m.scale.setScalar(o.size * (0.05 + Math.pow(k, 0.45)));
+    o.m.material.opacity = (1 - k) * 0.95;
+  }
+}
+// 瓦礫（プール）
+const DB_N = 60, debris = [];
+const dbGeo = new THREE.BoxGeometry(1, 1, 1);
+for (let i = 0; i < DB_N; i++) { const m = new THREE.Mesh(dbGeo, M.door); m.visible = false; m.castShadow = true; scene.add(m); debris.push({ m, vel: new THREE.Vector3(), ang: new THREE.Vector3(), on: false, h: 0.02 }); }
+let dbHead = 0;
+function spawnDebris(p, mat, sx, sy, sz, vel) {
+  const o = debris[dbHead]; dbHead = (dbHead + 1) % DB_N;
+  o.m.material = mat; o.m.scale.set(sx, sy, sz); o.m.position.copy(p); o.m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+  o.vel.copy(vel); o.ang.set(rand(-12, 12), rand(-12, 12), rand(-12, 12)); o.on = true; o.h = Math.min(sx, sy, sz) / 2; o.m.visible = true;
+}
+function physStep(obj, vel, ang, dt, h) {
+  vel.y -= 6.5 * dt;
+  obj.position.addScaledVector(vel, dt);
+  obj.rotation.x += ang.x * dt; obj.rotation.y += ang.y * dt; obj.rotation.z += ang.z * dt;
+  if (obj.position.y < h && vel.y < 0) {
+    obj.position.y = h; vel.y *= -0.28; vel.x *= 0.6; vel.z *= 0.6; ang.multiplyScalar(0.5);
+    if (Math.abs(vel.y) < 0.15) { vel.y = 0; ang.multiplyScalar(0.2); }
+  }
+}
+function updateDebris(dt) { for (const o of debris) if (o.on) physStep(o.m, o.vel, o.ang, dt, o.h); }
+// 壁・ドア・窓を吹き飛ばす
+const _wp = new THREE.Vector3();
+function blast(obj, center, power, delay = 0) {
+  if (obj.userData.bl) return;
+  obj.getWorldPosition(_wp);
+  const dir = _wp.clone().sub(center); dir.z = Math.min(dir.z, 0) - 0.9; dir.normalize();
+  obj.userData.bl = { vel: dir.multiplyScalar(power * rand(0.7, 1.2)).add(new THREE.Vector3(0, rand(0.5, 1.6), 0)), ang: new THREE.Vector3(rand(-5, 5), rand(-5, 5), rand(-5, 5)), delay };
+}
+function updateBlasts(dt) {
+  for (const o of blastables) {
+    const b = o.userData.bl; if (!b) continue;
+    if (b.delay > 0) { b.delay -= dt; o.position.x = o.userData.home.p.x + rand(-0.01, 0.01); continue; }
+    physStep(o, b.vel, b.ang, dt, 0.05);
+  }
+}
+function resetBlasts() {
+  for (const o of blastables) { const h = o.userData.home; o.position.copy(h.p); o.quaternion.copy(h.q); o.visible = h.vis; o.userData.bl = null; }
+  for (const o of debris) { o.on = false; o.m.visible = false; }
+  for (const o of smokes) { o.life = 0; o.sp.visible = false; }
+  for (const o of fireballs) { o.t = -1; o.sp.visible = false; }
+  for (const o of rings) { o.t = -1; o.m.visible = false; }
+}
+
+/* ---------- 2D 指の軌跡 ---------- */
+const fx = $('fx'), fxc = fx.getContext('2d');
+let trail = [];
+function resizeFx() { const dpr = Math.min(window.devicePixelRatio || 1, 2); fx.width = innerWidth * dpr; fx.height = innerHeight * dpr; fxc.setTransform(dpr, 0, 0, dpr, 0, 0); }
+function drawTrail(now) {
+  fxc.clearRect(0, 0, innerWidth, innerHeight);
+  trail = trail.filter((p) => now - p.t < 220);
+  if (trail.length < 2) return;
+  fxc.lineCap = 'round'; fxc.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 1; i < trail.length; i++) {
+      const a = trail[i - 1], b = trail[i];
+      if (b.brk) continue;
+      const f = 1 - (now - b.t) / 220;
+      fxc.strokeStyle = pass === 0 ? `rgba(255,226,122,${0.13 * f})` : `rgba(255,247,214,${0.75 * f})`;
+      fxc.lineWidth = pass === 0 ? 16 * f + 4 : 2.2 * f + 0.5;
+      fxc.beginPath(); fxc.moveTo(a.x, a.y); fxc.lineTo(b.x, b.y); fxc.stroke();
+    }
+  }
+}
+
+/* ============================================================
+   CINEMATIC：部屋 → 家 → 街 → 地球 を切らずに一気に引く
+   （町も地球も同じシーンに実寸で置き、カメラが連続で離れていく）
+   ============================================================ */
+const C = { mode: null, t: 0, done: false, shake: 0, sndCD: 0, imp: false, glob: false, boomH: false, tgt: new THREE.Vector3(), from: { p: new THREE.Vector3(), t: new THREE.Vector3() } };
+let activeScene = scene;
+const TS = 9;                                   // 町モデル1単位 = 9m
+const BG_NIGHT = new THREE.Color('#070b15'), BG_SPACE = new THREE.Color('#010208');
+
+/* ---------- 町（自宅のまわり） ---------- */
+const townG = new THREE.Group(); townG.scale.setScalar(TS); townG.position.set(0, 0, -2 * TS); scene.add(townG);
+const tGroundMat = new THREE.MeshStandardMaterial({ color: '#2a3450', roughness: 1, transparent: true, opacity: 1 });
+const tGround = new THREE.Mesh(new THREE.CircleGeometry(900, 64), tGroundMat);
+tGround.rotation.x = -Math.PI / 2; tGround.position.y = -0.06; tGround.receiveShadow = true; scene.add(tGround);
+const townLight = new THREE.PointLight('#fff0c0', 0, 320, 1.1); scene.add(townLight);
+{
+  const roadM = new THREE.MeshStandardMaterial({ color: '#121827', roughness: 0.9 });
+  for (let j = 0; j < 10; j++) { const r = new THREE.Mesh(new THREE.PlaneGeometry(16, 0.34), roadM); r.rotation.x = -Math.PI / 2; r.position.set(0, 0.004, 2.8 - j * 1.6); townG.add(r); }
+  for (const x of [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75]) { const r = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 18), roadM); r.rotation.x = -Math.PI / 2; r.position.set(x, 0.005, -5); townG.add(r); }
+}
+const houses = [];
+const tBodyM = new THREE.MeshStandardMaterial({ color: '#172034', roughness: 0.9 });
+const tRoofM = new THREE.MeshStandardMaterial({ color: '#607093', roughness: 1 });
+const WIN_ON = new THREE.Color('#ffd27a'), WIN_OFF = new THREE.Color('#0a0e18');
+{
+  const cols = [-4.5, -3, -1.5, 0, 1.5, 3, 4.5];
+  for (let j = 0; j < 10; j++) for (let i = 0; i < cols.length; i++) {
+    const main = i === 3 && j === 0;
+    const x = cols[i] + (main ? 0 : rand(-0.12, 0.12)), z = 2 - j * 1.6 + (main ? 0 : rand(-0.12, 0.12));
+    const w = rand(0.78, 1.05), d = rand(0.72, 0.95), h = rand(0.5, 0.85);
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rand(-0.08, 0.08); townG.add(g);
+    const win = new THREE.MeshBasicMaterial({ color: WIN_ON.clone() });
+    if (!main) { // 自宅は部屋そのものなので建物は置かない
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), tBodyM); body.position.y = h / 2; g.add(body);
+      const rr = (w + 0.12) / Math.SQRT2;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(rr, 0.42, 4), tRoofM); roof.rotation.y = Math.PI / 4; roof.position.y = h + 0.21; roof.scale.set(1, 1, (d + 0.12) / (w + 0.12)); g.add(roof);
+      const nW = w > 0.9 ? 3 : 2;
+      for (let k = 0; k < nW; k++) { const wm = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.17), win); wm.position.set((k - (nW - 1) / 2) * w * 0.3, h * 0.55, d / 2 + 0.003); g.add(wm); }
+      const sw = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.17), win); sw.rotation.y = Math.PI / 2; sw.position.set(w / 2 + 0.003, h * 0.55, 0); g.add(sw);
+    }
+    houses.push({ g, x, z, w, h: main ? 0.6 : h, d, win, main, dist: Math.hypot(x, z - 2), hit: false, gone: false, boom: main || Math.random() < 0.55 });
+  }
+  houses.sort((a, b) => a.dist - b.dist);
+}
+const H0 = houses[0];
+const SL = [];
+for (let j = 0; j < 10; j++) for (const x of [-3.75, -2.25, -0.75, 0.75, 2.25, 3.75]) SL.push([x, 0.45, 2.8 - j * 1.6]);
+const slGeo = new THREE.BufferGeometry();
+const slPos = new Float32Array(SL.length * 3), slCol = new Float32Array(SL.length * 3);
+SL.forEach((p, i) => { slPos.set(p, i * 3); });
+slGeo.setAttribute('position', new THREE.BufferAttribute(slPos, 3)); slGeo.setAttribute('color', new THREE.BufferAttribute(slCol, 3));
+const streetLights = new THREE.Points(slGeo, new THREE.PointsMaterial({ size: 0.55 * TS, map: glowTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+townG.add(streetLights);
+const slDist = SL.map((p) => Math.hypot(p[0], p[2] - 2));
+const embers = [];
+for (let i = 0; i < 40; i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ffcf70', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); sp.visible = false; townG.add(sp); embers.push(sp); }
+let emberHead = 0;
+const tDebris = [];
+for (let i = 0; i < 110; i++) { const m = new THREE.Mesh(dbGeo, tBodyM); m.visible = false; townG.add(m); tDebris.push({ m, vel: new THREE.Vector3(), ang: new THREE.Vector3(), on: false, h: 0.05 }); }
+let tdHead = 0;
+function tSpawnDebris(p, mat, sz, vel) {
+  const o = tDebris[tdHead]; tdHead = (tdHead + 1) % tDebris.length;
+  o.m.material = mat; o.m.scale.set(sz * rand(0.6, 1.4), sz * rand(0.4, 1), sz * rand(0.6, 1.4)); o.m.position.copy(p); o.m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+  o.vel.copy(vel); o.ang.set(rand(-8, 8), rand(-8, 8), rand(-8, 8)); o.on = true; o.h = sz * 0.3; o.m.visible = true;
+}
+const _tw = new THREE.Vector3();
+function TW(x, y, z) { return townG.localToWorld(_tw.set(x, y, z)).clone(); }
+function resetTown() {
+  for (const h of houses) { h.g.visible = true; h.hit = false; h.gone = false; h.win.color.copy(WIN_ON); }
+  for (let i = 0; i < SL.length; i++) { slCol[i * 3] = 1; slCol[i * 3 + 1] = 0.85; slCol[i * 3 + 2] = 0.5; }
+  slGeo.attributes.color.needsUpdate = true;
+  for (const e of embers) e.visible = false;
+  for (const o of tDebris) { o.on = false; o.m.visible = false; }
+  townLight.intensity = 0;
+}
+function explodeHouse(h, sc) {
+  h.gone = true; h.g.visible = false;
+  const c = TW(h.x, h.h * 0.6, h.z);
+  spawnFireball(c, 2.6 * sc * TS); spawnRing(c, 4.5 * sc * TS, 0.5, false);
+  if (sc > 0.8) spawnRing(TW(h.x, 0.05, h.z), 9 * sc * TS, 0.8, true);
+  for (let i = 0; i < 8 * sc + 2; i++) spawnSmoke(c.clone().add(_p.set(rand(-0.4, 0.4), rand(0, 0.5), rand(-0.4, 0.4)).multiplyScalar(TS)), rand(1.0, 1.6) * sc * TS, rand(2, 3.4), rand(-0.6, 0.6) * TS, rand(0.4, 1.2) * TS, rand(-0.6, 0.6) * TS, 0.5);
+  const lc = new THREE.Vector3(h.x, h.h * 0.6, h.z);
+  for (let i = 0; i < 16 * sc + 4; i++) tSpawnDebris(lc, Math.random() < 0.6 ? tBodyM : tRoofM, rand(0.08, 0.26) * sc + 0.04, new THREE.Vector3(rand(-4, 4), rand(2, 7), rand(-4, 4)).multiplyScalar(sc * 0.9 + 0.2));
+  const e = embers[emberHead]; emberHead = (emberHead + 1) % embers.length;
+  e.position.set(h.x, 0.25, h.z); e.scale.setScalar(1.6 * sc + 0.4); e.visible = true; e.userData.k = sc;
+  townLight.position.copy(c); townLight.position.y += TS; townLight.intensity = Math.max(townLight.intensity, 260 * sc);
+  C.shake = Math.max(C.shake, 0.3 * sc);
+  if (sc > 0.95) Snd.boom(1, 6); else if (C.sndCD <= 0) { Snd.distant(sc); C.sndCD = 0.07; }
+}
+function hitHouse(h) {
+  h.hit = true;
+  let from = H0, best = 1e9;
+  for (const o of houses) { if (!o.hit || o === h) continue; const d = Math.hypot(o.x - h.x, o.z - h.z); if (d < best) { best = d; from = o; } }
+  const a = TW(from.x, from.h + 0.3, from.z), b = TW(h.x, h.h + 0.3, h.z);
+  spawnBranchy(a, b, 0.09 * TS, 0.32, 1, 0.3, 2);
+  h.win.color.copy(WIN_OFF);
+  if (h.boom) explodeHouse(h, rand(0.6, 0.9));
+  else if (C.sndCD <= 0) { Snd.thunder(0.5); C.sndCD = 0.06; }
+}
+// 自宅（部屋）ごと吹き飛ぶ
+function blowHome() {
+  const c = new THREE.Vector3(0.3, 2, 0);
+  spawnFireball(c, 26); spawnRing(c, 40, 0.6, false); spawnRing(new THREE.Vector3(0, 0.1, 0), 70, 0.9, true);
+  for (let i = 0; i < 16; i++) spawnSmoke(c.clone().add(_p.set(rand(-4, 4), rand(0, 6), rand(-4, 4))), rand(8, 14), rand(2.5, 4), rand(-3, 3), rand(4, 9), rand(-3, 3), 0.45);
+  for (let i = 0; i < 36; i++) tSpawnDebris(new THREE.Vector3(rand(-0.3, 0.3), 0.4, 2 + rand(-0.3, 0.3)), Math.random() < 0.5 ? M.wall : tRoofM, rand(0.06, 0.22), new THREE.Vector3(rand(-5, 5), rand(4, 9), rand(-5, 5)));
+  for (const o of blastables) if (!o.userData.bl) blast(o, new THREE.Vector3(0.5, 0.8, 0.6), rand(9, 15));
+  for (const o of debris) if (o.on) { o.vel.set(rand(-12, 12), rand(8, 20), rand(-12, 12)); }
+  townLight.position.set(0, 12, 0); townLight.intensity = 320;
+  flashScreen(0.9, 0.7); Snd.boom(1, 6); Snd.sub(45, 20, 0.8, 1.6);
+  C.shake = 0.6; H0.hit = true;
+}
+
+/* ---------- 地球（足元の町がそのまま地球の一点になる） ---------- */
+const ER = 3600, D2R = Math.PI / 180;
+const earth = new THREE.Group(); earth.position.set(0, -ER - 0.8, 0); earth.visible = false; scene.add(earth);
+function ll(lat, lon, r, out = new THREE.Vector3()) {
+  const phi = (lon + 180) * D2R, th = (90 - lat) * D2R;
+  return out.set(-r * Math.cos(phi) * Math.sin(th), r * Math.cos(th), r * Math.sin(phi) * Math.sin(th));
+}
+const LW = 256, LH = 128, land = new Uint8Array(LW * LH);
+{
+  const grid = (n) => { const g = []; for (let i = 0; i < n * (n / 2 + 1); i++) g.push(Math.random()); return g; };
+  const oct = [[8, 0.55], [16, 0.28], [32, 0.17]].map(([n, a]) => ({ n, a, g: grid(n) }));
+  const val = (o, u, v) => {
+    const n = o.n, m = n / 2; const x = u * n, y = v * m; const x0 = Math.floor(x), y0 = Math.floor(y), fx = smooth(x - x0), fy = smooth(y - y0);
+    const at = (i, j) => o.g[(j * n) + (((i % n) + n) % n)];
+    return lerp(lerp(at(x0, y0), at(x0 + 1, y0), fx), lerp(at(x0, y0 + 1), at(x0 + 1, y0 + 1), fx), fy);
+  };
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    const u = x / LW, v = y / LH, lat = 90 - v * 180, lon = u * 360 - 180;
+    let n = 0; for (const o of oct) n += val(o, u, v) * o.a;
+    const dj = Math.hypot((lon - 138) * Math.cos(lat * D2R), (lat - 36) * 1.6);
+    if (dj < 7) n += 0.3;
+    // 日本の西側に大陸（ユーラシア風）を置いて、地球を見た時に中央が夜景で埋まるように
+    const da = Math.hypot((lon - 100) * Math.cos(lat * D2R) * 0.8, (lat - 45));
+    if (da < 38) n += 0.22 * (1 - da / 38) + 0.06;
+    const dj2 = Math.hypot((lon - 133) * Math.cos(lat * D2R), (lat - 37)); if (dj2 < 3.5) n -= 0.4; // 日本海
+    if (Math.abs(lat) > 78) n -= 0.2;
+    land[y * LW + x] = n > 0.56 ? 1 : 0;
+  }
+}
+const earthTex = (() => {
+  const c = document.createElement('canvas'); c.width = LW; c.height = LH; const g = c.getContext('2d');
+  const id = g.createImageData(LW, LH);
+  for (let y = 0; y < LH; y++) for (let x = 0; x < LW; x++) {
+    const i = (y * LW + x) * 4, lat = 90 - (y / LH) * 180, nz = Math.random() * 8;
+    if (Math.abs(lat) > 72) { id.data[i] = 46 + nz; id.data[i + 1] = 58 + nz; id.data[i + 2] = 84 + nz; }
+    else if (land[y * LW + x]) { id.data[i] = 40 + nz; id.data[i + 1] = 52 + nz; id.data[i + 2] = 82 + nz; }
+    else { id.data[i] = 10; id.data[i + 1] = 22 + nz * 0.5; id.data[i + 2] = 52 + nz; }
+    id.data[i + 3] = 255;
+  }
+  g.putImageData(id, 0, 0);
+  const big = document.createElement('canvas'); big.width = 1024; big.height = 512; const bg = big.getContext('2d');
+  bg.imageSmoothingEnabled = true; bg.filter = 'blur(3px)'; bg.drawImage(c, 0, 0, 1024, 512); bg.filter = 'none';
+  const t = new THREE.CanvasTexture(big); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
+const JP = ll(36, 138, 1);
+// 夜景：都市の光の塊（日本は特に密集）
+const isLand = (lat, lon) => { const x = Math.floor(((lon + 180) / 360) * LW) % LW, y = clamp(Math.floor(((90 - lat) / 180) * LH), 0, LH - 1); return land[y * LW + ((x + LW) % LW)] === 1; };
+const CITIES = [];
+{
+  // 日本列島（北海道〜九州の弧）
+  const arc = [[43.1, 141.3, 0.7], [40.8, 140.7, 0.5], [38.3, 140.9, 0.7], [36.4, 139.9, 0.8], [35.7, 139.7, 1.8], [35.4, 139.4, 1.2], [35.2, 136.9, 1.2], [35.0, 135.8, 1.0], [34.7, 135.5, 1.5], [34.4, 132.5, 0.8], [33.6, 130.4, 1.0], [32.8, 130.7, 0.6], [37.9, 139.0, 0.5], [36.6, 136.6, 0.5], [34.0, 133.0, 0.5]];
+  for (const [la, lo, k] of arc) CITIES.push({ lat: la, lon: lo, k, jp: true });
+  let tries = 0;
+  while (CITIES.length < 560 && tries++ < 30000) {
+    const lat = Math.asin(rand(-0.85, 0.92)) / D2R, lon = rand(-180, 180);
+    if (!isLand(lat, lon) || Math.abs(lat) > 66) continue;
+    CITIES.push({ lat, lon, k: Math.pow(Math.random(), 2.2) * 1.3 + 0.2, jp: false });
+  }
+}
+const lightsTex = (() => {
+  const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+  const px = (lat, lon) => [((lon + 180) / 360) * W, ((90 - lat) / 180) * H];
+  const blob = (lat, lon, r, a) => {
+    const [x, y] = px(lat, lon), sx = 1 / Math.max(0.25, Math.cos(lat * D2R));
+    g.save(); g.translate(x, y); g.scale(sx, 1);
+    const grd = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    grd.addColorStop(0, `rgba(255,236,190,${a})`); grd.addColorStop(0.35, `rgba(255,200,110,${a * 0.55})`); grd.addColorStop(1, 'rgba(255,170,80,0)');
+    g.fillStyle = grd; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.restore();
+  };
+  g.globalCompositeOperation = 'lighter';
+  // 町の細かい灯り（陸地全体にまばら、都市の近くほど密）
+  for (let i = 0; i < 40000; i++) {
+    let lat, lon;
+    if (Math.random() < 0.7) { const ct = CITIES[(Math.random() * CITIES.length) | 0]; const sp = 1.2 + ct.k * 2.5; lat = ct.lat + rand(-1, 1) * sp * Math.random(); lon = ct.lon + rand(-1, 1) * sp * Math.random() / Math.max(0.3, Math.cos(ct.lat * D2R)); }
+    else { lat = Math.asin(rand(-0.85, 0.92)) / D2R; lon = rand(-180, 180); }
+    if (!isLand(lat, lon) || Math.abs(lat) > 68) continue;
+    const [x, y] = px(lat, lon), b = rand(0.25, 0.9);
+    g.fillStyle = `rgba(255,${200 + ((Math.random() * 40) | 0)},${120 + ((Math.random() * 60) | 0)},${b})`;
+    g.fillRect(x, y, Math.random() < 0.15 ? 2 : 1, 1);
+  }
+  // 都市の光の塊
+  for (const ct of CITIES) { blob(ct.lat, ct.lon, 6 + ct.k * 12, 0.6 + ct.k * 0.3); blob(ct.lat, ct.lon, 2 + ct.k * 3, 1); }
+  // 幹線道路（近い都市どうしを細い光の線で結ぶ）
+  g.strokeStyle = 'rgba(255,205,130,0.35)'; g.lineWidth = 1;
+  for (const a of CITIES) {
+    let best = null, bd = 1e9;
+    for (const b of CITIES) { if (a === b) continue; const d = Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos(a.lat * D2R)); if (d < bd) { bd = d; best = b; } }
+    if (best && bd < 9 && Math.abs(a.lon - best.lon) < 90) { const [x0, y0] = px(a.lat, a.lon), [x1, y1] = px(best.lat, best.lon); g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); }
+  }
+  // 日本列島は特に明るく
+  for (const ct of CITIES) if (ct.jp) { blob(ct.lat, ct.lon, 12 + ct.k * 10, 0.6); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+})();
+const earthMat = new THREE.ShaderMaterial({
+  uniforms: {
+    map: { value: earthTex }, lightsMap: { value: lightsTex },
+    uSun: { value: new THREE.Vector3(-0.45, -0.55, -0.7).normalize() }, uFill: { value: new THREE.Vector3(0.2, 0.75, 0.6).normalize() }, uFillK: { value: 0 },
+    uJP: { value: JP.clone() }, uWave: { value: -1 }, uBoost: { value: 0 }, uJpOff: { value: 0 }, uLightsK: { value: 3.2 }
+  },
+  vertexShader: `varying vec2 vUv; varying vec3 vON; varying vec3 vWN;
+    void main(){ vUv = uv; vON = normal; vWN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D map; uniform sampler2D lightsMap; uniform vec3 uSun; uniform vec3 uFill; uniform float uFillK;
+    uniform vec3 uJP; uniform float uWave; uniform float uBoost; uniform float uJpOff; uniform float uLightsK;
+    varying vec2 vUv; varying vec3 vON; varying vec3 vWN;
+    void main(){
+      vec3 base = texture2D(map, vUv).rgb;
+      float sun = max(dot(vWN, uSun), 0.0);
+      vec3 col = base * (0.1 + 1.0 * sun + uFillK * 0.4 * max(dot(vWN, uFill), 0.0));
+      vec3 L = texture2D(lightsMap, vUv).rgb;
+      float ang = acos(clamp(dot(normalize(vON), uJP), -1.0, 1.0));
+      float k = 1.0;
+      if (uWave > 0.0) {
+        // 停電の前線：消える直前に一瞬強く光る
+        float front = smoothstep(uWave - 0.1, uWave, ang) * (1.0 - step(uWave, ang));
+        k = ang < uWave ? front * 4.0 : 1.0;
+      }
+      float jp = 1.0 - smoothstep(0.1, 0.3, ang);
+      k *= 1.0 + uBoost * jp * 2.5;
+      k *= 1.0 - uJpOff * (1.0 - smoothstep(0.15, 0.2, ang));
+      col += L * k * uLightsK * (1.0 - sun * 0.7);
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`
+});
+const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(ER, 128, 80), earthMat);
+earth.add(earthMesh);
+const atmoMat = new THREE.ShaderMaterial({
+  uniforms: { uColor: { value: new THREE.Color('#4f7ad6') }, uI: { value: 1.2 } },
+  vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 uColor; uniform float uI; varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - max(dot(vN, vV), 0.0), 2.6); gl_FragColor = vec4(uColor * f * uI, f * uI); }',
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false
+});
+const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(ER * 1.07, 64, 40), atmoMat); earth.add(atmoMesh);
+const CL = [];
+while (CL.length < 1800) {
+  const ct = CITIES[(Math.random() * CITIES.length) | 0], sp = 0.6 + ct.k * 1.6;
+  const lat = ct.lat + rand(-sp, sp) * Math.random(), lon = ct.lon + rand(-sp, sp) * Math.random() / Math.max(0.3, Math.cos(ct.lat * D2R));
+  if (!isLand(lat, lon)) continue;
+  const u = ll(lat, lon, 1);
+  CL.push({ u, a: Math.acos(clamp(u.dot(JP), -1, 1)), off: false, fl: 0 });
+}
+const clGeo = new THREE.BufferGeometry();
+const clPos = new Float32Array(CL.length * 3), clCol = new Float32Array(CL.length * 3);
+CL.forEach((c, i) => clPos.set([c.u.x * ER * 1.004, c.u.y * ER * 1.004, c.u.z * ER * 1.004], i * 3));
+clGeo.setAttribute('position', new THREE.BufferAttribute(clPos, 3)); clGeo.setAttribute('color', new THREE.BufferAttribute(clCol, 3));
+const clMat = new THREE.PointsMaterial({ size: ER * 0.025, map: dotTex, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const clPoints = new THREE.Points(clGeo, clMat); earth.add(clPoints);
+earth.quaternion.setFromUnitVectors(JP, new THREE.Vector3(0, 1, 0));
+const earthFill = new THREE.DirectionalLight('#7f98d4', 0); earthFill.position.set(0.3, 1, 1.2).multiplyScalar(10); scene.add(earthFill);
+// 星（カメラの周りに置き、距離に合わせて拡大）
+const stars = (() => {
+  const N = 1400, g = new THREE.BufferGeometry(), pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { const v = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); pos.set([v.x, v.y, v.z], i * 3); }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, map: dotTex, color: '#c9d6f0', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+  p.frustumCulled = false; p.visible = false; scene.add(p); return p;
+})();
+const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _dv = new THREE.Vector3();
+const surfPath = Array.from({ length: RB_P }, () => new THREE.Vector3());
+function arcPath(center, b, a0, a1, r) {
+  _e1.crossVectors(center, Math.abs(center.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0)).normalize();
+  _e2.crossVectors(center, _e1).normalize();
+  _dv.copy(_e1).multiplyScalar(Math.cos(b)).addScaledVector(_e2, Math.sin(b));
+  for (let k = 0; k < RB_P; k++) {
+    const a = lerp(a0, a1, k / (RB_P - 1));
+    surfPath[k].copy(center).multiplyScalar(Math.cos(a)).addScaledVector(_dv, Math.sin(a)).multiplyScalar(r);
+    earth.localToWorld(surfPath[k]);
+  }
+  return surfPath;
+}
+// 地球の破片（地球爆発用）
+const chunkMat = new THREE.MeshStandardMaterial({ map: earthTex, color: '#6a7aa6', roughness: 0.85, flatShading: true, emissive: new THREE.Color('#ffd76a'), emissiveIntensity: 0, fog: false });
+const chunks = [];
+{
+  const geos = [new THREE.IcosahedronGeometry(1, 0), new THREE.DodecahedronGeometry(1, 0), new THREE.TetrahedronGeometry(1, 1)];
+  for (let i = 0; i < 46; i++) {
+    const m = new THREE.Mesh(geos[i % 3], chunkMat); m.visible = false; scene.add(m);
+    chunks.push({ m, dir: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), sp: rand(0.5, 1.7), sz: rand(0.16, 0.42), ang: new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)) });
+  }
+}
+// 日本が光る（EX）
+const jpGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: ACC, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+jpGlow.visible = false; scene.add(jpGlow);
+function resetEarth() {
+  earthMat.uniforms.uWave.value = -1; earthMat.uniforms.uBoost.value = 0; earthMat.uniforms.uJpOff.value = 0;
+  earthMesh.visible = true; atmoMesh.visible = true; clPoints.visible = true;
+  for (const c of chunks) c.m.visible = false; chunkMat.emissiveIntensity = 0; jpGlow.visible = false; jpGlow.material.color.copy(ACC);
+  CL.forEach((c) => { c.off = false; c.fl = 0; });
+  atmoMat.uniforms.uColor.value.set('#4f7ad6'); atmoMat.uniforms.uI.value = 1.2;
+  earth.visible = false; stars.visible = false; earthFill.intensity = 0;
+}
+
+/* ---------- タイムライン ---------- */
+// カメラのキーフレーム（注視点・方位・距離）
+const KF = {
+  home: { t: new THREE.Vector3(0, 0.8, -1), yaw: 0.35, pitch: 0.62, w: 26, h: 34 },
+  town: { t: new THREE.Vector3(0, 0, -60), yaw: 0.12, pitch: 0.98, w: 105, h: 150 },
+  earth: { t: new THREE.Vector3(0, -ER - 0.8, 0), yaw: 0, pitch: 0.95, w: ER * 2.5, h: ER * 2.6 },
+  japan: { t: new THREE.Vector3(0, -ER * 0.06, 0), yaw: 0.05, pitch: 1.05, w: ER * 1.3, h: ER * 1.6 },
+  space: { t: new THREE.Vector3(0, -ER - 0.8, 0), yaw: -0.25, pitch: 0.8, w: ER * 7, h: ER * 7 }
+};
+function kfDist(k) { const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)); return Math.max(k.h / 2 / tanV, k.w / 2 / (tanV * camera.aspect)); }
+const _cp = new THREE.Vector3(), _ct = new THREE.Vector3();
+function kfPose(k, outP, outT) {
+  const d = kfDist(k);
+  outT.copy(k.t);
+  outP.set(Math.sin(k.yaw) * Math.cos(k.pitch), Math.sin(k.pitch), Math.cos(k.yaw) * Math.cos(k.pitch)).multiplyScalar(d).add(k.t);
+}
+const _pa = new THREE.Vector3(), _ta = new THREE.Vector3(), _pb = new THREE.Vector3(), _tb = new THREE.Vector3();
+// a→b を u で補間（距離は対数で補間して「一気に引く」感じに）
+function blendPose(pa, ta, pb, tb, u) {
+  const da = pa.distanceTo(ta), db = pb.distanceTo(tb);
+  const d = Math.exp(lerp(Math.log(da), Math.log(db), u));
+  // 注視点は「実際に引いた距離」に比例して動かす（地面の下に潜らないように）
+  const w = Math.abs(db - da) < 1e-6 ? u : clamp((d - da) / (db - da), 0, 1);
+  _ct.lerpVectors(ta, tb, w);
+  const dirA = _vd.subVectors(pa, ta).normalize(), dirB = _sd.subVectors(pb, tb).normalize();
+  const dir = dirA.lerp(dirB, u).normalize();
+  _cp.copy(_ct).addScaledVector(dir, d);
+}
+function planOf(tier) {
+  // 各区間の開始時刻
+  if (tier === 5) return { home: [0, 1.5], town: null, earth: null, end: 3.0 };
+  if (tier === 6) return { home: [0, 1.3], town: [1.6, 3.2], chain: 1.3, earth: null, end: 5.0 };
+  const base = { home: [0, 1.2], town: [1.3, 2.6], chain: 1.1, earth: [2.6, 4.5], kfE: KF.earth };
+  if (tier === 7) return Object.assign(base, { earth: [2.6, 4.2], kfE: KF.japan, japan: 3.8, end: 6.6 });
+  if (tier === 8) return Object.assign(base, { wave: 5.0, end: 9.6 });
+  return Object.assign(base, { wave: 5.0, crack: 8.0, boom: 8.7, far: [8.7, 10.3], end: 11.9 });
+}
+function startCine() {
+  C.mode = 'out'; C.t = 0; C.shake = 0; C.sndCD = 0; C.imp = false; C.glob = false; C.boomH = false; C.exploded = false;
+  C.from.p.copy(camera.position); C.from.t.copy(camTgt);
+  C.plan = planOf(S.tier);
+  resetTown(); resetEarth();
+  townG.visible = true; tGround.visible = true;
+  if (S.tier >= 7) { earth.visible = true; stars.visible = true; }
+  if (S.tier >= 9) for (const c of chunks) c.m.visible = false;
+}
+function endCine() { C.mode = null; C.done = true; camPos.copy(camera.position); camTgt.copy(C.tgt); S.zoomBack = 1; }
+function updateCine(dt) {
+  C.t += dt; C.sndCD -= dt;
+  const t = C.t, P = C.plan, tier = S.tier;
+  // 1) 自宅ごと爆発
+  if (!C.boomH && t >= 0.25) { C.boomH = true; blowHome(); }
+  // 2) 街へ連鎖
+  if (P.chain !== undefined) {
+    const wave = (dd) => P.chain + dd * 0.15;
+    for (const h of houses) if (!h.hit && t >= wave(h.dist)) hitHouse(h);
+    for (let i = 0; i < SL.length; i++) {
+      const k = t >= wave(slDist[i]) ? 0 : 1;
+      slCol[i * 3] = k; slCol[i * 3 + 1] = 0.85 * k; slCol[i * 3 + 2] = 0.5 * k;
+    }
+  } else for (let i = 0; i < SL.length; i++) { const k = (t >= 0.25 && slDist[i] < 2.2) ? 0 : 1; slCol[i * 3] = k; slCol[i * 3 + 1] = 0.85 * k; slCol[i * 3 + 2] = 0.5 * k; }
+  slGeo.attributes.color.needsUpdate = true;
+  for (const e of embers) if (e.visible) e.material.opacity = (0.45 + Math.random() * 0.3) * (e.userData.k || 1);
+  townLight.intensity *= Math.exp(-dt * 2.5);
+  // 3) 地球：日本から停電の波
+  const jw = () => earth.localToWorld(JP.clone().multiplyScalar(ER * 1.01));
+  if (P.japan !== undefined) {
+    const tj = t - P.japan;
+    if (tj >= 0 && !C.imp) {
+      C.imp = true; spawnFireball(jw(), ER * 0.6); spawnRing(jw(), ER * 1.4, 0.7, false); spawnRing(jw(), ER * 0.8, 0.5, false); flashScreen(0.85, 0.8); Snd.boom(1, 7); C.shake = 0.25;
+      jpGlow.visible = true; jpGlow.position.copy(jw());
+    }
+    if (tj >= 0) {
+      // 日本列島だけが白く光ってから停電する
+      const glow = tj < 1.2 ? 1 : Math.max(0, 1 - (tj - 1.2) / 1.2);
+      earthMat.uniforms.uBoost.value = tj < 1.2 ? 1.2 + Math.random() * 0.5 : 0; earthMat.uniforms.uJpOff.value = tj < 1.2 ? 0 : 1;
+      jpGlow.material.opacity = glow * (0.8 + Math.random() * 0.2); jpGlow.scale.setScalar(ER * (0.7 + glow * 0.6 + Math.sin(tj * 9) * 0.06));
+      for (let i = 0; i < CL.length; i++) {
+        const c = CL[i]; let k = 0.75 + Math.random() * 0.25;
+        if (c.a < 0.17) k = tj < 1.2 ? 2.6 + Math.random() : 0;
+        else if (c.a < 0.35) k *= tj < 1.2 ? 1.6 : 1;
+        clCol[i * 3] = k; clCol[i * 3 + 1] = 0.82 * k; clCol[i * 3 + 2] = 0.48 * k;
+      }
+      clGeo.attributes.color.needsUpdate = true;
+      if (tj < 1.6 && Math.random() < dt * 26) spawnBoltPath(arcPath(JP, rand(0, 6.28), rand(0, 0.05), rand(0.1, 0.24), ER * 1.012), ER * 0.012, rand(0.15, 0.3), 1, 0.6, 0.04);
+      if (tj < 1.6 && C.sndCD <= 0) { Snd.thunder(0.4); C.sndCD = 0.15; }
+    } else {
+      for (let i = 0; i < CL.length; i++) { const k = 0.75 + Math.random() * 0.25; clCol[i * 3] = k; clCol[i * 3 + 1] = 0.82 * k; clCol[i * 3 + 2] = 0.48 * k; }
+      clGeo.attributes.color.needsUpdate = true;
+    }
+  }
+  if (P.crack !== undefined && t >= P.crack) {
+    // 地球にひびが走り、内側から光る
+    const k = clamp((t - P.crack) / (P.boom - P.crack), 0, 1);
+    if (!C.exploded) {
+      atmoMat.uniforms.uI.value = 2 + k * 6;
+      if (Math.random() < dt * (20 + k * 60)) { const cen = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); spawnBoltPath(arcPath(cen, rand(0, 6.28), 0, rand(0.5, 1.3), ER * 1.01), ER * (0.03 + k * 0.05), rand(0.15, 0.35), 1, 0.5, 0.03); }
+      C.shake = Math.max(C.shake, 0.05 + k * 0.25);
+      if (C.sndCD <= 0) { Snd.thunder(0.5 + k * 0.5); C.sndCD = 0.1; }
+      earth.position.x = rand(-1, 1) * k * ER * 0.01;
+    }
+    if (!C.exploded && t >= P.boom) {
+      C.exploded = true; earth.position.x = 0;
+      earthMesh.visible = false; clPoints.visible = false; atmoMesh.visible = false;
+      const ec = earth.position.clone();
+      for (const c of chunks) {
+        c.m.visible = true; c.m.position.copy(ec).addScaledVector(c.dir, ER * 0.55);
+        c.m.scale.setScalar(ER * c.sz); c.m.rotation.set(rand(0, 6), rand(0, 6), rand(0, 6));
+      }
+      chunkMat.emissiveIntensity = 0.7;
+      jpGlow.visible = true; jpGlow.position.copy(ec); jpGlow.material.color.copy(ACC_W);
+      spawnFireball(ec, ER * 5); spawnFireball(ec, ER * 3); spawnRing(ec, ER * 9, 1.2, false); spawnRing(ec, ER * 6, 0.8, false);
+      for (let i = 0; i < 20; i++) spawnBoltPath(arcPath(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(), rand(0, 6.28), 0, rand(0.8, 1.8), ER * rand(1.1, 1.8)), ER * 0.06, rand(0.4, 0.8), 1, 0.6, 0.05);
+      flashScreen(1, 1.6); Snd.boom(1, 9); Snd.boom(1, 6); Snd.sub(30, 12, 1, 4); C.shake = 0.6;
+      if (navigator.vibrate) { try { navigator.vibrate([200, 60, 400]); } catch (e) {} }
+    }
+    if (C.exploded) {
+      const te = t - P.boom, ec = earth.position;
+      chunkMat.emissiveIntensity = Math.max(0.04, 0.7 * Math.exp(-te * 1.8));
+      jpGlow.scale.setScalar(ER * (3 + te * 2.5)); jpGlow.material.opacity = Math.exp(-te * 0.9) * 0.9;
+      for (const c of chunks) {
+        c.m.position.copy(ec).addScaledVector(c.dir, ER * (0.55 + te * c.sp * 0.9));
+        c.m.rotation.x += c.ang.x * dt; c.m.rotation.y += c.ang.y * dt;
+      }
+    }
+  }
+  if (P.wave !== undefined) {
+    const IMPACT = P.wave, WAVE = 2.6, GLOBAL = IMPACT + WAVE + 0.1;
+    if (!C.imp && t >= IMPACT) { C.imp = true; const jw = earth.localToWorld(JP.clone().multiplyScalar(ER * 1.01)); spawnFireball(jw, ER * 0.5); spawnRing(jw, ER * 1.1, 0.6, false); Snd.boom(1, 7); C.shake = 0.2; }
+    const wa = t >= IMPACT ? Math.min(Math.PI + 0.12, ((t - IMPACT) / WAVE) * (Math.PI + 0.12)) : -1;
+    earthMat.uniforms.uWave.value = wa;
+    for (let i = 0; i < CL.length; i++) {
+      const c = CL[i];
+      if (!c.off && c.a < wa) { c.off = true; c.fl = 1; }
+      c.fl = Math.max(0, c.fl - dt * 6);
+      const k = c.off ? c.fl * 3 : 0.75 + Math.random() * 0.25;
+      clCol[i * 3] = k; clCol[i * 3 + 1] = 0.82 * k; clCol[i * 3 + 2] = 0.48 * k;
+    }
+    clGeo.attributes.color.needsUpdate = true;
+    if (wa > 0 && wa < Math.PI && Math.random() < dt * 30) {
+      const a0 = Math.max(0.02, wa * rand(0.75, 1));
+      spawnBoltPath(arcPath(JP, rand(0, 6.28), a0, a0 + rand(0.18, 0.4), ER * 1.012), ER * 0.025, rand(0.18, 0.3), 1, 0.6, 0.04);
+      if (C.sndCD <= 0) { Snd.thunder(0.35); C.sndCD = 0.12; }
+    }
+    if (!C.glob && t >= GLOBAL) {
+      C.glob = true; flashScreen(0.95, 0.9); Snd.boom(1, 9); Snd.sub(40, 16, 0.9, 3); C.shake = 0.35;
+      atmoMat.uniforms.uColor.value.copy(ACC); atmoMat.uniforms.uI.value = 5;
+      for (let i = 0; i < 18; i++) { const cen = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); spawnBoltPath(arcPath(cen, rand(0, 6.28), 0, rand(0.9, 1.6), ER * 1.015), ER * 0.04, rand(0.5, 0.9), 1, 0.5, 0.05); }
+    }
+    if (C.glob && !C.exploded) {
+      if (P.crack === undefined || t < P.crack) atmoMat.uniforms.uI.value = lerp(atmoMat.uniforms.uI.value, 1.8, 1 - Math.exp(-dt * 1.5));
+      if (Math.random() < dt * 12) { const cen = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize(); spawnBoltPath(arcPath(cen, rand(0, 6.28), 0, rand(0.3, 0.8), ER * 1.012), ER * 0.025, rand(0.2, 0.4), 1, 0.6, 0.04); }
+    }
+  }
+  // カメラ：部屋 → 自宅上空 → 街 → 宇宙（切らずに連続）
+  kfPose(KF.home, _pb, _tb);
+  let u = smooth(clamp((t - P.home[0]) / (P.home[1] - P.home[0]), 0, 1));
+  blendPose(C.from.p, C.from.t, _pb, _tb, u);
+  if (P.town) {
+    _pa.copy(_cp); _ta.copy(_ct); kfPose(KF.town, _pb, _tb);
+    u = smooth(clamp((t - P.town[0]) / (P.town[1] - P.town[0]), 0, 1));
+    blendPose(_pa, _ta, _pb, _tb, u);
+  }
+  if (P.earth) {
+    _pa.copy(_cp); _ta.copy(_ct); kfPose(P.kfE, _pb, _tb);
+    u = clamp((t - P.earth[0]) / (P.earth[1] - P.earth[0]), 0, 1); u = u * u * (3 - 2 * u);
+    blendPose(_pa, _ta, _pb, _tb, u);
+  }
+  if (P.far) {
+    _pa.copy(_cp); _ta.copy(_ct); kfPose(KF.space, _pb, _tb);
+    u = smooth(clamp((t - P.far[0]) / (P.far[1] - P.far[0]), 0, 1));
+    blendPose(_pa, _ta, _pb, _tb, u);
+  }
+  // ゆっくり漂う
+  _cp.x += Math.sin(t * 0.7) * _cp.distanceTo(_ct) * 0.02;
+  C.shake *= Math.exp(-dt * 4);
+  const sd = C.shake * _cp.distanceTo(_ct) * 0.03;
+  camera.position.copy(_cp).add(_sw.set(rand(-sd, sd), rand(-sd, sd), 0));
+  C.tgt.copy(_ct); camera.lookAt(_ct);
+  return t >= P.end;
+}
+// 距離に応じて near/far・霧・背景・地面を合わせる
+function updateDepth() {
+  const d = camera.position.distanceTo(C.mode ? C.tgt : camTgt);
+  camera.near = clamp(d * 0.004, 0.05, 400); camera.far = Math.max(40, d * 6); camera.updateProjectionMatrix();
+  scene.fog.near = Math.max(8, d * 1.4); scene.fog.far = Math.max(22, d * 5);
+  const sp = smooth(clamp((d - 400) / 3000, 0, 1));
+  scene.background.copy(BG_NIGHT).lerp(BG_SPACE, sp); scene.fog.color.copy(scene.background);
+  tGroundMat.opacity = 1 - smooth(clamp((d - 500) / 1400, 0, 1)); tGround.visible = tGroundMat.opacity > 0.01 && townG.visible;
+  if (earth.visible) { earthMat.uniforms.uFillK.value = smooth(clamp((d - 250) / 1800, 0, 1)); clMat.opacity = smooth(clamp((d - 900) / 1800, 0, 1)) * 0.8; earthFill.intensity = smooth(clamp((d - 250) / 1800, 0, 1)) * 1.1; }
+  if (stars.visible) { stars.position.copy(camera.position); stars.scale.setScalar(Math.max(10, d * 3)); stars.material.opacity = sp * 0.9; }
+}
+
+/* ============================================================
+   CAMERA SHOTS
+   ============================================================ */
+const SHOT = {
+  title: { c: [0, 1.2, 0], w: 1.5, h: 2.5 },
+  charge0: { c: [0, 1.17, 0], w: 1.36, h: 2.3 },
+  charge1: { c: [0, 1.4, 0], w: 0.98, h: 1.55 },
+  discharge: { c: [0.26, 1.17, 0], w: 1.5, h: 2.2 },
+  zap: { c: [0.4, 1.15, 0], w: 1.5, h: 2.0 },
+  zap2: { c: [0.5, 1.2, -0.2], w: 2.0, h: 2.5 },
+  zap3: { c: [0.3, 1.3, -0.4], w: 2.4, h: 3.0 },
+  result2: { c: [0.05, 1.5, 0], w: 1.25, h: 2.0 },
+  result: { c: [0, 1.5, 0], w: 1.05, h: 1.85 }
+};
+const camPos = new THREE.Vector3(0, 1.4, 6), camTgt = new THREE.Vector3(0, 1.2, 0);
+const wantPos = new THREE.Vector3(), wantTgt = new THREE.Vector3();
+function shotPose(a, b, t, yaw, pitch) {
+  const cx = lerp(a.c[0], b.c[0], t), cy = lerp(a.c[1], b.c[1], t), cz = lerp(a.c[2], b.c[2], t);
+  const w = lerp(a.w, b.w, t), h = lerp(a.h, b.h, t);
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const dist = Math.max(h / 2 / tanV, w / 2 / (tanV * camera.aspect));
+  wantTgt.set(cx, cy, cz);
+  wantPos.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).multiplyScalar(dist).add(wantTgt);
+}
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+const tracker = new RubTracker();
+const S = {
+  phase: 'loading', t: 0, timeLeft: CFG.CHARGE_TIME, charge: 0, peak: 0, shown: 0,
+  hair: 0, rubSpeed: 0, frameDist: 0, activeId: null, grace: 0, react: 0, final: 0,
+  zapT: 0, shake: 0, flicker: -1, flickS: 0, toastIdx: 0, best: 0, newBest: false, camCut: false,
+  tier: 0, popped: false, lightsOut: false, dip: 0, knockT: -1, knockA: 0, char: 0, ember: 0, strikeCD: 0
+};
+try { S.best = parseInt(localStorage.getItem('biribiri_best') || '0', 10) || 0; } catch (e) {}
+
+const ui = { title: $('title'), hud: $('hud'), hint: $('hint'), result: $('result') };
+function show(...names) { for (const k in ui) ui[k].classList.toggle('on', names.includes(k)); $('tline').style.visibility = (S.phase === 'ready' || S.phase === 'charge') ? 'visible' : 'hidden'; }
+const vnum = $('vnum'), tnum = $('tnum'), mfill = $('mfill'), voltEl = $('volt');
+const TOASTS = [[THRESH.HAIR], [THRESH.BALLOON], [THRESH.SPARK], [THRESH.AURA], [THRESH.STORM], [THRESH.OVER], [40000]];
+{ const meter = $('meter'); for (const [v] of TOASTS) { const i = document.createElement('i'); i.style.left = (v / CFG.METER_V * 100) + '%'; i.dataset.v = v; meter.appendChild(i); } }
+
+function resetRound() {
+  tracker.reset(); tracker.setScreen(innerWidth, innerHeight);
+  S.timeLeft = CFG.CHARGE_TIME; S.charge = 0; S.peak = 0; S.rubSpeed = 0; S.frameDist = 0; S.activeId = null;
+  S.grace = 0; S.react = 0; S.final = 0; S.toastIdx = 0; S.flicker = -1; S.newBest = false;
+  vnum.textContent = '0'; tnum.textContent = CFG.CHARGE_TIME.toFixed(1); tnum.classList.remove('hurry');
+  mfill.style.width = '0%';
+  document.querySelectorAll('#meter i').forEach((i) => i.classList.remove('hit'));
+  clearSparks(); clearRibbons(); crawlers.length = 0; resetBlasts();
+  S.P = null; S.walk = 0; S.reachK = 0; S.contact = false; S.lev = 0;
+  C.mode = null; C.done = false; S.zoomBack = 0; resetTown(); resetEarth();
+  S.tier = 0; S.popped = false; S.lightsOut = false; S.dip = 0; S.knockT = -1; S.knockA = 0; S.char = 0; S.ember = 0; S.strikeCD = 0;
+  zapLight.distance = 4; zapLight.intensity = 0;
+  setCharred(0); balloon.visible = true; balloonStr.visible = true; wallGlow.visible = true; M.skin.emissive.setRGB(0, 0, 0);
+  knobGlow.material.opacity = 0; M.metal.emissive.setRGB(0, 0, 0);
+  $('rrankWrap').classList.remove('on'); $('rbest').classList.remove('on');
+}
+function toReady() {
+  resetRound();
+  S.phase = 'ready'; S.t = 0;
+  show('hud', 'hint');
+  $('snd').classList.add('hide');
+}
+function startCharge() { S.phase = 'charge'; S.t = 0; show('hud'); }
+function endCharge() {
+  S.charge = tracker.voltage(); S.peak = S.charge; S.final = Math.floor(S.peak);
+  S.phase = 'approach'; S.t = 0; S.walk = 0; S.reachK = 0; S.contact = false;
+  S.activeId = null; trail.length = 0;
+  vnum.textContent = fmt(S.charge); tnum.textContent = '0.0';
+  show('hud');
+  Snd.setRub(0, S.peak / VMAX);
+  // ドアノブに手が届く立ち位置を求める
+  S.theta = 0.55;
+  const sh = new THREE.Vector3(0.168, 1.378, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), S.theta);
+  const target = new THREE.Vector3(KNOB_HOME.x - 0.4, 1.378, KNOB_HOME.z + 0.1);
+  const d = target.clone().sub(KNOB_HOME); target.copy(KNOB_HOME).addScaledVector(d.normalize(), ARM_LEN - 0.012);
+  S.P = new THREE.Vector3(target.x - sh.x, 0, target.z - sh.z);
+}
+function popBalloon() {
+  if (S.popped) return;
+  S.popped = true; balloon.visible = false; balloonStr.visible = false;
+  Snd.pop();
+  for (let i = 0; i < 10; i++) spawnDebris(balloon.position, M.balloon, rand(0.02, 0.05), rand(0.02, 0.05), 0.004, new THREE.Vector3(rand(-1.5, 1.5), rand(-0.5, 2), rand(-1, 1.5)));
+  for (let i = 0; i < 16; i++) spawnSpark(balloon.position, rand(-1, 1), rand(-1, 1), rand(-1, 1), rand(0.1, 0.3), 0.8);
+}
+function flashScreen(op, dur) {
+  const fl = $('flash'); fl.style.transition = 'none'; fl.style.opacity = String(op);
+  requestAnimationFrame(() => requestAnimationFrame(() => { fl.style.transition = `opacity ${dur}s ease-out`; fl.style.opacity = '0'; }));
+}
+function doZap() {
+  if (S.phase !== 'approach') return;
+  S.final = Math.floor(S.peak);
+  S.tier = tierOf(S.final);
+  S.phase = 'zap'; S.t = 0; S.zapT = 0;
+  vnum.textContent = fmt(S.final);
+  show('hud');
+  const s = Math.min(1, S.final / VMAX), tier = Math.min(S.tier, 4);
+  S.flicker = 0; S.flickS = clamp((S.final - 4000) / 24000, 0.12, 1);
+  Snd.setRub(0, 0);
+  {
+    const b = KNOB_HOME.clone(), a = fingerTip().clone();
+    // 触れた点から四方へ弾ける稲妻
+    for (let i = 0; i < 5 + tier * 3; i++) {
+      const dir = _p.set(rand(-1, 1), rand(-0.8, 1), rand(-0.2, 1)).normalize();
+      spawnBranchy(b, b.clone().addScaledVector(dir, rand(0.2, 0.5) * (1 + s * 1.6)), 0.02 + s * 0.07, rand(0.25, 0.5), 1, 0.35, 1 + (tier >= 2 ? 1 : 0));
+    }
+    // 腕から体、足から床へ電流が駆け抜ける
+    const pts = [];
+    armL.hand.getWorldPosition(_a); pts.push(_a.clone());
+    armL.el.getWorldPosition(_a); pts.push(_a.clone());
+    armL.sh.getWorldPosition(_a); pts.push(_a.clone());
+    pts.push(char.localToWorld(new THREE.Vector3(0.02, 1.15, 0.12)));
+    pts.push(char.localToWorld(new THREE.Vector3(0, 0.82, 0.05)));
+    for (let i = 0; i < pts.length - 1; i++) spawnBolt(pts[i], pts[i + 1], 0.03 + s * 0.06, 0.45 + s * 0.3, 1, 0.3, 0.04);
+    for (const sx of [-1, 1]) {
+      const ft = char.localToWorld(new THREE.Vector3(sx * 0.088, 0.05, 0.05));
+      spawnBolt(pts[4], ft, 0.025 + s * 0.05, 0.45 + s * 0.3, 1, 0.3, 0.04);
+      spawnBranchy(ft, ft.clone().add(_p.set(rand(-0.4, 0.4), 0, rand(-0.1, 0.5))), 0.02 + s * 0.04, 0.4, 1, 0.4, 1);
+    }
+    zapLight.position.copy(b).lerp(a, 0.5); zapLight.position.z += 0.3; zapLight.intensity = 6 + s * 40; zapLight.distance = tier >= 1 ? 7 : 4;
+    flashScreen(tier >= 4 ? 1 : 0.12 + s * 0.75, 0.45 + tier * 0.15);
+    Snd.zap(s);
+    for (let i = 0; i < 20 + s * 90; i++) spawnSpark(b, rand(-1.2, 1.2) * (0.4 + s), rand(-0.5, 1.4) * (0.4 + s), rand(-0.2, 1.2), rand(0.15, 0.6), 1);
+    M.metal.emissive.copy(ACC).multiplyScalar(0.6 + s); knobGlow.material.opacity = 0.9;
+    S.shake = 0.03 + s * 0.08 + tier * 0.035;
+    S.knockT = 0; S.knockA = 0.25 + tier * 0.25;
+    if (tier >= 1) {
+      // 爆発
+      Snd.boom(s, tier);
+      spawnFireball(b, 0.6 + tier * 0.45);
+      spawnRing(b, 1.0 + tier * 0.9, 0.45 + tier * 0.06, false);
+      spawnRing(new THREE.Vector3(b.x, 0.02, b.z + 0.2), 1.4 + tier * 1.2, 0.6 + tier * 0.08, true);
+      for (let i = 0; i < 5 + tier * 3; i++) spawnSmoke(b.clone().add(_p.set(rand(-0.15, 0.15), rand(-0.2, 0.2), rand(0, 0.2))), rand(0.3, 0.5) + tier * 0.08, rand(1.4, 2.6), rand(-0.8, 0.8), rand(0.2, 0.7), rand(-0.6, 0.2), 0.3);
+      for (let i = 0; i < 6 + tier * 7; i++) spawnDebris(b, Math.random() < 0.7 ? M.door : M.frame, rand(0.01, 0.06), rand(0.01, 0.04), rand(0.005, 0.02),
+        new THREE.Vector3(rand(-2.5, 2.5), rand(0.5, 3.5), rand(-0.5, 3)).multiplyScalar(0.6 + tier * 0.25));
+      for (let i = 0; i < 40 + tier * 40; i++) spawnSpark(b, rand(-3, 3), rand(-1, 3.5), rand(-1, 3), rand(0.3, 1.2), 1);
+      // 周囲へ飛び散る稲妻
+      for (let i = 0; i < 2 + tier * 2; i++) spawnBranchy(b, b.clone().add(_p.set(rand(-1.2, 1.2), rand(-1, 1.4), rand(-0.1, 1.2)).multiplyScalar(0.4 + tier * 0.25)), 0.02 + s * 0.06, rand(0.2, 0.45), 1, 0.4, 2);
+      S.char = Math.min(0.75, 0.25 + tier * 0.13);
+      S.ember = 1;
+    }
+    for (const o of props) blast(o.g, b, tier >= 1 ? 2 + tier * 1.2 : 0.4);
+    if (tier >= 2) { blast(leaf, b, 5 + tier * 1.5); popBalloon(); }
+    if (tier >= 3) {
+      S.lightsOut = true;
+      for (const o of blastables) {
+        if (o === leaf || o.userData.bl) continue;
+        o.getWorldPosition(_wp);
+        const d = Math.hypot(_wp.x - b.x, _wp.y - b.y);
+        if (tier >= 4 || d < 1.15) blast(o, b, (tier >= 4 ? 4.5 : 3.5) + rand(0, 2), d * 0.06);
+      }
+    }
+    if (tier >= 4) wallGlow.visible = false;
+    if (navigator.vibrate) { try { navigator.vibrate(tier >= 1 ? [40 + tier * 40, 30, 60 + tier * 30] : Math.round(20 + s * 60)); } catch (e) {} }
+  }
+}
+function phenomena(peak, final) {
+  const out = [];
+  if (peak >= THRESH.AURA) out.push('髪が全開で逆立ち');
+  else if (peak >= THRESH.HAIR) out.push('髪が立った');
+  if (peak >= THRESH.BALLOON) out.push('風船が吸着');
+  if (peak >= THRESH.SPARK) out.push('セーターに火花');
+  if (peak >= THRESH.AURA) out.push('雷をまとった');
+  if (peak >= THRESH.STORM) out.push('部屋に落雷');
+  if (S.popped) out.push('風船が破裂');
+  const t = tierOf(final);
+  if (t >= 1) out.push('ドアノブが爆発');
+  if (t >= 2) out.push('ドアが吹き飛んだ');
+  if (t >= 4) out.push('壁ごと消し飛んだ');
+  else if (t >= 3) out.push('壁に大穴');
+  if (t >= 3) out.push('照明が全滅');
+  else if (final >= THRESH.FLICKER) out.push('照明が明滅');
+  return out;
+}
+function toResult() {
+  S.phase = 'result'; S.t = 0;
+  const r = rankOf(S.final);
+  S.newBest = S.final > S.best;
+  if (S.newBest) { S.best = S.final; try { localStorage.setItem('biribiri_best', String(S.best)); } catch (e) {} }
+  $('rrank').textContent = r.rank; $('rtitle').textContent = r.title; $('rrank').classList.toggle('ex', S.final >= 40000);
+  $('rmeta').innerHTML = `BEST <b>${fmt(S.best)}V</b>`;
+  $('rv').textContent = '0';
+  show('result');
+  $('snd').classList.remove('hide');
+}
+
+/* ---------- input ---------- */
+function onDown(e) {
+  if (e.target.closest && e.target.closest('button,input,a')) return;
+  Snd.init();
+  if ((S.phase === 'ready' || S.phase === 'charge') && S.activeId === null) {
+    S.activeId = e.pointerId;
+    tracker.lift(); tracker.move(e.clientX, e.clientY);
+    trail.push({ x: e.clientX, y: e.clientY, t: performance.now(), brk: true });
+  }
+}
+function onMove(e) {
+  if (e.pointerId !== S.activeId) return;
+  if (S.phase !== 'ready' && S.phase !== 'charge') return;
+  const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+  const evs = list && list.length ? list : [e];
+  const now = performance.now();
+  for (const ev of evs) {
+    const r = tracker.move(ev.clientX, ev.clientY);
+    if (r.d > 0 && S.phase === 'ready') startCharge();
+    if (S.phase !== 'charge') continue;
+    S.frameDist += r.d;
+    if (r.turned) onTurn(ev.clientX, ev.clientY);
+    trail.push({ x: ev.clientX, y: ev.clientY, t: now });
+  }
+}
+function onUp(e) { if (e.pointerId === S.activeId) { S.activeId = null; tracker.lift(); } }
+function onTurn() {
+  // 往復の折り返しで小さなパチッ
+  const v = tracker.voltage() / VMAX;
+  Snd.crackle(0.12 + v * 0.3, 0.4 + v * 0.5);
+  if (S.charge > 1500) {
+    torsoSurface(_a, _cn); char.localToWorld(_a);
+    for (let i = 0; i < 2 + v * 6; i++) spawnSpark(_a, _cn.x * rand(0.1, 0.5) + rand(-0.2, 0.2), rand(-0.1, 0.3), _cn.z * rand(0.1, 0.5), rand(0.06, 0.18), 0.5 + v * 0.6);
+  }
+}
+addEventListener('pointerdown', onDown, { passive: true });
+addEventListener('pointermove', onMove, { passive: true });
+addEventListener('pointerup', onUp); addEventListener('pointercancel', onUp);
+document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+$('startBtn').addEventListener('click', () => { Snd.init(); Snd.click(); toReady(); });
+$('moreBtn').addEventListener('click', () => Snd.click());
+$('againBtn').addEventListener('click', () => { Snd.click(); toReady(); });
+$('shareBtn').addEventListener('click', () => {
+  Snd.click();
+  const r = rankOf(S.final);
+  const dmg = S.tier >= 1 ? `\n被害：${TIER_NAMES[S.tier]}` : '';
+  const text = `『ビリビリ静電気』で ${fmt(S.final)}V 帯電した。\nランク${r.rank}「${r.title}」${S.newBest ? '（自己ベスト更新）' : ''}${dmg}\n#ビリビリ静電気`;
+  let url = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text);
+  if (/^https?:/.test(location.href)) url += '&url=' + encodeURIComponent(location.href.split('#')[0]);
+  window.open(url, '_blank', 'noopener');
+});
+const muteBtn = $('muteBtn'), volEl = $('vol');
+try { const sv = localStorage.getItem('biribiri_vol'); if (sv !== null) { volEl.value = sv; } Snd.muted = localStorage.getItem('biribiri_mute') === '1'; } catch (e) {}
+Snd.vol = volEl.value / 100; muteBtn.classList.toggle('m', Snd.muted);
+muteBtn.addEventListener('click', () => { Snd.init(); Snd.muted = !Snd.muted; muteBtn.classList.toggle('m', Snd.muted); Snd.apply(); try { localStorage.setItem('biribiri_mute', Snd.muted ? '1' : '0'); } catch (e) {} });
+volEl.addEventListener('input', () => { Snd.init(); Snd.vol = volEl.value / 100; if (Snd.muted && Snd.vol > 0) { Snd.muted = false; muteBtn.classList.remove('m'); } Snd.apply(); try { localStorage.setItem('biribiri_vol', volEl.value); } catch (e) {} });
+volEl.addEventListener('change', () => Snd.crackle(0.25, 0.5));
+
+/* ---------- resize ---------- */
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); resizeFx();
+}
+addEventListener('resize', resize); resize();
+
+/* ============================================================
+   MAIN LOOP
+   ============================================================ */
+const clock = new THREE.Clock();
+let time = 0, logoTimer = 2;
+const _tmpQ = new THREE.Quaternion(), _dir = new THREE.Vector3(), _sw = new THREE.Vector3(), _inv = new THREE.Quaternion();
+const reachQ = new THREE.Quaternion();
+let reach = 0;
+
+function tick() {
+  const dt = Math.min(clock.getDelta(), 1 / 20);
+  time += dt; S.t += dt;
+  const ph = S.phase;
+
+  /* ----- フェーズ処理 ----- */
+  if (ph === 'charge') {
+    S.timeLeft = Math.max(0, S.timeLeft - dt);
+    S.charge = tracker.voltage();
+    if (S.charge > S.peak) S.peak = S.charge;
+    const sp = S.frameDist / dt; S.frameDist = 0;
+    S.rubSpeed = lerp(S.rubSpeed, clamp(sp / 1800, 0, 1), 1 - Math.exp(-dt * 12));
+    vnum.textContent = fmt(S.charge);
+    tnum.textContent = S.timeLeft.toFixed(1);
+    tnum.classList.toggle('hurry', S.timeLeft <= 2);
+    mfill.style.width = Math.min(100, S.charge / CFG.METER_V * 100) + '%';
+    while (S.toastIdx < TOASTS.length && S.charge >= TOASTS[S.toastIdx][0]) {
+      const tk = document.querySelectorAll('#meter i')[S.toastIdx]; if (tk) tk.classList.add('hit');
+      Snd.crackle(0.35, 0.8); Snd.thunder(0.25 + S.toastIdx * 0.08); flashScreen(0.1 + S.toastIdx * 0.03, 0.35); S.shake += 0.02 + S.toastIdx * 0.006;
+      S.toastIdx++;
+    }
+    const vn = S.charge / VMAX;
+    Snd.setRub(S.rubSpeed, clamp((S.charge - 12000) / 20000, 0, 1));
+    // こすり量連動のパチパチ
+    const rate = S.rubSpeed * (6 + vn * 70);
+    let n = rate * dt; while (n > 0) { if (Math.random() < n) Snd.crackle(0.05 + vn * 0.28 * Math.random(), 0.3 + vn * 0.7); n -= 1; }
+    if (S.timeLeft <= 0) endCharge();
+  } else if (ph === 'ready') {
+    S.rubSpeed = lerp(S.rubSpeed, 0, 1 - Math.exp(-dt * 8));
+  } else if (ph === 'approach') {
+    // 自分でドアまで歩いてノブを握る
+    if (S.walk < 1) S.walk = Math.min(1, S.walk + dt / 1.0);
+    else if (!S.contact) {
+      S.reachK = Math.min(1, S.reachK + dt / 0.28);
+      if (S.reachK >= 1) { S.contact = true; doZap(); }
+    }
+    // 手がノブに近づくと小さな火花が先走る
+    const f0 = fingerTip();
+    const dk = f0.distanceTo(KNOB_HOME);
+    if (S.peak >= THRESH.HAIR && dk < 0.22 && Math.random() < dt * (6 + S.peak / 2500)) {
+      spawnBolt(f0.clone(), KNOB_HOME.clone().add(_p.set(rand(-0.02, 0.02), rand(-0.02, 0.02), rand(-0.02, 0.02))), 0.008 + S.peak / VMAX * 0.018, rand(0.03, 0.07), 0.9, 0.45, 0.02);
+      Snd.crackle(0.15, 0.8);
+    }
+  } else if (ph === 'zap') {
+    S.zapT += dt;
+    if (S.tier >= 5) {
+      if (!C.mode && !C.done && S.zapT > 0.75) startCine();
+      if (C.mode && updateCine(dt)) { endCine(); toResult(); }
+    } else if (S.zapT > 1.9 + S.tier * 0.4) toResult();
+  } else if (ph === 'result') {
+    const k = clamp(S.t / 0.9, 0, 1);
+    const shownV = Math.floor(S.final * (1 - Math.pow(1 - k, 3)));
+    const prev = S.shown; S.shown = shownV;
+    $('rv').textContent = fmt(shownV);
+    if (k < 1 && Math.floor(shownV / 1500) !== Math.floor(prev / 1500)) Snd.crackle(0.12, 0.6);
+    if (k >= 1 && !$('rrankWrap').classList.contains('on')) {
+      $('rrankWrap').classList.add('on'); Snd.crackle(0.4, 0.9); Snd.crackle(0.3, 0.7, 0.03);
+      if (S.newBest) $('rbest').classList.add('on');
+    }
+  } else if (ph === 'title') {
+    logoTimer -= dt;
+    if (logoTimer < 0) { logoTimer = rand(1.5, 4); const el = $('logoK'); el.classList.remove('flick'); void el.offsetWidth; el.classList.add('flick'); }
+  }
+
+  /* ----- 帯電レベルに応じた見た目 ----- */
+  const vis = (ph === 'result' || ph === 'zap' || ph === 'approach') ? S.peak : (ph === 'title' ? 0 : S.charge);
+  const targetHair = clamp((vis - THRESH.HAIR) / (THRESH.AURA - THRESH.HAIR), 0, 1) * (vis >= THRESH.HAIR ? 1 : 0) + (vis >= THRESH.HAIR ? 0.06 : 0);
+  S.hair = lerp(S.hair, clamp(targetHair, 0, 1), 1 - Math.exp(-dt * (targetHair > S.hair ? 6 : 2.5)));
+  const vn = Math.min(1.15, vis / VMAX);
+  const hot = ph === 'charge' || ph === 'approach';
+  updateHair(S.hair, time, (hot ? S.hair * 0.06 * (0.4 + S.rubSpeed) : 0) + (ph === 'result' ? S.hair * 0.012 : 0));
+  M.hair.emissive.copy(ACC).multiplyScalar(vis >= THRESH.AURA ? 0.015 + 0.03 * Math.random() * (hot ? 1 : 0.2) : 0);
+
+  // 火花・雷
+  if (hot || ph === 'result') {
+    const live = ph === 'charge' ? 1 : ph === 'approach' ? 0.85 : 0.18;
+    const drive = ph === 'charge' ? 0.7 + S.rubSpeed * 0.6 : 1;
+    if (vis >= THRESH.SPARK) {
+      const r = (2 + (vis - THRESH.SPARK) / 1000) * live * drive;
+      if (Math.random() < r * dt) spawnCrawler(0.8 + vn * 0.5);
+      if (Math.random() < r * 0.7 * dt) {
+        torsoSurface(_a, _cn); char.localToWorld(_a);
+        _b.copy(_a).add(_sw.set(rand(-0.08, 0.08), rand(-0.08, 0.08), rand(-0.02, 0.04)));
+        spawnArc(_a, _b, rand(0.05, 0.1), 0.9, 0.5);
+        if (hot) Snd.crackle(0.08 + vn * 0.18, 0.8);
+      }
+    }
+    // 雷をまとう：体・腕・髪を這う太い稲妻
+    if (vis >= THRESH.AURA) {
+      const r = (24 + (vis - THRESH.AURA) / 180) * live * drive;
+      let n = r * dt;
+      while (n > 0) {
+        if (Math.random() < n) {
+          const w = 0.03 + vn * 0.05, kind = Math.random();
+          elec.intensity = Math.max(elec.intensity, 0.25 + vn * 0.35);
+          if (kind < 0.4) { // 胴を巻く
+            const y = rand(0.98, 1.4), a0 = rand(-1.5, 1.5), a1 = a0 + rand(-2, 2), y1 = clamp(y + rand(-0.4, 0.4), 0.95, 1.43);
+            const r0 = torsoR(y) + 0.025, r1 = torsoR(y1) + 0.025;
+            _a.set(Math.sin(a0) * r0, y, Math.cos(a0) * r0 * TORSO_Z); char.localToWorld(_a);
+            _b.set(Math.sin(a1) * r1, y1, Math.cos(a1) * r1 * TORSO_Z); char.localToWorld(_b);
+            spawnBolt(_a, _b, w, rand(0.12, 0.24), 1, 0.4, 0.03);
+          } else if (kind < 0.65) { // 腕を走る
+            const arm = Math.random() < 0.5 ? armL : armR;
+            arm.sh.getWorldPosition(_a); arm.hand.getWorldPosition(_b);
+            _a.add(_p.set(rand(-0.05, 0.05), rand(-0.05, 0.05), 0.05)); _b.y -= 0.05;
+            spawnBolt(_a, _b, w * 0.85, rand(0.1, 0.18), 1, 0.25, 0.03);
+          } else { // 髪の先から
+            const st = strands[(Math.random() * HAIR_N) | 0];
+            _a.copy(st.up).multiplyScalar(st.len * 1.4).add(st.pos); headG.localToWorld(_a);
+            _b.copy(st.up).multiplyScalar(rand(0.15, 0.4)); _b.applyQuaternion(headG.getWorldQuaternion(_tmpQ)).add(_a);
+            spawnBolt(_a, _b, w * 0.8, rand(0.06, 0.12), 1, 0.45, 0.03);
+          }
+          if (hot && Math.random() < 0.5) Snd.crackle(0.1 + vn * 0.22, 0.9);
+        }
+        n -= 1;
+      }
+      // 周囲へ落雷
+      if (hot) {
+        S.strikeCD -= dt;
+        const rate = (1.6 + (vis - THRESH.AURA) / 2200) * live * drive;
+        if (S.strikeCD <= 0 && Math.random() < rate * dt) {
+          S.strikeCD = 0.12;
+          const fromK = Math.random();
+          if (fromK < 0.35) armR.hand.getWorldPosition(_a); else if (fromK < 0.55) armL.hand.getWorldPosition(_a);
+          else { const st = strands[(Math.random() * HAIR_N) | 0]; _a.copy(st.up).multiplyScalar(st.len * 1.4).add(st.pos); headG.localToWorld(_a); }
+          const toK = Math.random(), storm = vis >= THRESH.STORM;
+          if (storm && toK < 0.3) _b.set(rand(-1.2, 1.4), 3.4, rand(-0.4, 0.6));            // 天井
+          else if (toK < 0.55) _b.set(rand(-1.1, 1.1), 0.01, rand(-0.3, 0.8));                 // 床
+          else if (toK < 0.75) _b.set(rand(-1.4, 1.6), rand(0.4, 2.6), -0.41);                 // 壁
+          else if (toK < 0.88) _b.copy(KNOB_HOME);                                             // ドアノブ
+          else if (!S.popped) _b.copy(balloon.position); else _b.set(rand(-1.1, 1.1), 0.01, rand(-0.3, 0.8));
+          spawnBranchy(_a, _b, 0.022 + vn * 0.045, rand(0.12, 0.2), 1, 0.3, 2 + (storm ? 2 : 0));
+          for (let i = 0; i < 14; i++) spawnSpark(_b, rand(-1, 1), rand(0, 1.6), rand(-1, 1), rand(0.1, 0.4), 1);
+          zapLight.position.copy(_b).lerp(_a, 0.3); zapLight.intensity = Math.max(zapLight.intensity, 2.5 + vn * 9);
+          S.shake += 0.008 + vn * 0.014; S.dip = Math.max(S.dip, 0.3 + vn * 0.5);
+          if (storm) flashScreen(0.08 + vn * 0.1, 0.25);
+          Snd.thunder(vn * 0.8);
+        }
+      }
+    }
+  }
+  // 36,000V〜：全身が白熱して光る
+  const over = hot && vis >= THRESH.OVER ? smooth(clamp((vis - THRESH.OVER) / 4000, 0, 1)) : 0;
+  for (const n of ['sweaterBody', 'sweaterArm']) M[n].emissive.copy(ACC).multiplyScalar(over * (0.12 + Math.random() * 0.18));
+  // 帯電で肌がうっすら光る
+  if (hot && vis >= THRESH.AURA) M.skin.emissive.copy(ACC).multiplyScalar(0.02 + Math.random() * 0.06 * vn);
+  else M.skin.emissive.multiplyScalar(Math.exp(-dt * 4));
+  // 風船の破裂
+  if (ph === 'charge' && vis >= THRESH.POP && !S.popped) popBalloon();
+  zapLight.intensity *= Math.exp(-dt * (ph === 'zap' && S.tier >= 1 ? 2.8 : 9));
+  // 爆発の余韻：くすぶる煙と残り火
+  if (S.tier >= 1 && (ph === 'zap' || ph === 'result') && !C.mode) {
+    S.ember = Math.max(0.35, S.ember - dt * 0.3);
+    if (Math.random() < dt * (2 + S.tier)) spawnSmoke(KNOB_HOME.clone().add(_p.set(rand(-0.1, 0.1), rand(-0.3, 0.1), 0.1)), rand(0.25, 0.45), rand(2, 3.5), rand(-0.05, 0.05), rand(0.12, 0.3), rand(0, 0.1), 0.7);
+    if (Math.random() < dt * 2.5) { headG.getWorldPosition(_a); _a.y += 0.18; spawnSmoke(_a, rand(0.12, 0.2), rand(1.5, 2.5), rand(-0.03, 0.03), rand(0.08, 0.16), 0, 0.3); }
+    if (Math.random() < dt * 6) spawnSpark(KNOB_HOME.clone().add(_p.set(rand(-0.12, 0.12), rand(-0.3, 0.1), 0.05)), rand(-0.2, 0.2), rand(0.1, 0.6), rand(0, 0.3), rand(0.3, 0.8), 0.6);
+  }
+  updateCrawlers(dt); updateSparks(dt); updateRibbons(dt); updateSmoke(dt); updateBlastFx(dt);
+  updateDebris(dt); updateBlasts(dt);
+  for (const o of tDebris) if (o.on) physStep(o.m, o.vel, o.ang, dt, o.h);
+  setCharred(lerp(0, S.char, ph === 'zap' ? clamp(S.zapT * 3, 0, 1) : 1) * (S.tier >= 1 ? 1 : 0));
+
+  const auraT = vis >= THRESH.AURA ? 0.12 + vn * 0.2 : vis >= THRESH.SPARK ? 0.05 : 0;
+  aura.material.opacity = lerp(aura.material.opacity, (ph === 'title' ? 0 : auraT) * (0.75 + Math.random() * 0.5), 1 - Math.exp(-dt * 10));
+  elec.intensity = lerp(elec.intensity, (ph === 'title' ? 0 : clamp((vis - 5000) / 25000, 0, 1) * 0.45) * (0.7 + Math.random() * 0.6), 1 - Math.exp(-dt * 12));
+  if (ph === 'approach') knobGlow.material.opacity = 0.15 + 0.12 * Math.sin(time * 9);
+  else if (ph !== 'zap') knobGlow.material.opacity *= Math.exp(-dt * 2);
+  M.metal.emissive.multiplyScalar(Math.exp(-dt * 2.2));
+
+  // 照明の明滅
+  let lampK = 1;
+  if (S.flicker >= 0) {
+    S.flicker += dt;
+    const t = S.flicker - 0.11, s = S.flickS;
+    if (t >= 0) {
+      if (t < 0.05) lampK = 1 + 2.5 * s;
+      else if (t < 0.12) lampK = 1 - 0.95 * s;
+      else if (t < 0.2) lampK = 1;
+      else if (t < 0.3) lampK = 1 - 0.85 * s;
+      else if (t < 0.36) lampK = 0.8;
+      else if (t < 0.5) lampK = 1 - 0.6 * s;
+      else if (t < 0.75) lampK = lerp(1 - 0.3 * s, 1, (t - 0.5) / 0.25);
+      else S.flicker = -1;
+    }
+  }
+  S.dip *= Math.exp(-dt * 7);
+  lampK *= 1 - S.dip * (Math.random() < 0.5 ? 1 : 0.4);
+  const out = S.lightsOut && (S.flicker < 0 || S.flicker > 0.6) ? 1 : 0;
+  key.intensity = BASE_KEY * lampK * (out ? 0.8 : 1);
+  moon.intensity = S.tier >= 3 ? 1.9 : 0.9; front.intensity = S.tier >= 3 ? 0.45 : 0.18;
+  sconceLight.intensity = BASE_SC * lampK * (1 - out); shadeMat.emissiveIntensity = BASE_SHADE * lampK * (1 - out);
+  wallGlow.material.opacity = clamp(lampK, 0, 1.5) * (1 - out); hemi.intensity = BASE_HEMI * (0.6 + 0.4 * lampK);
+  elec.intensity += S.ember * 0.35 * (0.7 + Math.random() * 0.5) * (S.tier >= 1 ? 1 : 0);
+  if (S.ember > 0 && S.tier >= 1) { elec.position.copy(KNOB_HOME); elec.position.z += 0.25; } else elec.position.set(0.05, 1.45, 0.7);
+
+  /* ----- キャラの動き ----- */
+  const breathe = Math.sin(time * 1.6) * 0.004;
+  let bx = 0, bz = 0, by = 0, rot = 0, swing = 0;
+  if (ph === 'approach' && S.P) {
+    const w = smooth(S.walk);
+    bx = S.P.x * w; bz = S.P.z * w; rot = S.theta * w;
+    const walking = S.walk < 1 ? Math.sin(Math.PI * S.walk) : 0;
+    swing = Math.sin(S.walk * Math.PI * 4) * 0.42 * walking;
+    by = Math.abs(Math.sin(S.walk * Math.PI * 4)) * 0.018 * walking;
+  } else if ((ph === 'zap' || ph === 'result') && S.P) {
+    bx = S.P.x; bz = S.P.z;
+    rot = lerp(S.theta, 0.12, smooth(clamp((S.knockT - 0.6) / 1.0, 0, 1)));
+  }
+  // 25,000V〜：体が宙に浮く
+  const levT = vis >= THRESH.LEVITATE ? (ph === 'charge' ? 1 : ph === 'approach' ? 0.35 : 0) : 0;
+  S.lev = lerp(S.lev || 0, levT * smooth(clamp((vis - THRESH.LEVITATE) / 4000, 0, 1)), 1 - Math.exp(-dt * 2));
+  by += S.lev * (0.16 + Math.sin(time * 2.2) * 0.025);
+  swing *= 1 - S.lev;
+  LEGS[0].rotation.x = swing + S.lev * 0.18; LEGS[1].rotation.x = -swing + S.lev * 0.05;
+  if (S.lev > 0.05 && hot && Math.random() < dt * 20 * S.lev) { _a.copy(char.position); _a.y = 0.02; for (let i = 0; i < 3; i++) spawnSpark(_a, rand(-0.6, 0.6), rand(0, 0.4), rand(-0.6, 0.6), rand(0.1, 0.3), 0.8); }
+  char.position.y = breathe * 0.5 + by;
+  const wig = (ph === 'charge' ? S.rubSpeed : 0);
+  char.rotation.y = rot + Math.sin(time * 23) * 0.035 * wig + Math.sin(time * 0.5) * 0.03 * (ph === 'approach' ? 0 : 1);
+  char.rotation.z = Math.sin(time * 17) * 0.01 * wig;
+  const tremble = (hot && vis > THRESH.AURA) ? 0.003 : 0;
+  char.position.x = bx + (Math.random() - 0.5) * tremble;
+  char.position.z = bz; char.rotation.x = 0;
+  if (S.knockT >= 0) {
+    S.knockT += dt;
+    const kt = S.knockT, A = S.knockA;
+    char.position.x -= A * 0.16 * (1 - Math.exp(-kt * 9));
+    char.position.z -= A * 0.05 * (1 - Math.exp(-kt * 9));
+    char.rotation.z += A * 0.45 * Math.exp(-kt * 3.2) * (1 - Math.exp(-kt * 30)) + A * 0.02;
+    char.rotation.x = -A * 0.12 * Math.exp(-kt * 3);
+  }
+  headG.rotation.x = -0.03 + Math.sin(time * 1.1) * 0.015;
+  headG.rotation.y = Math.sin(time * 0.7) * 0.04;
+  // 腕：放電フェーズで少しずつドアノブへ、放電で一気に伸ばす
+  if (ph === 'approach') reach = smooth(S.reachK);
+  else { const reachT = ph === 'zap' && S.zapT < 0.12 ? 1 : 0; reach = lerp(reach, reachT, 1 - Math.exp(-dt * (ph === 'zap' ? 7 : 4))); }
+  char.updateMatrixWorld();
+  armL.sh.getWorldPosition(_a);
+  _dir.subVectors(KNOB_HOME, _a).normalize();
+  _inv.copy(char.quaternion).invert(); _dir.applyQuaternion(_inv);
+  reachQ.setFromUnitVectors(new THREE.Vector3(0, -1, 0), _dir);
+  armL.sh.quaternion.copy(armL.rest).slerp(reachQ, reach);
+  armL.el.rotation.x = lerp(-0.18, 0, reach);
+  armR.sh.quaternion.copy(armR.rest);
+  armR.sh.rotateZ(-Math.sin(time * 1.6) * 0.01);
+  armL.hand.rotation.y = -reach * 0.6;
+
+  /* ----- 風船 ----- */
+  const wantStick = (ph !== 'title') && vis >= THRESH.BALLOON ? 1 : 0;
+  if (wantStick && bState.stuck < 0.5 && bState.stuck + dt * 4 >= 0.5) { Snd.crackle(0.25, 0.4); }
+  bState.stuck = clamp(bState.stuck + (wantStick ? dt * 3 : -dt * 1.2), 0, 1);
+  const st = smooth(bState.stuck);
+  _p.copy(B_FLOAT); _p.y += Math.sin(time * 1.2) * 0.02; _p.x += Math.sin(time * 0.8) * 0.01;
+  _b.copy(B_STICK); char.localToWorld(_b);
+  balloon.position.lerpVectors(_p, _b, st);
+  balloon.rotation.z = lerp(Math.sin(time * 0.9) * 0.08, 0.32, st);
+  balloon.scale.set(1 - st * 0.07, 1 + st * 0.03, 1 + st * 0.03);
+  {
+    const p = strGeo.attributes.position.array;
+    _a.set(0, -0.17, 0).applyEuler(balloon.rotation).add(balloon.position);
+    for (let i = 0; i < STR_N; i++) {
+      const t = i / (STR_N - 1);
+      const sway = Math.sin(time * 1.3 + t * 3) * 0.03 * t;
+      p[i * 3] = _a.x + sway + st * t * 0.04;
+      p[i * 3 + 1] = _a.y - t * lerp(0.95, 0.75, st);
+      p[i * 3 + 2] = _a.z + Math.sin(time * 0.9 + t * 2) * 0.015 * t;
+    }
+    strGeo.attributes.position.needsUpdate = true;
+  }
+
+  /* ----- 小物 ----- */
+  updateProps(dt, vis, ph === 'charge' || ph === 'approach');
+  /* ----- 窓の外の稲光 ----- */
+  if (winGlass) {
+    if (hot && vis >= THRESH.STORM && Math.random() < dt * 1.2) S.winFlash = 1;
+    S.winFlash = (S.winFlash || 0) * Math.exp(-dt * 8);
+    winGlass.material.color.setScalar(1 + S.winFlash * 4);
+  }
+
+  /* ----- 雪 ----- */
+  {
+    const p = snowGeo.attributes.position.array;
+    for (let i = 0; i < SNOW_N; i++) {
+      p[i * 3 + 1] -= dt * (0.04 + (i % 5) * 0.012);
+      p[i * 3] += Math.sin(time + i) * dt * 0.01;
+      if (p[i * 3 + 1] < -0.5) { p[i * 3 + 1] = 0.5; p[i * 3] = rand(-0.37, 0.37); }
+    }
+    snowGeo.attributes.position.needsUpdate = true;
+    if (S.tier >= 2) {
+      const q = outGeo.attributes.position.array;
+      for (let i = 0; i < OUT_N; i++) {
+        q[i * 3 + 1] -= dt * (0.25 + (i % 7) * 0.05); q[i * 3] += Math.sin(time * 0.7 + i) * dt * 0.05;
+        if (q[i * 3 + 1] < 0) { q[i * 3 + 1] = 4.5; q[i * 3] = rand(-5, 5); q[i * 3 + 2] = rand(S.tier >= 4 ? -8 : -8, S.tier >= 4 ? 1.2 : -0.5); }
+      }
+      outGeo.attributes.position.needsUpdate = true;
+    }
+  }
+
+  /* ----- カメラ ----- */
+  if (!C.mode) {
+  let pitch = 0.11, yaw = 0, speed = 3;
+  if (ph === 'title' || ph === 'loading') { yaw = Math.sin(time * 0.25) * 0.28; shotPose(SHOT.title, SHOT.title, 0, yaw, 0.13); speed = 2; }
+  else if (ph === 'ready' || ph === 'charge') {
+    const k = smooth(clamp(S.charge / 26000, 0, 1));
+    const vn2 = S.charge / VMAX;
+    shotPose(SHOT.charge0, SHOT.charge1, k, Math.sin(time * 0.4) * 0.05 + Math.sin(time * 0.55) * 0.32 * vn2 * vn2, pitch + vn2 * 0.06); speed = 2.2;
+  }
+  else if (ph === 'approach') { shotPose(SHOT.discharge, SHOT.discharge, 0, -0.12, 0.08); speed = 4; }
+  else if (ph === 'zap') { const zs = S.tier >= 3 ? SHOT.zap3 : S.tier >= 2 ? SHOT.zap2 : SHOT.zap; shotPose(zs, zs, 0, 0.08 - S.zapT * 0.04, S.tier >= 3 ? 0.1 : 0.06); speed = S.zapT < 0.25 ? 6 : 2.5; }
+  else if (ph === 'result') { const rs = S.tier >= 3 ? SHOT.result2 : SHOT.result; shotPose(rs, rs, 0, Math.sin(time * 0.35) * 0.4, 0.06); speed = 2.4; }
+  if (ph === 'result' || ph === 'zap') { wantPos.x += char.position.x * 0.8; wantTgt.x += char.position.x * 0.8; }
+  if (S.zoomBack > 0) { S.zoomBack = Math.max(0, S.zoomBack - dt * 0.7); speed = Math.max(speed, 5.5); }
+  const k = 1 - Math.exp(-dt * speed);
+  camPos.lerp(wantPos, k); camTgt.lerp(wantTgt, k);
+  S.shake *= Math.exp(-dt * 6);
+  const vibe = hot && vis > THRESH.SPARK ? 0.0015 + vn * 0.003 : 0;
+  const sh = S.shake + vibe;
+  camera.position.copy(camPos).add(_sw.set(rand(-sh, sh), rand(-sh, sh), rand(-sh, sh) * 0.5));
+  camera.lookAt(camTgt);
+  if (hot && vis >= THRESH.STORM) camera.rotateZ(Math.sin(time * 0.8) * 0.045);
+  }
+
+  // 数字のブルブル
+  if (hot && vis > THRESH.SPARK) {
+    const j = (vis - THRESH.SPARK) / 20000 * 3;
+    voltEl.style.transform = `translate(${rand(-j, j).toFixed(1)}px,${rand(-j, j).toFixed(1)}px)`;
+  } else voltEl.style.transform = '';
+  vnum.style.color = vis >= THRESH.AURA ? 'var(--acc2)' : '';
+  vnum.style.textShadow = vis >= THRESH.SPARK ? `0 0 ${10 + vn * 30}px rgba(255,226,122,${0.3 + vn * 0.5})` : 'none';
+
+  // 町は壁が開いた時だけ描く（帯電中は描かない）
+  townG.visible = C.mode !== null || ((ph === 'zap' || ph === 'result') && S.tier >= 2);
+  if (!C.mode && (earth.visible || chunks[0].m.visible) && camera.position.distanceTo(camTgt) < 300) { earth.visible = false; stars.visible = false; for (const c of chunks) c.m.visible = false; jpGlow.visible = false; }
+  updateDepth();
+  renderer.render(scene, camera);
+  drawTrail(performance.now());
+  requestAnimationFrame(tick);
+}
+
+// 初回
+updateHair(0, 0, 0);
+S.phase = 'title';
+show('title');
+requestAnimationFrame(() => $('loading').classList.add('gone'));
+window.__game = { S, tracker, CFG, toReady, doZap, endCharge, THRESH, LEGS, C, startCine, dbg: { smokes, key, hemi, moon, elec, zapLight, M, lightsTex, earthTex, earthMat, earth, camera } };
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
