@@ -1,0 +1,1679 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>2D建築士</title>
+<meta name="claude:search" content="指で線を引いて30秒で家を描き、震度1から震度∞まで順に揺らして耐震診断するスマホ向けブラウザゲーム。青焼き図面風の画面で、部材が折れ、家が倒壊するまでを見届ける。物理パズル・建築シミュレーター・お絵描きゲーム。">
+<meta name="description" content="建築士になって、描いた家で耐震診断。30秒で家を描いて、震度1から順に揺らしていく。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2D建築士">
+<meta property="og:description" content="30秒で家を描け。震度1から順に揺らして耐震診断。あなたの家は震度いくつまで耐える？">
+<meta property="og:url" content="https://zirihinit.github.io/games/kenchikushi/">
+<meta property="og:image" content="https://zirihinit.github.io/games/kenchikushi/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1d3a">
+<style>
+:root{--bg:#0b1d3a;--ink:#e9f1ff;--dim:rgba(233,241,255,.56);--faint:rgba(233,241,255,.18);--acc:#ff7a1a;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#06142a;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;
+  -webkit-tap-highlight-color:transparent;font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;color:var(--ink)}
+#wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{position:relative;flex:none;transform-origin:center center;overflow:hidden;background:var(--bg)}
+#cv{position:absolute;left:0;top:0}
+.layer{position:absolute;inset:0;pointer-events:none}
+.layer .hit{pointer-events:auto}
+.hide{display:none!important}
+.lbl{font-size:9px;letter-spacing:.18em;color:var(--dim);font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+
+/* 上部HUD（設計中） */
+#dhud{position:absolute;left:0;right:0;top:0;bottom:auto;height:110px;padding:12px 16px 0;display:flex;justify-content:space-between;
+  border-bottom:1px solid var(--faint);background:linear-gradient(#0b1d3a 70%,rgba(11,29,58,0))}
+#dtime{font-family:var(--mono);font-size:44px;font-weight:300;line-height:1;letter-spacing:-.02em}
+#dtime.warn{color:var(--acc)}
+#dbar{position:absolute;left:0;bottom:-1px;height:2px;background:var(--acc);width:100%;transform-origin:left}
+.stats{display:grid;grid-template-columns:auto auto;gap:3px 12px;align-content:start;text-align:right;margin-top:2px}
+.stats b{font-family:var(--mono);font-weight:400;font-size:13px}
+.stats span{font-size:9px;color:var(--dim);letter-spacing:.12em;align-self:center;text-align:left}
+#dhint{position:absolute;left:16px;top:120px;transition:opacity .4s;font-size:10px;color:var(--dim);letter-spacing:.06em}
+
+/* 下部ボタン */
+#dbtns{position:absolute;left:0;right:0;bottom:0;top:auto;padding:0 14px calc(16px + env(safe-area-inset-bottom));display:flex;gap:8px}
+button,a.btn{display:block;text-align:center;text-decoration:none;font:inherit;color:var(--ink);background:rgba(11,29,58,.75);border:1px solid rgba(233,241,255,.4);border-radius:2px;
+  padding:12px 0;font-size:13px;letter-spacing:.12em;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+button:active,a.btn:active{transform:translateY(1px);background:rgba(233,241,255,.12)}
+button.main,a.btn.main{background:var(--acc);border-color:var(--acc);color:#1a0d02;font-weight:700}
+button:disabled{opacity:.35}
+#dbtns button{flex:1}
+#dbtns button.main,a.btn.main{flex:1.6}
+
+/* 揺れ中HUD */
+#qhud{position:absolute;left:0;right:0;top:0;bottom:auto;height:118px;padding:12px 16px 0;border-bottom:1px solid var(--faint);
+  background:linear-gradient(#0b1d3a 75%,rgba(11,29,58,0))}
+#qlv{display:flex;align-items:baseline;gap:6px}
+#qlv .k{font-size:14px;letter-spacing:.1em}
+#qlvn{font-size:46px;font-weight:800;line-height:1;letter-spacing:-.02em}
+#qex{font-size:10px;color:var(--acc);letter-spacing:.2em;margin-left:4px;font-weight:700}
+#qstats{position:absolute;right:16px;top:12px}
+#qgal.big{color:var(--acc)}
+
+/* バナー・ハンコ */
+#banner{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0}
+#banner .k{font-size:18px;letter-spacing:.5em;padding-left:.5em}
+#banner .n{font-size:110px;font-weight:900;line-height:1;letter-spacing:-.04em;text-shadow:0 0 30px rgba(0,0,0,.5)}
+#banner .x{font-size:13px;letter-spacing:.4em;color:var(--acc);font-weight:700;margin-top:6px}
+#banner.go{animation:slam 1.25s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes slam{0%{opacity:0;transform:scale(2.6)}12%{opacity:1;transform:scale(.94)}20%{transform:scale(1.03)}28%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:scale(1.08)}}
+#stamp{position:absolute;left:50%;top:30%;width:132px;height:132px;margin-left:-66px;border:5px solid var(--acc);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--acc);opacity:0;pointer-events:none;mix-blend-mode:screen}
+#stamp:before{content:"";position:absolute;inset:6px;border:1.5px solid var(--acc);border-radius:50%}
+#stamp .t{font-size:38px;font-weight:900;letter-spacing:.06em}
+#stamp .s{font-size:9px;letter-spacing:.3em;font-family:var(--mono)}
+#stamp.go{animation:stamp 1.6s ease-out forwards}
+#stamp.stay{animation:stampstay .5s ease-out forwards}
+@keyframes stamp{0%{opacity:0;transform:scale(2.2) rotate(-24deg)}14%{opacity:1;transform:scale(.95) rotate(-12deg)}22%{transform:scale(1) rotate(-12deg)}70%{opacity:1}100%{opacity:0;transform:scale(1) rotate(-12deg)}}
+@keyframes stampstay{0%{opacity:0;transform:scale(2.2) rotate(-24deg)}40%{opacity:1;transform:scale(.95) rotate(-12deg)}100%{opacity:1;transform:scale(1) rotate(-12deg)}}
+
+/* タイトル */
+#title{position:absolute;inset:0;display:flex;flex-direction:column;padding:42px 26px calc(26px + env(safe-area-inset-bottom))}
+#title .no{font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--dim)}
+#title h1{margin:10px 0 0;font-size:62px;font-weight:900;letter-spacing:-.02em;line-height:1}
+#title h1 em{font-style:normal;color:var(--acc)}
+#title .en{font-family:var(--mono);font-size:10px;letter-spacing:.32em;color:var(--dim);margin-top:8px}
+#title .sub{margin-top:16px;font-size:14px;letter-spacing:.08em;line-height:1.7}
+#title .rules{margin-top:auto;background:rgba(8,23,49,.85);border-top:1px solid var(--faint);padding-top:12px;display:grid;grid-template-columns:28px 1fr;gap:7px 0;font-size:12px;line-height:1.5}
+#title .rules i{font-style:normal;font-family:var(--mono);color:var(--acc);font-size:11px}
+#title .best{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:.14em;margin:14px 0 10px}
+#title button{width:100%;padding:16px 0;font-size:15px}
+
+/* 結果 */
+#result{position:absolute;left:0;right:0;bottom:0;top:auto;padding:18px 18px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(rgba(11,29,58,0),rgba(11,29,58,.94) 16%,#0b1d3a);}
+#result .head{font-size:30px;font-weight:900;letter-spacing:.01em;line-height:1.15;margin-top:4px}
+#result .head em{font-style:normal;color:var(--acc)}
+#result .ttl{margin-top:10px;display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--faint);padding-top:10px}
+#result .ttl b{font-size:19px;letter-spacing:.06em}
+#result .cm{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5}
+#result .why{font-size:11px;color:var(--acc);margin-top:3px;font-weight:700}
+#result .grid{display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 12px;border-top:1px solid var(--faint);border-bottom:1px solid var(--faint)}
+#result .grid div{padding:7px 0;text-align:center}
+#result .grid div+div{border-left:1px solid var(--faint)}
+#result .grid b{display:block;font-family:var(--mono);font-weight:400;font-size:16px}
+#result .grid span{font-size:9px;color:var(--dim);letter-spacing:.1em}
+#result .row{display:flex;gap:8px;margin-top:8px}
+#result .row button{flex:1}
+#result #rnew{font-family:var(--mono);font-size:10px;color:var(--acc);letter-spacing:.2em;margin-left:auto}
+#mute{position:absolute;right:10px;top:150px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;
+  padding:6px 8px;border-color:var(--faint);color:var(--dim);background:transparent}
+#speed{position:absolute;right:96px;top:150px;font-family:var(--mono);font-size:9px;letter-spacing:.2em;padding:6px 10px;
+  border-color:var(--faint);color:var(--dim);background:transparent}
+#speed.on{border-color:var(--acc);color:#1a0d02;background:var(--acc);font-weight:700}
+#stage.fast #banner.go{animation-duration:.65s}
+#stage.fast #stamp.go{animation-duration:.85s}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.stats b.bump{animation:bump .45s ease-out}
+@keyframes bump{0%{color:var(--acc);transform:scale(1.5)}100%{transform:scale(1)}}
+.stats b{display:inline-block;transform-origin:right center}
+#warn{position:absolute;inset:0;background:rgba(6,20,42,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+#warn .box{width:100%;border:1px solid var(--acc);background:#0b1d3a;padding:18px 16px 14px}
+#warn .t{font-size:16px;font-weight:800;line-height:1.5;margin:6px 0 4px}
+#warn .d{font-size:11px;color:var(--dim);line-height:1.6;margin-bottom:14px}
+#warn .row{display:flex;gap:8px}
+#warn .row button{flex:1}
+#toast{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:12px;background:var(--acc);color:#1a0d02;padding:8px 14px;
+  border-radius:2px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;font-weight:700}
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div class="layer" id="dhud" hidden>
+    <div>
+      <div class="lbl">工期 / CONSTRUCTION TIME</div>
+      <div id="dtime">30.0</div>
+    </div>
+    <div class="stats">
+      <span>部材</span><b id="sMem">0</b>
+      <span>接合部</span><b id="sJoint">0か所</b>
+      <span>基礎</span><b id="sBase">0か所</b>
+      <span>延長</span><b id="sLen">0.0m</b>
+      <span>資材</span><b id="sMat">100%</b>
+    </div>
+    <div id="dhint">点線の家か地面GLをなぞると基礎に。線の端を重ねると接合</div>
+    <div id="dbar"></div>
+  </div>
+  <div class="layer" id="dbtns" hidden>
+    <button class="hit" id="bUndo">一手戻す</button>
+    <button class="hit" id="bClear">更地にする</button>
+    <button class="hit main" id="bDone">竣工する</button>
+  </div>
+
+  <div class="layer" id="qhud" hidden>
+    <div class="lbl">耐震診断 / SEISMIC TEST</div>
+    <div id="qlv"><span class="k">震度</span><span id="qlvn">1</span><span id="qex"></span></div>
+    <div class="stats" id="qstats">
+      <span>加速度</span><b id="qgal">0 gal</b>
+      <span>破断</span><b id="qbrk">0</b>
+      <span>損傷</span><b id="qdmg">0%</b>
+      <span>沈下</span><b id="qsink">0%</b>
+    </div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="banner"><div class="k">震度</div><div class="n" id="bn">1</div><div class="x" id="bx"></div></div>
+  <div id="stamp"><div class="t" id="stT">竣工</div><div class="s" id="stS">APPROVED</div></div>
+
+  <div class="layer" id="title">
+    <div class="no">DRAWING No.2D-001 ／ SCALE 1:100</div>
+    <h1>2D<em>建築士</em></h1>
+    <div class="en">2D ARCHITECT — SEISMIC TEST</div>
+    <div class="sub">建築士になって、<br>描いた家で耐震診断をしよう。</div>
+    <div class="rules">
+      <i>01</i><span>工期は30秒。指で線を引いて家を描く</span>
+      <i>02</i><span>地面（GL）に触れた線が基礎になる。浮いた家は落ちる</span>
+      <i>03</i><span>竣工したら震度1から順に揺らしていく</span>
+      <i>04</i><span>どこまで耐えたかで建築士の称号が決まる</span>
+    </div>
+    <div class="best" id="tBest">最高記録　－</div>
+    <button class="hit main" id="bStart">設計をはじめる</button>
+  </div>
+
+  <div class="layer hide" id="result">
+    <div style="display:flex;align-items:center"><span class="lbl">診断結果 / RESULT</span><span id="rnew"></span></div>
+    <div class="head" id="rHead"></div>
+    <div class="ttl"><span class="lbl">称号</span><b id="rTitle"></b></div>
+    <div class="cm" id="rCm"></div>
+    <div class="why" id="rWhy" hidden></div>
+    <div class="grid">
+      <div><b id="rMem">0</b><span>部材</span></div>
+      <div><b id="rBrk">0</b><span>破断</span></div>
+      <div><b id="rDmg">0%</b><span>損傷率</span></div>
+      <div><b id="rBase">0</b><span>基礎</span></div>
+      <div><b id="rGal">0</b><span>最大gal</span></div>
+    </div>
+    <a class="btn hit main" id="bShare" target="_blank" rel="noopener" href="#">結果をXにポストする</a>
+    <div class="row">
+      <button class="hit" id="bRetry">同じ家で再診断</button>
+      <button class="hit" id="bAgain">新しく描く</button>
+    </div>
+    <div class="row"><a class="btn hit" id="bOther" style="flex:1" target="_top" href="https://zirihinit.github.io/games/">他のゲームであそぶ</a></div>
+  </div>
+
+  <div class="layer" id="warn" hidden>
+    <div class="box hit">
+      <div class="lbl" style="color:var(--acc)">警告 / WARNING</div>
+      <div class="t">接合部がありません。<br>このままでは自重で倒壊します</div>
+      <div class="d">線の端を、ほかの線の端や途中に重ねると接合になります。描いている間、つながる場所が光ります。</div>
+      <div class="row"><button class="hit main" id="bRedraw">描き直す</button><button class="hit" id="bForce">このまま診断する</button></div>
+    </div>
+  </div>
+  <button class="hit" id="mute">SOUND ON</button>
+  <button class="hit" id="speed" hidden>×1</button>
+  <div id="toast"></div>
+</div></div>
+
+<script>
+// ===== 2D建築士 構造エンジン =====
+const Phys = (() => {
+  const SEG = 16;          // 部材の分割長
+  const SNAP_NODE = 14;    // 描いている途中で既存の接点に吸着する距離
+  const SNAP_STICK = 9;    // 描いている途中で既存の部材に接合する距離
+  const SNAP_END = 28;     // 線の始点・終点が既存の接点に吸着する距離
+  const SNAP_END_STICK = 16; // 線の始点・終点が既存の部材に吸着する距離
+  const SNAP_GL = 12;      // 地面GLに吸着する距離
+  const MAX_NODES = 420;
+  const G = 900;
+  const ITER = 12;
+
+  function create(groundY) {
+    return { nodes: [], sticks: [], groundY, finalized: false, sid: 0, events: [] };
+  }
+  function addNode(S, x, y, sid) {
+    if (y > S.groundY - 5) y = S.groundY;
+    S.nid = (S.nid || 0) + 1;
+    const n = { x, y, px: x, py: y, anchor: false, ax: x, ay: y, id: S.nid, sk: new Set() };
+    S.nodes.push(n);
+    if (y >= S.groundY) S.events.push({ k: 'base', x, y });
+    if (sid !== undefined) mark(S, n, sid);
+    return n;
+  }
+  // 接点がどの線に属するか。2本以上の線が共有したら「接合」
+  function mark(S, n, sid) {
+    if (n.sk.has(sid)) return;
+    n.sk.add(sid);
+    if (n.sk.size === 2) S.events.push({ k: 'joint', x: n.x, y: n.y });
+  }
+  function addStick(S, a, b, kind, sid) {
+    if (a === b) return null;
+    for (const s of S.sticks) if (!s.broken && ((s.a === a && s.b === b) || (s.a === b && s.b === a))) {
+      // 別の線が同じ区間をなぞった = 重ね描き
+      if (sid !== undefined && !s.sids.has(sid)) { s.sids.add(sid); s.layers++; }
+      return s;
+    }
+    const rest = Math.hypot(a.x - b.x, a.y - b.y);
+    if (rest < 2) return null;
+    const s = { a, b, rest, kind: kind || 0, dmg: 0, broken: false, strain: 0, sid, layers: 1, sids: new Set(sid !== undefined ? [sid] : []), mult: 1 };
+    S.sticks.push(s);
+    return s;
+  }
+  function nearestNode(S, x, y, r, exclude) {
+    let best = null, bd = r;
+    for (const n of S.nodes) {
+      if (exclude && exclude.has(n)) continue;
+      const d = Math.hypot(n.x - x, n.y - y);
+      if (d < bd) { bd = d; best = n; }
+    }
+    return best;
+  }
+  function nearestStick(S, x, y, r, exclude) {
+    let best = null, bd = r, bt = 0;
+    for (const s of S.sticks) {
+      if (s.kind !== 0 || s.broken) continue;
+      if (exclude && (exclude.has(s.a) || exclude.has(s.b))) continue;
+      const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y;
+      const L2 = dx * dx + dy * dy;
+      const t = Math.max(0, Math.min(1, ((x - s.a.x) * dx + (y - s.a.y) * dy) / L2));
+      const d = Math.hypot(s.a.x + dx * t - x, s.a.y + dy * t - y);
+      if (d < bd) { bd = d; best = s; bt = t; }
+    }
+    return best ? { s: best, t: bt, d: bd } : null;
+  }
+  // 既存部材の上なら部材を分割して接点を作る
+  function split(S, hit, sid) {
+    const s = hit.s, t = hit.t;
+    // 端に近いなら分割せず端の接点を使う（極端に短い部材を作らない）
+    const L = s.rest;
+    if (t * L < 6 || (1 - t) * L < 6) {
+      const n = t < 0.5 ? s.a : s.b;
+      if (sid !== undefined) mark(S, n, sid);
+      return n;
+    }
+    const n = addNode(S, s.a.x + (s.b.x - s.a.x) * t, s.a.y + (s.b.y - s.a.y) * t);
+    S.sticks.splice(S.sticks.indexOf(s), 1);
+    for (const half of [addStick(S, s.a, n, 0, s.sid), addStick(S, n, s.b, 0, s.sid)]) {
+      if (half) { for (const k of s.sids) half.sids.add(k); half.layers = Math.max(half.layers, s.layers); }
+    }
+    if (s.sid !== undefined) mark(S, n, s.sid);
+    if (sid !== undefined) mark(S, n, sid);
+    return n;
+  }
+  function splitOnStick(S, x, y, r, exclude, sid) {
+    const hit = nearestStick(S, x, y, r, exclude);
+    return hit ? split(S, hit, sid) : null;
+  }
+
+  // 描いている線の最後の接点を吸着先へ寄せて1つにまとめる
+  function movable(st, n) { return n === st.last && n !== st.first && n.sk.size === 1 && n.y < 1e9; }
+  function mergeInto(S, from, to, st) {
+    for (const s of S.sticks) { if (s.a === from) s.a = to; if (s.b === from) s.b = to; }
+    S.sticks = dedupe(S.sticks);
+    for (const s of S.sticks) if (s.a === to || s.b === to) s.rest = Math.hypot(s.a.x - s.b.x, s.a.y - s.b.y);
+    S.nodes = S.nodes.filter(n => n !== from);
+    for (const k of from.sk) mark(S, to, k);
+    st.own.delete(from); st.own.add(to); st.last = to;
+  }
+  // 吸着先を探す（描画中の予告表示にも使う）
+  // own: 描いている線の接点（始点は輪を閉じるため許可）
+  function findSnap(S, x, y, st) {
+    let excl = null;
+    if (st) { excl = new Set(st.own); if (st.own.size > 3) excl.delete(st.first); excl.add(st.last); }
+    const n = nearestNode(S, x, y, SNAP_END, excl);
+    if (n) return { k: n.y >= S.groundY ? 'nodebase' : 'node', x: n.x, y: n.y, n };
+    const hit = nearestStick(S, x, y, SNAP_END_STICK, st ? st.own : null);
+    if (hit) {
+      const s = hit.s;
+      return { k: 'stick', x: s.a.x + (s.b.x - s.a.x) * hit.t, y: s.a.y + (s.b.y - s.a.y) * hit.t, hit };
+    }
+    if (Math.abs(y - S.groundY) <= SNAP_GL || y > S.groundY) return { k: 'ground', x, y: S.groundY };
+    return null;
+  }
+  function resolveSnap(S, sn, x, y, sid) {
+    if (!sn) return addNode(S, x, y, sid);
+    if (sn.n) { mark(S, sn.n, sid); return sn.n; }
+    if (sn.hit) return split(S, sn.hit, sid);
+    return addNode(S, sn.x, sn.y, sid);
+  }
+
+  // 描きかけの線（ストローク）
+  function beginStroke(S, x, y) {
+    if (S.nodes.length >= MAX_NODES) return null;
+    if (y > S.groundY) y = S.groundY;
+    const sid = ++S.sid;
+    const n = resolveSnap(S, findSnap(S, x, y, null), x, y, sid);
+    const st = { sid, first: n, last: n, lx: x, ly: y, own: new Set([n]), count: 0 };
+    return st;
+  }
+  function extendStroke(S, st, x, y) {
+    if (!st) return 0;
+    if (y > S.groundY) y = S.groundY;
+    if (Math.abs(y - S.groundY) <= SNAP_GL * 0.5) y = S.groundY; // GLをなぞったらGLに乗せる
+    let added = 0;
+    let d = Math.hypot(x - st.last.x, y - st.last.y);
+    while (d >= SEG && S.nodes.length < MAX_NODES) {
+      const t = SEG / d;
+      const nx = st.last.x + (x - st.last.x) * t, ny = st.last.y + (y - st.last.y) * t;
+      // 他の線と交わる・近づくところは接合
+      let n = nearestNode(S, nx, ny, SNAP_NODE * 0.8, st.own);
+      if (n) mark(S, n, st.sid);
+      else n = splitOnStick(S, nx, ny, SNAP_STICK * 0.8, st.own, st.sid) || addNode(S, nx, ny, st.sid);
+      if (n !== st.last && n.sk.size >= 2 && Math.hypot(n.x - st.last.x, n.y - st.last.y) < SEG * 0.55 && movable(st, st.last)) {
+        mergeInto(S, st.last, n, st);
+        d = Math.hypot(x - st.last.x, y - st.last.y);
+        continue;
+      }
+      if (addStick(S, st.last, n, 0, st.sid)) added++;
+      st.own.add(n);
+      st.last = n;
+      d = Math.hypot(x - st.last.x, y - st.last.y);
+    }
+    st.lx = x; st.ly = y;
+    return added;
+  }
+  function endStroke(S, st) {
+    if (!st) return;
+    const sn = findSnap(S, st.lx, st.ly, st);
+    if (sn && sn.k !== 'ground') {
+      // 吸着先まで線を伸ばしてからつなぐ
+      if (Math.hypot(sn.x - st.last.x, sn.y - st.last.y) >= SEG) extendStroke(S, st, sn.x, sn.y);
+      const target = sn.n && S.nodes.includes(sn.n) ? sn : findSnap(S, sn.x, sn.y, st);
+      if (target && target.k !== 'ground') {
+        const n = resolveSnap(S, target, sn.x, sn.y, st.sid);
+        if (n === st.last) return;
+        if (Math.hypot(n.x - st.last.x, n.y - st.last.y) < SEG * 0.55 && movable(st, st.last)) mergeInto(S, st.last, n, st);
+        else addStick(S, st.last, n, 0, st.sid);
+        return;
+      }
+    }
+    const ex = sn ? sn.x : st.lx, ey = sn ? sn.y : st.ly;
+    const d = Math.hypot(ex - st.last.x, ey - st.last.y);
+    if (d < 1) return;
+    if (d < SEG * 0.55 && movable(st, st.last)) {
+      // 短すぎる部材は作らず、最後の接点を終点まで動かす
+      const n = st.last;
+      n.x = n.px = n.ax = ex; n.y = n.py = n.ay = ey;
+      if (ey >= S.groundY) S.events.push({ k: 'base', x: ex, y: ey });
+      for (const s of S.sticks) if (s.a === n || s.b === n) s.rest = Math.hypot(s.a.x - s.b.x, s.a.y - s.b.y);
+    } else if (d >= SEG * 0.55) {
+      const n = addNode(S, ex, ey, st.sid);
+      addStick(S, st.last, n, 0, st.sid);
+    }
+  }
+  function jointCount(S) { let c = 0; for (const n of S.nodes) if (n.sk.size >= 2) c++; return c; }
+  // 地面に届いていない部材（GLにつながっていない部品）を探す
+  function floating(S) {
+    const par = new Map();
+    for (const n of S.nodes) par.set(n, n);
+    const f = n => { while (par.get(n) !== n) { par.set(n, par.get(par.get(n))); n = par.get(n); } return n; };
+    for (const s of S.sticks) if (!s.broken) par.set(f(s.a), f(s.b));
+    const grounded = new Set();
+    for (const n of S.nodes) if (n.y >= S.groundY - 1) grounded.add(f(n));
+    const out = new Set();
+    for (const s of S.sticks) if (!grounded.has(f(s.a))) out.add(s);
+    return out;
+  }
+
+  // 竣工：基礎と接合部（剛接合）を作る
+  function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+  function rot(n, h, th) {
+    if (n.anchor) return;
+    const c = Math.cos(th), s = Math.sin(th), dx = n.x - h.x, dy = n.y - h.y;
+    n.x = h.x + dx * c - dy * s; n.y = h.y + dx * s + dy * c;
+  }
+  function jointErr(j) {
+    const h = j.hub, p = j.p, a = Math.atan2(p.y - h.y, p.x - h.x);
+    if (!j.q) return angDiff(a, j.rest);
+    const q = j.q;
+    return angDiff(angDiff(Math.atan2(q.y - h.y, q.x - h.x), a), j.rest);
+  }
+  // 角度拘束：ハブも反作用で動かし運動量を保つ
+  function solveJoint(j, k) {
+    const h = j.hub, p = j.p, q = j.q;
+    const e = jointErr(j) * k;
+    if (!q) { rot(p, h, -e); return; } // 基礎（地面に固定された角度）
+    if (p.anchor && q.anchor) return;
+    if (h.anchor || p.anchor || q.anchor) {
+      if (p.anchor) rot(q, h, -e);
+      else if (q.anchor) rot(p, h, e);
+      else { rot(p, h, e * 0.5); rot(q, h, -e * 0.5); }
+      return;
+    }
+    const px = p.x, py = p.y, qx = q.x, qy = q.y;
+    rot(p, h, e * 0.5); rot(q, h, -e * 0.5);
+    const cx = (p.x - px + q.x - qx) / 3, cy = (p.y - py + q.y - qy) / 3;
+    p.x -= cx; p.y -= cy; q.x -= cx; q.y -= cy; h.x -= cx; h.y -= cy;
+  }
+  // 重なり本数 → 実効強度倍率（頭打ち）
+  const OVER = [1, 1, 1.5, 1.75, 1.85];
+  const overMult = n => OVER[Math.max(1, Math.min(4, n))];
+  function dedupe(sticks) {
+    const out = [], seen = new Map();
+    for (const s of sticks) {
+      if (s.a === s.b) continue;
+      const k = s.a.id < s.b.id ? s.a.id + '_' + s.b.id : s.b.id + '_' + s.a.id;
+      const o = seen.get(k);
+      if (o) { for (const x of s.sids) o.sids.add(x); o.layers = o.sids.size; continue; }
+      seen.set(k, s); out.push(s);
+    }
+    return out;
+  }
+  // 重なっている部材をグループ化し、グループ内の節点を1つにまとめる
+  // （中点同士の距離8px以内・角度差15度以内）
+  function groupOverlaps(S) {
+    S.nodes.forEach((n, i) => n.id = i);
+    const ms = S.sticks.filter(s => s.kind === 0);
+    const gp = ms.map((_, i) => i);
+    const gf = i => { while (gp[i] !== i) { gp[i] = gp[gp[i]]; i = gp[i]; } return i; };
+    const info = ms.map(s => ({ mx: (s.a.x + s.b.x) / 2, my: (s.a.y + s.b.y) / 2, ang: Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) }));
+    const np = new Map(S.nodes.map(n => [n, n]));
+    const nf = n => { while (np.get(n) !== n) { np.set(n, np.get(np.get(n))); n = np.get(n); } return n; };
+    const MERGE = 10;
+    for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
+      const A = ms[i], B = ms[j];
+      if (A.a === B.a || A.a === B.b || A.b === B.a || A.b === B.b) continue; // 同じ線の隣どうしは別区間
+      if (Math.hypot(info[i].mx - info[j].mx, info[i].my - info[j].my) > 8) continue;
+      let d = Math.abs(info[i].ang - info[j].ang) % Math.PI;
+      d = Math.min(d, Math.PI - d);
+      if (d > Math.PI / 12) continue;
+      gp[gf(i)] = gf(j);
+      // 端点どうしを対応づけてまとめる
+      const d1 = Math.hypot(A.a.x - B.a.x, A.a.y - B.a.y) + Math.hypot(A.b.x - B.b.x, A.b.y - B.b.y);
+      const d2 = Math.hypot(A.a.x - B.b.x, A.a.y - B.b.y) + Math.hypot(A.b.x - B.a.x, A.b.y - B.a.y);
+      const pairs = d1 <= d2 ? [[A.a, B.a], [A.b, B.b]] : [[A.a, B.b], [A.b, B.a]];
+      for (const [u, v] of pairs) if (Math.hypot(u.x - v.x, u.y - v.y) <= MERGE) np.set(nf(u), nf(v));
+    }
+    // グループごとの重なり本数（各部材の重ね描き層の合計）
+    // 本数 = グループに関わった線（ストローク）の数
+    const gl = new Map();
+    ms.forEach((s, i) => { const r = gf(i); if (!gl.has(r)) gl.set(r, new Set()); for (const k of s.sids) gl.get(r).add(k); });
+    ms.forEach((s, i) => s.groupN = Math.max(1, gl.get(gf(i)).size));
+    // 節点を統合（位置は平均、地面に触れていれば地面）
+    const clusters = new Map();
+    for (const n of S.nodes) { const r = nf(n); if (!clusters.has(r)) clusters.set(r, []); clusters.get(r).push(n); }
+    const rep = new Map();
+    for (const [r, list] of clusters) {
+      if (list.length > 1) {
+        let x = 0, y = 0, ground = false;
+        for (const n of list) { x += n.x; y += n.y; if (n.y >= S.groundY - 1) ground = true; for (const k of n.sk) r.sk.add(k); }
+        r.x = r.px = x / list.length; r.y = r.py = ground ? S.groundY : y / list.length;
+      }
+      for (const n of list) rep.set(n, r);
+    }
+    for (const s of S.sticks) {
+      s.a = rep.get(s.a); s.b = rep.get(s.b);
+    }
+    S.nodes = [...clusters.keys()];
+    S.nodes.forEach((n, i) => n.id = i);
+    // まとめた結果、同じ区間になった部材は1本にし、グループの本数を引き継ぐ
+    const merged = [], seen = new Map();
+    for (const s of S.sticks) {
+      if (s.a === s.b) continue;
+      const k = s.a.id < s.b.id ? s.a.id + '_' + s.b.id : s.b.id + '_' + s.a.id;
+      const o = seen.get(k);
+      if (o) { o.groupN = Math.max(o.groupN || 1, s.groupN || 1); continue; }
+      seen.set(k, s); merged.push(s);
+    }
+    for (const s of merged) {
+      s.rest = Math.hypot(s.a.x - s.b.x, s.a.y - s.b.y);
+      s.mult = overMult(s.groupN || 1);
+    }
+    S.sticks = merged.filter(s => s.rest >= 2);
+  }
+  function finalize(S) {
+    groupOverlaps(S);
+    // 部材のない点を消す
+    const used = new Set();
+    for (const s of S.sticks) { used.add(s.a); used.add(s.b); }
+    S.nodes = S.nodes.filter(n => used.has(n));
+    for (const n of S.nodes) {
+      if (n.y >= S.groundY - 1) { n.anchor = true; n.ax = n.x; n.ay = S.groundY; n.y = S.groundY; }
+      n.px = n.x; n.py = n.y;
+    }
+    const adj = new Map();
+    for (const n of S.nodes) adj.set(n, []);
+    const mains = S.sticks.filter(s => s.kind === 0);
+    for (const s of mains) { adj.get(s.a).push(s.b); adj.get(s.b).push(s.a); }
+    S.joints = [];
+    const inc = new Map();
+    for (const n of S.nodes) inc.set(n, []);
+    for (const s of mains) { inc.get(s.a).push(s); inc.get(s.b).push(s); }
+    for (const n of S.nodes) {
+      const ss = inc.get(n);
+      for (let i = 0; i < ss.length; i++) for (let j = i + 1; j < ss.length; j++) {
+        const s1 = ss[i], s2 = ss[j];
+        const p = s1.a === n ? s1.b : s1.a, q = s2.a === n ? s2.b : s2.a;
+        if (p === q) continue;
+        const rest = angDiff(Math.atan2(q.y - n.y, q.x - n.x), Math.atan2(p.y - n.y, p.x - n.x));
+        // 同じ節点に集まる本数が増えても1か所あたりの強さは頭打ち
+        const d = ss.length;
+        const jm = overMult(d - 1) / (d - 1) * Math.min(s1.mult || 1, s2.mult || 1);
+        S.joints.push({ hub: n, p, q, s1, s2, rest, mult: jm, lf: Math.max(0.3, Math.min(1, Math.min(s1.rest, s2.rest) / SEG)), dmg: 0, broken: false, strain: 0 });
+      }
+      const up = n.anchor ? ss.filter(s => !(s.a === n ? s.b : s.a).anchor) : [];
+      if (n.anchor) for (const s1 of up) {
+        const p = s1.a === n ? s1.b : s1.a;
+        const bm = overMult(up.length) / up.length * (s1.mult || 1);
+        S.joints.push({ hub: n, p, q: null, s1, s2: s1, base: true, mult: bm, rest: Math.atan2(p.y - n.y, p.x - n.x), lf: Math.max(0.3, Math.min(1, s1.rest / SEG)), dmg: 0, broken: false, strain: 0 });
+      }
+    }
+    S.mainCount = mains.length;
+    S.jointCount = S.joints.length;
+    S.anchorCount = S.nodes.filter(n => n.anchor).length;
+    let minY = S.groundY, sumH = 0, minX = Infinity, maxX = -Infinity;
+    for (const n of S.nodes) { minY = Math.min(minY, n.y); sumH += S.groundY - n.y; minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x); }
+    S.h0 = S.groundY - minY;
+    S.w = S.nodes.length ? maxX - minX : 0;
+    // 土塁判定：低すぎる、または広く平たい
+    S.dorui = S.h0 < 70 || (S.w >= 180 && S.h0 / S.w < 0.3);
+    S.c0 = S.nodes.length ? sumH / S.nodes.length : 0;
+    S.finalized = true;
+  }
+
+  // 材料：主材は強い、接合部（曲げ）は弱い
+  let LIM = 0.04, JLIM = 0.07, JSTIFF = 0.9;
+  function tune(o) { if (o.LIM) LIM = o.LIM; if (o.JLIM) JLIM = o.JLIM; if (o.JSTIFF) JSTIFF = o.JSTIFF; }
+  function step(S, dt, gx, gy, gvx) {
+    const gY = S.groundY + gy;
+    const dt2 = G * dt * dt;
+    for (const n of S.nodes) {
+      if (n.anchor) { n.px = n.x; n.py = n.y; n.x = n.ax + gx; n.y = n.ay + gy; continue; }
+      const vx = (n.x - n.px) * 0.998, vy = (n.y - n.py) * 0.998;
+      n.px = n.x; n.py = n.y;
+      n.x += vx; n.y += vy + dt2;
+    }
+    const sticks = S.sticks;
+    for (let it = 0; it < ITER; it++) {
+      for (let i = 0; i < sticks.length; i++) {
+        const s = sticks[i];
+        if (s.broken) continue;
+        const a = s.a, b = s.b;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+        const k = (d - s.rest) / d;
+        const wa = a.anchor ? 0 : 1, wb = b.anchor ? 0 : 1;
+        const w = wa + wb;
+        if (!w) continue;
+        const ox = dx * k / w, oy = dy * k / w;
+        a.x += ox * wa; a.y += oy * wa;
+        b.x -= ox * wb; b.y -= oy * wb;
+      }
+      const J = S.joints;
+      for (let i = 0; i < J.length; i++) {
+        const j = J[i];
+        if (!j.broken) solveJoint(j, JSTIFF);
+      }
+      for (const n of S.nodes) {
+        if (!n.anchor && n.y > gY) {
+          n.y = gY;
+          // 地面との摩擦
+          const rel = (n.x - n.px) - gvx * dt;
+          n.x -= rel * 0.6;
+        }
+      }
+    }
+    // 損傷
+    const broke = [];
+    for (const s of sticks) {
+      if (s.broken) continue;
+      const d = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
+      const strain = Math.abs(d - s.rest) / s.rest;
+      s.strain = strain;
+      if (strain > LIM) {
+        s.dmg += (strain - LIM) / LIM * dt * 9 / (s.mult || 1);
+        if (s.dmg >= 1) { s.broken = true; broke.push(s); }
+      }
+    }
+    for (const j of S.joints) {
+      if (j.broken) continue;
+      if (j.s1.broken || j.s2.broken) { j.broken = true; continue; }
+      const e = Math.abs(jointErr(j)) * j.lf;
+      j.strain = e;
+      if (e > JLIM) {
+        j.dmg += (e - JLIM) / JLIM * dt * 9 / (j.mult || 1);
+        if (j.dmg >= 1) { j.broken = true; broke.push(j); }
+      }
+    }
+    return broke;
+  }
+
+  // 倒壊判定用
+  function measure(S) {
+    let sumH = 0, minY = S.groundY;
+    for (const n of S.nodes) { sumH += S.groundY - n.y; minY = Math.min(minY, n.y); }
+    const c = S.nodes.length ? sumH / S.nodes.length : 0;
+    let brokenMain = 0;
+    for (const s of S.sticks) if (s.kind === 0 && s.broken) brokenMain++;
+    let brokenJ = 0;
+    for (const j of S.joints) if (j.broken) brokenJ++;
+    return {
+      brokenJ,
+      cRatio: S.c0 > 1 ? c / S.c0 : 0,
+      hRatio: S.h0 > 1 ? (S.groundY - minY) / S.h0 : 0,
+      brokenMain, brokenRatio: S.mainCount ? brokenMain / S.mainCount : 1,
+    };
+  }
+
+  // 震度表（a:振幅px f:周波数 gal:表示用）
+  const LEVELS = [
+    { n: '1', a: 1.2, f: 1.6, gal: 1 },
+    { n: '2', a: 2.5, f: 1.7, gal: 4 },
+    { n: '3', a: 4.5, f: 1.8, gal: 12 },
+    { n: '4', a: 7, f: 1.9, gal: 40 },
+    { n: '5弱', a: 10, f: 2.0, gal: 110 },
+    { n: '5強', a: 13, f: 2.1, gal: 200 },
+    { n: '6弱', a: 17, f: 2.2, gal: 350 },
+    { n: '6強', a: 21, f: 2.3, gal: 600 },
+    { n: '7', a: 26, f: 2.4, gal: 900 },
+    { n: '8', a: 32, f: 2.5, gal: 1600, ex: '想定外' },
+    { n: '9', a: 40, f: 2.6, gal: 3200, ex: '観測史上なし' },
+    { n: '10', a: 50, f: 2.8, gal: 7000, ex: '地殻崩壊' },
+    { n: '∞', a: 64, f: 3.0, gal: Infinity, ex: '測定不能' },
+  ];
+  const LEVEL_TIME = 3.6;
+  // 地面の動き（t:その震度での経過秒）
+  function ground(L, t, seed) {
+    const env = Math.min(1, t / 0.6) * Math.min(1, Math.max(0, (LEVEL_TIME - t) / 0.5));
+    const w = 2 * Math.PI * L.f;
+    const x = L.a * env * (0.72 * Math.sin(w * t) + 0.28 * Math.sin(w * 1.73 * t + seed));
+    const y = L.a * 0.22 * env * Math.sin(w * 1.31 * t + seed * 2);
+    const vx = L.a * env * (0.72 * w * Math.cos(w * t) + 0.28 * w * 1.73 * Math.cos(w * 1.73 * t + seed));
+    return { x, y, vx, env };
+  }
+
+  return { overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, ground };
+})();
+if (typeof module !== 'undefined') module.exports = Phys;
+
+</script>
+<script>
+(() => {
+'use strict';
+const GAME_URL = 'https://zirihinit.github.io/games/kenchikushi/';
+const OTHER_URL = 'https://zirihinit.github.io/games/';
+const W = 360, PDT = 1 / 240, PX2M = 0.03, DRAW_TIME = 30, TOP = 116;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), cv = $('cv'), ctx = cv.getContext('2d');
+let H = 640, GY = 500, scale = 1, dpr = Math.min(2, window.devicePixelRatio || 1);
+
+function resize() {
+  const iw = window.innerWidth, ih = window.innerHeight;
+  H = Math.round(Math.min(800, Math.max(600, W * ih / iw)));
+  scale = Math.min(iw / W, ih / H);
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  stage.style.transform = `scale(${scale})`;
+  cv.width = Math.round(W * scale * dpr); cv.height = Math.round(H * scale * dpr);
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+}
+window.addEventListener('resize', resize);
+resize();
+
+// ---------- 乱数 ----------
+let seedN = 1;
+const rnd = () => { seedN = (seedN * 16807) % 2147483647; return seedN / 2147483647; };
+const R = (a, b) => a + Math.random() * (b - a);
+
+// ---------- サウンド（すべて合成：ノイズと低音のみ） ----------
+const SE = (() => {
+  let AC = null, master, white, brown, rumbleG, rumbleF, pencilG, muted = false;
+  const last = {};
+  function init() {
+    if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.9;
+    const comp = AC.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(AC.destination);
+    const len = AC.sampleRate * 2;
+    white = AC.createBuffer(1, len, AC.sampleRate);
+    brown = AC.createBuffer(1, len, AC.sampleRate);
+    const w = white.getChannelData(0), b = brown.getChannelData(0);
+    let l = 0;
+    for (let i = 0; i < len; i++) { w[i] = Math.random() * 2 - 1; l = (l + 0.02 * w[i]) / 1.02; b[i] = l * 3.5; }
+    // 地鳴り
+    const rs = AC.createBufferSource(); rs.buffer = brown; rs.loop = true;
+    rumbleF = AC.createBiquadFilter(); rumbleF.type = 'lowpass'; rumbleF.frequency.value = 120;
+    rumbleG = AC.createGain(); rumbleG.gain.value = 0;
+    rs.connect(rumbleF); rumbleF.connect(rumbleG); rumbleG.connect(master); rs.start();
+    // 鉛筆
+    const ps = AC.createBufferSource(); ps.buffer = white; ps.loop = true;
+    const pf = AC.createBiquadFilter(); pf.type = 'bandpass'; pf.frequency.value = 3200; pf.Q.value = 0.7;
+    pencilG = AC.createGain(); pencilG.gain.value = 0;
+    ps.connect(pf); pf.connect(pencilG); pencilG.connect(master); ps.start();
+  }
+  function noise({ type = 'bandpass', f = 1000, q = 1, dur = 0.1, g = 0.5, f2, delay = 0, brownish }) {
+    if (!AC || muted) return;
+    const t = AC.currentTime + delay;
+    const s = AC.createBufferSource(); s.buffer = brownish ? brown : white;
+    const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.setValueAtTime(f, t); fl.Q.value = q;
+    if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    const gn = AC.createGain(); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(fl); fl.connect(gn); gn.connect(master);
+    s.start(t, Math.random() * 1.5); s.stop(t + dur + 0.05);
+  }
+  function boom(f0, f1, dur, g, delay = 0) {
+    if (!AC || muted) return;
+    const t = AC.currentTime + delay;
+    const o = AC.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const gn = AC.createGain(); gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + 0.01);
+    gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const throttle = (k, ms) => { const n = performance.now(); if (last[k] && n - last[k] < ms) return false; last[k] = n; return true; };
+  return {
+    init,
+    get muted() { return muted; },
+    toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : 0.9; return muted; },
+    rumble(level, env) {
+      if (!AC) return;
+      const t = AC.currentTime;
+      rumbleG.gain.setTargetAtTime(muted ? 0 : Math.min(1.1, 0.12 + level * 0.09) * env, t, 0.08);
+      rumbleF.frequency.setTargetAtTime(90 + level * 22, t, 0.2);
+    },
+    pencil(v) { if (AC) pencilG.gain.setTargetAtTime(muted ? 0 : Math.min(0.09, v * 0.012), AC.currentTime, 0.03); },
+    crack() {
+      if (!throttle('crack', 45)) return;
+      noise({ f: R(1800, 3600), q: 1.4, dur: 0.07, g: 0.55 });
+      noise({ type: 'lowpass', f: 700, dur: 0.16, g: 0.5 });
+      boom(R(140, 200), 60, 0.12, 0.35);
+    },
+    creak() { if (throttle('creak', 90)) noise({ f: R(500, 900), q: 9, dur: 0.18, g: 0.25 }); },
+    slam(power) {
+      boom(120, 34, 0.9, 0.9);
+      noise({ type: 'lowpass', f: 900, f2: 120, dur: 0.5 + power * 0.08, g: 0.7, brownish: true });
+    },
+    stamp() { noise({ type: 'lowpass', f: 600, dur: 0.1, g: 0.8 }); boom(170, 55, 0.16, 0.6); },
+    tick() { noise({ f: 1500, q: 5, dur: 0.035, g: 0.4 }); },
+    collapse() {
+      noise({ type: 'lowpass', f: 3200, f2: 140, dur: 1.9, g: 1, brownish: false });
+      noise({ type: 'lowpass', f: 500, f2: 60, dur: 2.4, g: 0.9, brownish: true, delay: 0.05 });
+      boom(80, 24, 1.6, 1);
+      for (let i = 0; i < 6; i++) noise({ f: R(1500, 4000), q: 1.5, dur: 0.08, g: 0.4, delay: 0.1 + i * R(0.08, 0.2) });
+    },
+    dust() { if (throttle('dust', 300)) noise({ type: 'lowpass', f: 400, dur: 0.6, g: 0.35, brownish: true }); },
+    survive() { noise({ type: 'highpass', f: 2500, dur: 0.5, g: 0.15 }); boom(220, 110, 0.4, 0.25); },
+    win() {
+      boom(60, 20, 3, 1);
+      noise({ type: 'lowpass', f: 200, f2: 4000, dur: 2.2, g: 0.8, brownish: true });
+      noise({ type: 'highpass', f: 3000, dur: 3, g: 0.25, delay: 1 });
+    },
+  };
+})();
+const vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+
+// ---------- 状態 ----------
+let state = 'title';
+let S = null, strokes = [], curStroke = null, curPts = null, drawing = false;
+let drawT = DRAW_TIME, drawStarted = false, lastTick = 99;
+let li = 0, lt = 0, phaseT = 0, simAcc = 0, timeScale = 1, seed = 1.3;
+let g = { x: 0, y: 0, vx: 0, env: 0 };
+let survived = -1, collapsedAt = null, maxGal = 0, breaks = 0, jbreaks = 0, won = false;
+let shakeX = 0, shakeY = 0, kick = 0, camRot = 0, camY = 0;
+let parts = [], debris = [], cracks = [], skyline = [], seis = [];
+let heatS = new Float32Array(0);
+let titleS = null, titleT = 0;
+let stats = { mem: 0, base: 0, jnt: 0, len: 0 };
+let speed = 1;
+try { speed = localStorage.getItem('k2d_speed') === '2' ? 2 : 1; } catch (e) {}
+let pops = [], snapPrev = null, floatSet = new Set(), baseFxT = 0;
+const LV = Phys.LEVELS;
+
+function makeSkyline() {
+  skyline = [];
+  let x = -10;
+  while (x < W + 10) {
+    const w = R(22, 46), h = R(60, 190);
+    skyline.push({ x, w, h, tilt: 0, vt: 0, dir: Math.random() < 0.5 ? -1 : 1, thr: 6 + Math.floor(R(0, 5)), gone: false, win: Math.random() < 0.5 });
+    x += w + R(2, 10);
+  }
+}
+
+// ---------- 建物を作る ----------
+function rebuild() {
+  S = Phys.create(GY);
+  for (const pts of strokes) {
+    const st = Phys.beginStroke(S, pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) Phys.extendStroke(S, st, pts[i][0], pts[i][1]);
+    Phys.endStroke(S, st);
+  }
+  S.events = []; // 作り直しでは演出を出さない
+  floatSet = Phys.floating(S);
+  updateStats();
+}
+function updateStats() {
+  let len = 0;
+  for (const s of S.sticks) len += s.rest;
+  const used = new Set();
+  for (const s of S.sticks) { used.add(s.a); used.add(s.b); }
+  let base = 0;
+  for (const n of used) if (n.y >= GY - 1) base++;
+  // 接合部 = 2本以上の線が共有している接点
+  const jn = Phys.jointCount(S);
+  const prev = stats;
+  stats = { mem: S.sticks.length, base, jnt: jn, len: len * PX2M };
+  $('sMem').textContent = stats.mem;
+  setCount('sJoint', jn + 'か所', jn > prev.jnt);
+  setCount('sBase', base + 'か所', base > prev.base);
+  $('sLen').textContent = stats.len.toFixed(1) + 'm';
+  const mat = Math.max(0, 1 - S.nodes.length / Phys.MAX_NODES);
+  $('sMat').textContent = Math.round(mat * 100) + '%';
+  $('sMat').style.color = mat < 0.15 ? 'var(--acc)' : '';
+  $('sBase').style.color = (base === 0 && S.sticks.length) ? 'var(--acc)' : '';
+  $('bDone').disabled = S.sticks.length < 3;
+  $('bUndo').disabled = !strokes.length;
+}
+function setCount(id, txt, up) {
+  const el = $(id);
+  if (el.textContent === txt) return;
+  el.textContent = txt;
+  if (up) restart(el, 'bump');
+}
+// 接合・基礎ができた瞬間の演出
+function drainEvents() {
+  if (!S || !S.events.length) return;
+  const now = performance.now();
+  for (const ev of S.events) {
+    if (ev.k === 'joint') {
+      pops.push({ k: 'joint', x: ev.x, y: ev.y, t: 0, text: '接合+1' });
+      SE.stamp(); vib(15);
+    } else if (ev.k === 'base') {
+      const txt = now - baseFxT > 260;
+      if (txt) baseFxT = now;
+      pops.push({ k: 'base', x: ev.x, y: ev.y, t: 0, text: txt ? '基礎+1' : '' });
+    }
+  }
+  S.events = [];
+  if (pops.length > 60) pops.splice(0, pops.length - 60);
+}
+
+// ---------- 画面切り替え ----------
+function show(id, on) { $(id).hidden = !on; $(id).classList.toggle('hide', !on); }
+function toTitle() {
+  state = 'title';
+  ['dhud', 'dbtns', 'qhud', 'result'].forEach(id => show(id, false));
+  show('title', true);
+  buildTitleHouse();
+  const best = loadBest();
+  $('tBest').textContent = best ? '最高記録　' + best : '最高記録　－';
+}
+// 前回の診断の表示・数値・物理状態をすべて初期状態に戻す
+function resetAll() {
+  if (drawing) { drawing = false; SE.pencil(0); }
+  strokes = []; curStroke = null; curPts = null;
+  S = null; heatS = new Float32Array(0);
+  li = 0; lt = 0; phaseT = 0; simAcc = 0; timeScale = 1;
+  g = { x: 0, y: 0, vx: 0, env: 0 };
+  survived = -1; collapsedAt = null; maxGal = 0; breaks = 0; jbreaks = 0; won = false; lastResult = null;
+  parts = []; debris = []; cracks = []; seis = []; pops = []; snapPrev = null; floatSet = new Set();
+  shakeX = shakeY = kick = camRot = camY = 0;
+  stats = { mem: 0, base: 0, jnt: 0, len: 0 };
+  SE.rumble(0, 0);
+  // スタンプ・震度バナー・フラッシュ
+  const st = $('stamp'); st.classList.remove('go', 'stay'); st.style.opacity = '';
+  $('stT').textContent = '竣工'; $('stS').textContent = 'APPROVED';
+  $('banner').classList.remove('go'); $('bn').textContent = '1'; $('bx').textContent = '';
+  const f = $('flash'); f.style.transition = 'none'; f.style.opacity = 0;
+  // 診断の数値
+  setLevelHud(-1);
+  $('qgal').textContent = '0 gal'; $('qgal').style.color = '';
+  $('qbrk').textContent = '0';
+  $('qdmg').textContent = '0%'; $('qdmg').style.color = '';
+  $('qsink').textContent = '0%';
+  // 結果
+  ['rHead', 'rTitle', 'rCm', 'rnew'].forEach(id => $(id).textContent = '');
+  ['rMem', 'rBrk', 'rBase', 'rGal'].forEach(id => $(id).textContent = '0');
+  $('rDmg').textContent = '0%'; $('rWhy').textContent = ''; $('rWhy').hidden = true;
+  $('bShare').href = '#';
+  show('warn', false); $('speed').hidden = true;
+  // 設計中のカウンタ
+  $('sMem').textContent = '0'; $('sJoint').textContent = '0か所'; $('sBase').textContent = '0か所';
+  $('sLen').textContent = '0.0m'; $('sMat').textContent = '100%';
+}
+function startDraw(keep) {
+  const keepStrokes = keep ? strokes : null;
+  resetAll();
+  GY = H - 140;
+  state = 'draw';
+  if (keepStrokes) strokes = keepStrokes;
+  drawT = DRAW_TIME; drawStarted = false; lastTick = 99;
+  makeSkyline();
+  rebuild();
+  show('title', false); show('result', false); show('qhud', false);
+  show('dhud', true); show('dbtns', true);
+  $('dtime').textContent = DRAW_TIME.toFixed(1); $('dtime').classList.remove('warn');
+  $('dbar').style.transform = 'scaleX(1)';
+  $('dhint').style.opacity = 1;
+}
+function finishDraw() {
+  if (drawing) endPen();
+  if (!S || S.sticks.length < 3) { toast('部材が足りません'); return; }
+  if (Phys.jointCount(S) === 0) { state = 'warn'; show('warn', true); return; }
+  startTest();
+}
+$('bRedraw').onclick = () => {
+  show('warn', false); state = 'draw';
+  if (drawT <= 0) { drawT = DRAW_TIME; drawStarted = false; $('dtime').classList.remove('warn'); $('dtime').textContent = DRAW_TIME.toFixed(1); $('dbar').style.transform = 'scaleX(1)'; lastTick = 99; }
+};
+$('bForce').onclick = () => { show('warn', false); startTest(); };
+function startTest() {
+  rebuild();
+  Phys.finalize(S);
+  heatS = new Float32Array(S.sticks.length);
+  state = 'settle'; phaseT = 0; simAcc = 0; timeScale = 1; li = 0; lt = 0;
+  survived = -1; collapsedAt = null; maxGal = 0; breaks = 0; jbreaks = 0; won = false;
+  parts = []; debris = []; cracks = []; seis = [];
+  seed = R(0, 6); camY = 0;
+  show('dhud', false); show('dbtns', false); show('result', false); show('warn', false);
+  show('qhud', true); $('speed').hidden = false;
+  setLevelHud(-1);
+  stamp('竣工', 'APPROVED', false);
+  SE.stamp(); vib(30);
+}
+function setLevelHud(i) {
+  $('qlvn').textContent = i < 0 ? '0' : LV[i].n;
+  $('qex').textContent = i >= 0 && LV[i].ex ? LV[i].ex : '';
+}
+function startLevel(i) {
+  li = i; lt = 0; state = 'quake'; phaseT = 0;
+  setLevelHud(i);
+  const L = LV[i];
+  $('bn').textContent = L.n; $('bx').textContent = L.ex || '';
+  restart($('banner'), 'go');
+  SE.slam(i); vib(i > 6 ? [80, 40, 120] : 50);
+  kick = 4 + i * 1.5;
+  if (i >= 8) flash(0.5);
+}
+function stamp(t, s, stay) {
+  $('stT').textContent = t; $('stS').textContent = s;
+  const el = $('stamp'); el.classList.remove('go', 'stay'); void el.offsetWidth; el.classList.add(stay ? 'stay' : 'go');
+}
+function restart(el, c) { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
+function flash(a) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .5s'; f.style.opacity = 0; }
+let toastT = 0;
+function toast(m) { const t = $('toast'); t.textContent = m; t.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => t.style.opacity = 0, 1400); }
+
+// ---------- 入力 ----------
+function toWorld(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+let lastPen = null;
+cv.addEventListener('pointerdown', e => {
+  SE.init();
+  if (state !== 'draw' || drawT <= 0) return;
+  const [x, y] = toWorld(e);
+  if (y < TOP || y > GY + 40 || x < 4 || x > W - 4) return;
+  if (S.nodes.length >= Phys.MAX_NODES) { toast('資材がありません'); return; }
+  cv.setPointerCapture && cv.setPointerCapture(e.pointerId);
+  if (!drawStarted) { drawStarted = true; $('dhint').style.opacity = 0; }
+  drawing = true;
+  const p = [Math.max(4, Math.min(W - 4, x)), Math.min(GY, y)];
+  curPts = [p];
+  curStroke = Phys.beginStroke(S, p[0], p[1]);
+  lastPen = { x: p[0], y: p[1], t: performance.now() };
+  drainEvents(); floatSet = Phys.floating(S); updateStats();
+});
+cv.addEventListener('pointermove', e => {
+  if (state !== 'draw') return;
+  const [x0, y0] = toWorld(e);
+  const x = Math.max(4, Math.min(W - 4, x0)), y = Math.max(TOP, Math.min(GY, y0));
+  // スナップの予告（どこにつながるか）
+  snapPrev = (y0 >= TOP && y0 <= GY + 40) ? Phys.findSnap(S, x, y, curStroke) : null;
+  if (!drawing) return;
+  curPts.push([x, y]);
+  Phys.extendStroke(S, curStroke, x, y);
+  const now = performance.now();
+  const v = Math.hypot(x - lastPen.x, y - lastPen.y) / Math.max(1, now - lastPen.t);
+  SE.pencil(v * 6);
+  lastPen = { x, y, t: now };
+  if (S.nodes.length >= Phys.MAX_NODES) { endPen(); toast('資材を使い切りました'); return; }
+  drainEvents(); floatSet = Phys.floating(S);
+  updateStats();
+});
+cv.addEventListener('pointerleave', () => { if (!drawing) snapPrev = null; });
+function endPen() {
+  if (!drawing) return;
+  drawing = false; SE.pencil(0);
+  Phys.endStroke(S, curStroke);
+  drainEvents();
+  if (curPts.length > 1) strokes.push(curPts);
+  curPts = null; curStroke = null; snapPrev = null;
+  rebuild(); // 記録した点から作り直して「戻す」と同じ形にそろえる
+}
+cv.addEventListener('pointerup', endPen);
+cv.addEventListener('pointercancel', endPen);
+
+$('bStart').onclick = () => { SE.init(); startDraw(false); };
+$('bUndo').onclick = () => { strokes.pop(); rebuild(); };
+$('bClear').onclick = () => { strokes = []; pops = []; rebuild(); };
+$('bDone').onclick = () => { SE.init(); finishDraw(); };
+$('bRetry').onclick = () => { SE.init(); startTest(); };
+$('bAgain').onclick = () => { SE.init(); startDraw(false); };
+$('bStart').onclick = () => { SE.init(); startDraw(false); };
+function applySpeed() {
+  $('speed').textContent = speed === 2 ? '×2' : '×1';
+  $('speed').classList.toggle('on', speed === 2);
+  stage.classList.toggle('fast', speed === 2);
+}
+$('speed').onclick = () => {
+  speed = speed === 2 ? 1 : 2;
+  try { localStorage.setItem('k2d_speed', String(speed)); } catch (e) {}
+  applySpeed();
+};
+applySpeed();
+$('mute').onclick = () => { SE.init(); $('mute').textContent = SE.toggle() ? 'SOUND OFF' : 'SOUND ON'; };
+
+// ---------- 記録 ----------
+function loadBest() { try { return localStorage.getItem('k2d_best_label') || ''; } catch (e) { return ''; } }
+function saveBest(score, label) {
+  try {
+    const b = parseFloat(localStorage.getItem('k2d_best') || '-9');
+    if (score > b) { localStorage.setItem('k2d_best', score); localStorage.setItem('k2d_best_label', label); return true; }
+  } catch (e) {}
+  return false;
+}
+
+// ---------- 破断の演出 ----------
+function onBreak(b) {
+  if (!b.hub) {
+    breaks++;
+    const a = b.a, c = b.b;
+    const mx = (a.x + c.x) / 2, my = (a.y + c.y) / 2;
+    const len = Math.hypot(c.x - a.x, c.y - a.y);
+    debris.push({ x: mx, y: my, vx: ((a.x - a.px) + (c.x - c.px)) * 120 + R(-60, 60), vy: ((a.y - a.py) + (c.y - c.py)) * 120 - R(40, 160),
+      ang: Math.atan2(c.y - a.y, c.x - a.x), va: R(-12, 12), len: len * 0.7, life: 2.4 });
+    for (let i = 0; i < 7; i++) parts.push({ k: 'spark', x: mx, y: my, vx: R(-260, 260), vy: R(-300, 80), life: R(0.25, 0.5), m: R(0.25, 0.5) });
+    SE.crack(); kick = Math.max(kick, 3);
+    if (breaks % 3 === 1) vib(25);
+  } else {
+    jbreaks++;
+    const h = b.hub;
+    for (let i = 0; i < 3; i++) parts.push({ k: 'spark', x: h.x, y: h.y, vx: R(-160, 160), vy: R(-200, 40), life: R(0.15, 0.3), m: 0.3 });
+    SE.creak();
+  }
+}
+function dustBurst(x, y, n, spread) {
+  for (let i = 0; i < n; i++) parts.push({ k: 'dust', x: x + R(-spread, spread), y: y - R(0, 6), vx: R(-50, 50), vy: R(-50, -8), r: R(5, 14), life: R(0.8, 1.6), m: 1.6 });
+}
+
+// ---------- 物理を進める ----------
+function simulate(dt, motion) {
+  simAcc += dt * timeScale;
+  let n = 0;
+  while (simAcc >= PDT) {
+    simAcc -= PDT;
+    if (++n > 24) { simAcc = 0; break; }
+    if (motion) { lt += PDT; g = Phys.ground(LV[li], lt, seed); }
+    else g = { x: g.x * 0.96, y: g.y * 0.96, vx: 0, env: 0 };
+    const br = Phys.step(S, PDT, g.x, g.y, g.vx);
+    for (const b of br) onBreak(b);
+  }
+}
+function isCollapsed(m) { return m.cRatio < 0.55 || m.brokenRatio > 0.4; }
+
+function update(dt) {
+  titleT += dt;
+  if (state === 'draw') {
+    if (drawStarted && drawT > 0) {
+      drawT = Math.max(0, drawT - dt);
+      $('dtime').textContent = drawT.toFixed(1);
+      $('dbar').style.transform = `scaleX(${drawT / DRAW_TIME})`;
+      const sec = Math.ceil(drawT);
+      if (drawT <= 5) {
+        $('dtime').classList.add('warn');
+        if (sec !== lastTick) { lastTick = sec; SE.tick(); }
+      }
+      if (drawT <= 0) { finishDraw(); if (state === 'draw') toast('部材が足りません。もう一度'), startDraw(false); }
+    }
+  } else if (state === 'settle') {
+    phaseT += dt;
+    simulate(dt, false);
+    if (phaseT > 1.5) {
+      const m = Phys.measure(S);
+      if (isCollapsed(m)) onCollapse(-1); else startLevel(0);
+    }
+  } else if (state === 'quake') {
+    simulate(dt, true);
+    const L = LV[li];
+    const gal = L.gal === Infinity ? Infinity : Math.round(L.gal * Math.abs(g.x) / Math.max(0.01, L.a) * (0.85 + Math.random() * 0.3));
+    if (gal > maxGal) maxGal = gal;
+    if (lt >= Phys.LEVEL_TIME) { state = 'gap'; phaseT = 0; }
+    const m = Phys.measure(S);
+    hudQuake(m, gal);
+    if (isCollapsed(m)) onCollapse(li);
+  } else if (state === 'gap') {
+    phaseT += dt;
+    simulate(dt, false);
+    const m = Phys.measure(S);
+    hudQuake(m, 0);
+    if (isCollapsed(m)) onCollapse(li);
+    else if (phaseT > 0.25 && survived < li) {
+      survived = li;
+      if (li === LV.length - 1) { onWin(); }
+      else { SE.survive(); }
+    } else if (phaseT > 1.0) startLevel(li + 1);
+  } else if (state === 'collapse') {
+    phaseT += dt;
+    if (phaseT > 1.3) timeScale = Math.min(1, timeScale + dt * 1.5);
+    simulate(dt, li >= 0 && collapsedAt >= 0);
+    const m = Phys.measure(S);
+    hudQuake(m, 0);
+    if (phaseT > 3.4 && $('result').hidden) showResult();
+  } else if (state === 'win') {
+    phaseT += dt;
+    simulate(dt, false);
+    if (phaseT > 3.6 && $('result').hidden) showResult();
+  }
+  // 揺れの音とカメラ
+  const env = (state === 'quake' || (state === 'collapse' && collapsedAt >= 0)) ? g.env : 0;
+  SE.rumble(li, env);
+  const L = LV[li] || LV[0];
+  const amp = env * (L.a * 0.25 + (li >= 8 ? (li - 7) * 3 : 0));
+  kick *= Math.pow(0.02, dt);
+  shakeX = (Math.random() - 0.5) * (amp + kick) * 0.8;
+  shakeY = (Math.random() - 0.5) * (amp + kick) * 0.6;
+  camRot = li >= 10 && env > 0 ? Math.sin(titleT * 13) * 0.012 * env * (li - 9) : camRot * 0.9;
+  // 地面の砂ぼこり・地割れ
+  if ((state === 'quake') && li >= 4 && Math.random() < (li - 3) * 0.06 * g.env) {
+    dustBurst(R(0, W), GY + g.y, 1, 4);
+  }
+  if (state === 'quake' && li >= 8 && Math.random() < 0.02 * (li - 7)) addCrack();
+  if (state === 'quake') { seis.push(g.x); if (seis.length > 150) seis.shift(); }
+  // 背景のビル
+  for (const b of skyline) {
+    if (b.gone) continue;
+    if ((state === 'quake' && li >= b.thr) || (state === 'win')) b.vt += dt * 0.9 * b.dir * (1 + Math.abs(b.tilt) * 3);
+    b.tilt += b.vt * dt;
+    if (Math.abs(b.tilt) > 1.45) { b.gone = true; dustBurst(b.x + b.w / 2 + b.dir * b.h * 0.6, GY - 30, 10, 30); SE.dust(); }
+  }
+  // 結果表示中は残骸が見える位置までカメラを上げる
+  const camT = state === 'result' ? Math.min(0, (H - $('result').offsetHeight + 6) - GY) : 0;
+  camY += (camT - camY) * Math.min(1, dt * 5);
+  for (const p of pops) p.t += dt;
+  pops = pops.filter(p => p.t < 0.9);
+  // 粒子
+  for (const p of parts) {
+    p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.k === 'spark') { p.vy += 900 * dt; } else { p.vx *= 0.97; p.vy *= 0.97; p.r += dt * 10; }
+  }
+  parts = parts.filter(p => p.life > 0);
+  if (parts.length > 400) parts.splice(0, parts.length - 400);
+  for (const d of debris) {
+    d.life -= dt; d.vy += 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.ang += d.va * dt;
+    const gy = GY + g.y - Math.abs(Math.sin(d.ang)) * d.len / 2;
+    if (d.y > gy) { d.y = gy; d.vy *= -0.3; d.vx *= 0.6; d.va *= 0.5; }
+  }
+  debris = debris.filter(d => d.life > 0);
+  if (state === 'title' && titleS) {
+    const t = titleT % 6;
+    const gg = t < Phys.LEVEL_TIME ? Phys.ground(LV[2], t, 1) : { x: 0, y: 0, vx: 0 };
+    for (let i = 0; i < 4; i++) Phys.step(titleS, PDT, gg.x, gg.y, gg.vx);
+  }
+}
+function addCrack() {
+  let x = R(10, W - 10), y = GY + 2;
+  const pts = [[x, y]];
+  const n = 4 + Math.floor(R(0, 6));
+  for (let i = 0; i < n; i++) { x += R(-14, 14); y += R(6, 18); pts.push([x, y]); }
+  cracks.push({ pts, w: R(1, 2.5) + (li - 7) * 0.6 });
+  if (cracks.length > 40) cracks.shift();
+}
+function hudQuake(m, gal) {
+  $('qgal').textContent = (gal === Infinity ? '∞' : gal) + ' gal';
+  $('qgal').style.color = (gal === Infinity || gal > 300) ? 'var(--acc)' : '';
+  $('qbrk').textContent = breaks + jbreaks;
+  const dmg = Math.round(100 * (m.brokenMain + m.brokenJ * 0.5) / Math.max(1, S.mainCount + S.jointCount * 0.5));
+  $('qdmg').textContent = dmg + '%';
+  $('qdmg').style.color = dmg > 20 ? 'var(--acc)' : '';
+  $('qsink').textContent = Math.max(0, Math.round((1 - m.cRatio) * 100)) + '%';
+}
+function onCollapse(i) {
+  state = 'collapse'; phaseT = 0; collapsedAt = i;
+  timeScale = 0.3;
+  stamp('倒壊', 'COLLAPSED', true);
+  SE.collapse(); vib([200, 60, 300]);
+  flash(0.35); kick = 14;
+  let cx = 0; for (const n of S.nodes) cx += n.x; cx /= Math.max(1, S.nodes.length);
+  dustBurst(cx, GY, 40, 90);
+}
+function onWin() {
+  won = true; state = 'win'; phaseT = 0;
+  SE.win(); vib([300, 100, 500]);
+  flash(1);
+  stamp('合格', 'BEYOND MEASURE', true);
+  for (let i = 0; i < 18; i++) addCrack();
+  for (const b of skyline) if (!b.gone) b.vt = b.dir * R(2, 5);
+}
+
+// ---------- 結果 ----------
+const RANKS = [
+  { max: 1, t: '段ボール職人', c: '家具のほうが丈夫です。' },
+  { max: 3, t: '違法建築の匠', c: '検査の日だけは立っていました。' },
+  { max: 5, t: '旧耐震の人', c: '昭和の基準なら、ぎりぎりセーフ。' },
+  { max: 7, t: '一級建築士（仮）', c: '現行の基準に、あと一歩。' },
+  { max: 8, t: '耐震等級3', c: '最高等級。地震保険がちょっと安くなる。' },
+  { max: 10, t: '免震の鬼', c: 'この揺れは、もう地震ではありません。' },
+  { max: 12, t: '国家機密建築士', c: '人類の想定を超えました。' },
+];
+// 称号の並び（下→上）。最上位は震度∞生存
+const TIERS = [...RANKS, { t: '神の設計図', c: '地球のほうが先に壊れました。' }];
+const T_KYU = 2, T_TOKYU3 = 4, T_KOKKA = 6, T_GOD = 7;
+const DORUI = { t: '土塁の匠', c: 'それは家ではなく、土塁です。' };
+function damagePct() {
+  const m = Phys.measure(S);
+  return Math.round(100 * (m.brokenMain + m.brokenJ * 0.5) / Math.max(1, S.mainCount + S.jointCount * 0.5));
+}
+// 倒壊した震度で決めた称号に、損傷率・土塁・高さの上限をかける
+function decideTitle(tier, pct) {
+  if (S.dorui && tier > T_KYU) return { t: DORUI.t, c: DORUI.c, why: '' };
+  const dmgCap = pct <= 10 ? T_GOD : pct <= 25 ? T_KOKKA : pct <= 40 ? T_KOKKA - 1 : T_TOKYU3;
+  const hCap = S.h0 >= 130 ? T_GOD : S.h0 >= 100 ? T_GOD - 1 : T_TOKYU3 - 1;
+  const fin = Math.min(tier, dmgCap, hCap);
+  let why = '';
+  if (fin < tier) why = dmgCap <= hCap ? `損傷率${pct}%のため称号はここまで` : '高さ不足のため称号はここまで';
+  return { t: TIERS[fin].t, c: TIERS[fin].c, why };
+}
+let lastResult = null;
+function showResult() {
+  state = 'result';
+  $('speed').hidden = true;
+  let head, title, cm, share, score, why = '';
+  const pct = damagePct();
+  if (won) {
+    head = '震度<em>∞</em>に耐えた';
+    ({ t: title, c: cm, why } = decideTitle(T_GOD, pct));
+    share = title === '神の設計図' ? `震度∞に耐えた。地球のほうが先に壊れた。\n称号「${title}」` : `震度∞に耐えた。\n称号「${title}」`;
+    score = 99;
+  } else if (collapsedAt === -1) {
+    const floating = S.anchorCount === 0;
+    head = floating ? '竣工した瞬間に<em>落下</em>' : '震度<em>0</em>で倒壊';
+    title = floating ? '空中建築士' : '重力に負けた建築士';
+    cm = floating ? '基礎がありません。家は地面に建てましょう。' : '地震の前に崩れました。';
+    share = floating ? `竣工した瞬間、家が空から落ちた。\n称号「${title}」` : `地震が来る前に家が崩れた。\n称号「${title}」`;
+    score = -1;
+  } else {
+    const L = LV[collapsedAt];
+    let tier = RANKS.findIndex(r => collapsedAt <= r.max);
+    if (tier < 0) tier = RANKS.length - 1;
+    head = `震度<em>${L.n}</em>で倒壊`;
+    ({ t: title, c: cm, why } = decideTitle(tier, pct));
+    share = `震度${L.n}で倒壊…${breaks + jbreaks}か所が破断した。\n称号「${title}」`;
+    score = collapsedAt;
+  }
+  $('rHead').innerHTML = head;
+  $('rTitle').textContent = title;
+  $('rCm').textContent = cm;
+  $('rWhy').textContent = why; $('rWhy').hidden = !why;
+  $('rDmg').textContent = pct + '%';
+  $('rMem').textContent = S.mainCount;
+  $('rBrk').textContent = breaks + jbreaks;
+  $('rBase').textContent = S.anchorCount;
+  $('rGal').textContent = maxGal === Infinity ? '∞' : maxGal;
+  const label = won ? '震度∞に耐えた' : (collapsedAt >= 0 ? '震度' + LV[collapsedAt].n + 'で倒壊' : '震度0で倒壊');
+  const isNew = saveBest(score, label);
+  $('rnew').textContent = isNew ? 'NEW RECORD' : '';
+  lastResult = { share };
+  $('bShare').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(share + '\n#2D建築士') + '&url=' + encodeURIComponent(GAME_URL);
+  show('result', true);
+}
+
+// ---------- タイトルの見本の家 ----------
+function buildTitleHouse() {
+  GY = H - 300;
+  titleS = Phys.create(GY);
+  const cx = W / 2 + 60, base = GY;
+  const lines = [
+    [[cx - 60, base], [cx - 60, base - 90], [cx + 60, base - 90], [cx + 60, base]],
+    [[cx - 72, base - 90], [cx, base - 150], [cx + 72, base - 90]],
+    [[cx - 60, base], [cx + 60, base - 90]],
+  ];
+  for (const pts of lines) {
+    const st = Phys.beginStroke(titleS, pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 4);
+      for (let k = 1; k <= n; k++) Phys.extendStroke(titleS, st, x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n);
+    }
+    Phys.endStroke(titleS, st);
+  }
+  Phys.finalize(titleS);
+  makeSkyline();
+}
+
+// ---------- 描画 ----------
+const MONO = 'ui-monospace,Menlo,Consolas,monospace';
+const FONT = '"Hiragino Sans","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif';
+const COL = { ink: '#e9f1ff', acc: '#ff7a1a' };
+function lerpCol(t) {
+  t = Math.max(0, Math.min(1, t));
+  const a = [233, 241, 255], b = [255, 122, 26];
+  return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+}
+function render() {
+  const k = scale * dpr;
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  // 背景
+  ctx.fillStyle = '#0b1d3a'; ctx.fillRect(0, 0, W, H);
+  const gx = (state === 'title') ? 0 : g.x, gy = (state === 'title') ? 0 : g.y;
+  ctx.save();
+  ctx.translate(W / 2, H / 2); ctx.rotate(camRot); ctx.translate(-W / 2 + shakeX, -H / 2 + shakeY + camY);
+  drawGrid(gx * 0.5);
+  drawSkyline(gx * 0.6);
+  drawGround(gx, gy);
+  const SS = state === 'title' ? titleS : S;
+  if (SS) drawStructure(SS, state === 'draw' || state === 'warn');
+  if (state === 'draw' || state === 'settle') drawDims(SS);
+  if (state === 'draw' || state === 'warn') { drawGLGuide(); drawSnap(); }
+  drawPops();
+  // 破片
+  ctx.lineCap = 'round';
+  for (const d of debris) {
+    ctx.globalAlpha = Math.min(1, d.life);
+    ctx.strokeStyle = COL.ink; ctx.lineWidth = 3;
+    const c = Math.cos(d.ang) * d.len / 2, s = Math.sin(d.ang) * d.len / 2;
+    ctx.beginPath(); ctx.moveTo(d.x - c, d.y - s); ctx.lineTo(d.x + c, d.y + s); ctx.stroke();
+  }
+  for (const p of parts) {
+    ctx.globalAlpha = Math.max(0, p.life / p.m);
+    if (p.k === 'spark') {
+      ctx.strokeStyle = COL.acc; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.02, p.y - p.vy * 0.02); ctx.stroke();
+    } else {
+      ctx.fillStyle = 'rgba(160,185,220,0.22)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+  if (state !== 'title' && state !== 'draw') drawSeismo();
+  if (state === 'draw' && !drawStarted) drawGuide();
+  if (state === 'win' || (state === 'result' && won)) drawWinText();
+}
+// 地面GLに基礎がまだ無いときの案内
+function drawGLGuide() {
+  if (stats.base > 0) return;
+  const a = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(titleT * 4));
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.setLineDash([6, 5]); ctx.lineDashOffset = -titleT * 24;
+  ctx.strokeStyle = COL.acc; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(8, GY); ctx.lineTo(W - 8, GY); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = Math.min(1, a + 0.3);
+  ctx.fillStyle = COL.acc; ctx.font = '700 11px ' + FONT; ctx.textAlign = 'center';
+  ctx.fillText('地面GLをなぞると土台（基礎）になります', W / 2, GY - 10);
+  ctx.restore();
+}
+// どこにつながるかの予告
+function drawSnap() {
+  const sn = snapPrev;
+  if (!sn) return;
+  const isBase = sn.k === 'ground' || sn.k === 'nodebase';
+  const pulse = 0.5 + 0.5 * Math.sin(titleT * 14);
+  ctx.save();
+  ctx.shadowColor = COL.acc; ctx.shadowBlur = 12;
+  ctx.strokeStyle = COL.acc; ctx.lineWidth = 2;
+  if (sn.k === 'ground') {
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(sn.x - 14, GY); ctx.lineTo(sn.x + 14, GY); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(sn.x, sn.y, 8 + pulse * 3, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = COL.acc;
+  ctx.beginPath(); ctx.arc(sn.x, sn.y, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.font = '700 10px ' + FONT;
+  const right = sn.x < W - 60;
+  ctx.textAlign = right ? 'left' : 'right';
+  ctx.fillText(isBase ? '基礎' : '接合', sn.x + (right ? 15 : -15), sn.y + (isBase ? -8 : 4));
+  ctx.restore();
+}
+function drawPops() {
+  if (!pops.length) return;
+  ctx.save();
+  ctx.textAlign = 'center';
+  for (const p of pops) {
+    const k = p.t / 0.9, a = 1 - k;
+    if (a <= 0) continue;
+    ctx.globalAlpha = a;
+    ctx.shadowColor = COL.acc; ctx.shadowBlur = 16;
+    ctx.strokeStyle = COL.acc; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(p.x, p.y, (p.k === 'joint' ? 5 : 3) + k * (p.k === 'joint' ? 18 : 10), 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = COL.acc;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.k === 'joint' ? 4.5 : 3, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+    if (p.text) {
+      ctx.font = '700 10px ' + FONT;
+      ctx.fillText(p.text, p.x, p.y - 14 - k * 16);
+    }
+  }
+  ctx.restore();
+}
+function drawGrid(ox) {
+  ctx.lineWidth = 1;
+  const off = ((ox % 20) + 20) % 20;
+  ctx.strokeStyle = 'rgba(233,241,255,0.045)';
+  ctx.beginPath();
+  for (let x = off - 20; x <= W + 20; x += 20) { ctx.moveTo(x, 0); ctx.lineTo(x, GY); }
+  for (let y = GY; y >= 0; y -= 20) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(233,241,255,0.09)';
+  ctx.beginPath();
+  for (let x = off - 20; x <= W + 20; x += 20) if (Math.round((x - off) / 20) % 5 === 0) { ctx.moveTo(x, 0); ctx.lineTo(x, GY); }
+  for (let y = GY; y >= 0; y -= 100) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+  ctx.stroke();
+}
+function drawSkyline(ox) {
+  ctx.save();
+  ctx.setLineDash([3, 3]);
+  ctx.lineWidth = 1;
+  for (const b of skyline) {
+    if (b.gone) continue;
+    ctx.save();
+    const px = b.dir > 0 ? b.x + b.w : b.x;
+    ctx.translate(px + ox, GY);
+    ctx.rotate(b.tilt);
+    ctx.translate(-(px - b.x), 0);
+    ctx.strokeStyle = 'rgba(233,241,255,0.13)';
+    ctx.strokeRect(0, -b.h, b.w, b.h);
+    if (b.win) {
+      ctx.beginPath();
+      for (let y = -b.h + 10; y < -6; y += 12) { ctx.moveTo(4, y); ctx.lineTo(b.w - 4, y); }
+      ctx.strokeStyle = 'rgba(233,241,255,0.06)'; ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function drawGround(gx, gy) {
+  const y = GY + gy;
+  ctx.fillStyle = '#081731';
+  ctx.fillRect(-20, y, W + 40, H - y + 40);
+  // 地盤のハッチ
+  ctx.save();
+  ctx.beginPath(); ctx.rect(-20, y, W + 40, H - y + 40); ctx.clip();
+  ctx.strokeStyle = 'rgba(233,241,255,0.06)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  const off = ((gx % 12) + 12) % 12;
+  for (let x = -H + off; x < W + 40; x += 12) { ctx.moveTo(x, y); ctx.lineTo(x + 140, y + 140); }
+  ctx.stroke();
+  // 地割れ
+  for (const c of cracks) {
+    ctx.strokeStyle = COL.acc; ctx.lineWidth = c.w; ctx.shadowColor = COL.acc; ctx.shadowBlur = 8;
+    ctx.beginPath(); c.pts.forEach((p, i) => i ? ctx.lineTo(p[0] + gx, p[1] + gy) : ctx.moveTo(p[0] + gx, p[1] + gy)); ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+  ctx.restore();
+  // GL
+  ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(-20, y); ctx.lineTo(W + 20, y); ctx.stroke();
+  ctx.fillStyle = 'rgba(233,241,255,0.6)'; ctx.font = '9px ' + MONO;
+  ctx.fillText('GL±0', 8 + gx, y + 13);
+  if (state === 'draw') {
+    ctx.fillStyle = 'rgba(233,241,255,0.35)';
+    ctx.fillText('地盤 / GROUND', W - 84 + gx, y + 13);
+  }
+}
+function drawStructure(SS, editing) {
+  const { LIM, JLIM } = Phys.limits();
+  // 熱（損傷の度合い）
+  if (!editing && SS.joints) {
+    if (heatS.length !== SS.sticks.length) heatS = new Float32Array(SS.sticks.length);
+    const idx = new Map(); SS.sticks.forEach((s, i) => idx.set(s, i));
+    SS.sticks.forEach((s, i) => heatS[i] = Math.max(s.dmg, (s.strain - LIM * 0.4) / LIM));
+    for (const j of SS.joints) {
+      if (j.broken) continue;
+      const h = Math.max(j.dmg, (j.strain - JLIM * 0.4) / JLIM);
+      const a = idx.get(j.s1), b = idx.get(j.s2);
+      if (h > heatS[a]) heatS[a] = h;
+      if (h > heatS[b]) heatS[b] = h;
+    }
+  }
+  // 基礎マーク（基礎はアクセント色）
+  ctx.strokeStyle = COL.acc; ctx.lineWidth = 1.2;
+  for (const n of SS.nodes) {
+    if (!(n.anchor || (editing && n.y >= GY - 1))) continue;
+    ctx.beginPath();
+    for (let i = -2; i <= 2; i++) { ctx.moveTo(n.x + i * 4, n.y + 2); ctx.lineTo(n.x + i * 4 - 4, n.y + 8); }
+    ctx.moveTo(n.x - 10, n.y + 2); ctx.lineTo(n.x + 10, n.y + 2);
+    ctx.stroke();
+  }
+  // 部材
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const buckets = [[], [], [], []];
+  SS.sticks.forEach((s, i) => {
+    if (s.broken) return;
+    const h = editing || !SS.joints ? 0 : heatS[i];
+    buckets[h < 0.25 ? 0 : h < 0.55 ? 1 : h < 0.8 ? 2 : 3].push(s);
+  });
+  if (editing) {
+    const blink = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(titleT * 9));
+    const normal = [], base = [], fl = [];
+    for (const s of SS.sticks) {
+      if (s.a.y >= GY - 1 && s.b.y >= GY - 1) base.push(s);
+      else if (floatSet.has(s)) fl.push(s);
+      else normal.push(s);
+    }
+    const strokeSet = (arr, col, w, a) => {
+      if (!arr.length) return;
+      ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = w;
+      ctx.beginPath(); for (const s of arr) { ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); } ctx.stroke();
+      ctx.globalAlpha = 1;
+    };
+    strokeSet(normal, COL.ink, 3, 1);
+    strokeSet(fl, COL.ink, 3, blink);
+    ctx.shadowColor = COL.acc; ctx.shadowBlur = 8;
+    strokeSet(base, COL.acc, 4.5, 1);
+    ctx.shadowBlur = 0;
+    // 浮いている部品に注意書き
+    if (fl.length) {
+      let lx = 0, ly = -1e9;
+      for (const s of fl) for (const n of [s.a, s.b]) if (n.y > ly) { ly = n.y; lx = n.x; }
+      ctx.globalAlpha = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(titleT * 9));
+      ctx.fillStyle = COL.acc; ctx.font = '700 10px ' + FONT; ctx.textAlign = 'center';
+      const tx = Math.max(64, Math.min(W - 64, lx));
+      ctx.fillText('地面に届いていません', tx, Math.min(GY - 6, ly + 16));
+      ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+    }
+  }
+  const cols = [COL.ink, lerpCol(0.35), lerpCol(0.7), COL.acc];
+  if (!editing) buckets.forEach((b, bi) => {
+    if (!b.length) return;
+    ctx.strokeStyle = cols[bi]; ctx.lineWidth = bi === 3 ? 3.4 : 3;
+    if (bi === 3) { ctx.shadowColor = COL.acc; ctx.shadowBlur = 10; }
+    ctx.beginPath();
+    for (const s of b) { ctx.moveTo(s.a.x, s.a.y); ctx.lineTo(s.b.x, s.b.y); }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  });
+  // 接合部
+  if (editing) {
+    ctx.fillStyle = '#0b1d3a'; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.4;
+    for (const n of SS.nodes) if (n.sk && n.sk.size >= 2) { ctx.beginPath(); ctx.rect(n.x - 3.5, n.y - 3.5, 7, 7); ctx.fill(); ctx.stroke(); }
+    if (curStroke && curStroke.last && drawing) {
+      ctx.fillStyle = COL.acc;
+      ctx.beginPath(); ctx.arc(curStroke.last.x, curStroke.last.y, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+function drawDims(SS) {
+  if (!SS || !SS.nodes.length || !SS.sticks.length) return;
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9;
+  for (const n of SS.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); }
+  if (x1 - x0 < 8 && GY - y0 < 8) return;
+  ctx.strokeStyle = 'rgba(233,241,255,0.38)'; ctx.fillStyle = 'rgba(233,241,255,0.6)'; ctx.lineWidth = 1;
+  ctx.font = '9px ' + MONO;
+  const ty = Math.max(TOP + 8, y0 - 14);
+  ctx.beginPath();
+  ctx.moveTo(x0, ty); ctx.lineTo(x1, ty);
+  ctx.moveTo(x0, ty - 4); ctx.lineTo(x0, ty + 4); ctx.moveTo(x1, ty - 4); ctx.lineTo(x1, ty + 4);
+  const rx = Math.min(W - 12, x1 + 14);
+  ctx.moveTo(rx, y0); ctx.lineTo(rx, GY);
+  ctx.moveTo(rx - 4, y0); ctx.lineTo(rx + 4, y0);
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.fillText('W ' + ((x1 - x0) * PX2M).toFixed(1) + 'm', (x0 + x1) / 2, ty - 4);
+  ctx.save(); ctx.translate(rx - 4, (y0 + GY) / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('H ' + ((GY - y0) * PX2M).toFixed(1) + 'm', 0, 0); ctx.restore();
+  ctx.textAlign = 'left';
+}
+function drawSeismo() {
+  if (state === 'result') return;
+  const x0 = 16, x1 = W - 16, yc = 142, hh = 14;
+  ctx.strokeStyle = 'rgba(233,241,255,0.15)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, yc); ctx.lineTo(x1, yc); ctx.stroke();
+  ctx.fillStyle = 'rgba(233,241,255,0.45)';
+  ctx.font = '8px ' + MONO;
+  ctx.fillText('SEISMOGRAPH', x0, yc + hh + 10);
+  if (seis.length < 2) return;
+  ctx.strokeStyle = li >= 6 ? COL.acc : COL.ink; ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  const n = seis.length, sc = hh / 30;
+  for (let i = 0; i < n; i++) {
+    const x = x1 - (n - 1 - i) * (x1 - x0) / 150;
+    const v = Math.max(-hh, Math.min(hh, seis[i] * sc * (1 + Math.random() * 0.15)));
+    i ? ctx.lineTo(x, yc + v) : ctx.moveTo(x, yc + v);
+  }
+  ctx.stroke();
+}
+function drawGuide() {
+  // 最初の一筆を誘う点線
+  const t = titleT;
+  ctx.save();
+  ctx.setLineDash([4, 6]); ctx.lineDashOffset = -t * 20;
+  ctx.strokeStyle = 'rgba(233,241,255,0.22)'; ctx.lineWidth = 1.5;
+  const cx = W / 2, b = GY;
+  ctx.beginPath();
+  ctx.moveTo(cx - 70, b); ctx.lineTo(cx - 70, b - 110); ctx.lineTo(cx, b - 180); ctx.lineTo(cx + 70, b - 110); ctx.lineTo(cx + 70, b);
+  ctx.stroke();
+  ctx.restore();
+}
+function drawWinText() {
+  const a = Math.min(1, phaseT / 1.2);
+  ctx.save();
+  ctx.globalAlpha = state === 'result' ? 1 : a;
+  ctx.fillStyle = COL.acc; ctx.textAlign = 'center';
+  ctx.font = '700 11px ' + MONO;
+  ctx.fillText('MEASUREMENT  IMPOSSIBLE', W / 2, 196);
+  ctx.restore();
+}
+
+// ---------- ループ ----------
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  // 診断中は倍速を反映（物理・演出・待ち時間すべて）
+  const testing = state === 'settle' || state === 'quake' || state === 'gap' || state === 'collapse' || state === 'win';
+  update(testing ? dt * speed : dt);
+  render();
+  requestAnimationFrame(frame);
+}
+document.addEventListener('visibilitychange', () => { lastT = performance.now(); });
+toTitle();
+requestAnimationFrame(frame);
+// テスト用の入口
+window.__k2d = { get state() { return state; }, get S() { return S; }, strokes: () => strokes, setStrokes: s => { strokes = s; rebuild(); }, finish: finishDraw, startDraw };
+})();
+</script>
+</body>
+</html>
