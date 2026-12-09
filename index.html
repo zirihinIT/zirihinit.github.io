@@ -203,35 +203,35 @@ const GAMES = [
     url: "./games/biribiri/", img: "./games/biribiri/ogp.png",
     catch: "こすって帯電、触れたら大爆発。",
     desc: "7秒間画面をこすって静電気をためる。ドアノブに触れた瞬間、ボルト数に応じてドア・家・街…最後は地球まで吹き飛ぶ。",
-    tags: ["アクション", "日常あるある"],
+    tags: ["爽快", "日常あるある"],
   },
   {
     title: "玉のせバランス！ 〜落としたら割れる〜",
     url: "./games/tamanose/", img: "./games/tamanose/ogp.png",
     catch: "落としたら、割れる。",
     desc: "スマホを傾けて、朱塗りのお盆の上のガラス玉を守り続ける。突風・つまずき・猫・地震が邪魔をする。60秒を越えると盆の色が変わる。",
-    tags: ["アクション", "エンドレス"],
+    tags: ["反射神経", "エンドレス"],
   },
   {
     title: "投扇興～MI・YA・BI～",
     url: "./games/tosenkyo/", img: "./games/tosenkyo/ogp.png",
     catch: "扇ひとひら、雅に舞え。",
     desc: "扇を投げて枕の上の蝶を落とす、江戸のお座敷遊び。落ち方で決まる源氏物語の銘は全21種。珍しい銘が出れば黄金の「雅」が浮かぶ。",
-    tags: ["アクション"],
+    tags: ["テクニック", "収集"],
   },
   {
     title: "教習所からの脱出",
     url: "./games/kyoshujo/", img: "./games/kyoshujo/ogp.png",
     catch: "ゲーセンで鍛えたからノー勉でいける！",
     desc: "教官なしで教習所コースを一人で走り切れ。脱輪・信号無視・電車と衝突…アウト全20種。脱出したら公道のEXTRAも。",
-    tags: ["アクション", "日常あるある"],
+    tags: ["テクニック", "収集", "日常あるある"],
   },
   {
     title: "猫パンチんぐ",
     url: "./games/nekopunching/", img: "./games/nekopunching/ogp.png",
     catch: "部屋から、世界まで。",
     desc: "三毛猫が目の前の物をパンチして大きくなる。部屋→家→町→県→日本→アジア→全世界、クリアまでのタイムを競う。",
-    tags: ["アクション"],
+    tags: ["爽快"],
   },
   {
     title: "空飛ぶ車の駐車場",
@@ -239,21 +239,21 @@ const GAMES = [
     catch: "かっこよく停めろ！",
     hidden: true, // ← まだ公開しない（消すと一覧に出る）
     desc: "ジェットを噴かして空飛ぶ車を駐車。横風・鳥・雷・ドローン・UFOが邪魔してくる全8ステージ。",
-    tags: ["アクション"],
+    tags: ["テクニック"],
   },
   {
     title: "角刈り一丁ッ！",
     url: "./games/kakugari/", img: "./games/kakugari/ogp.png",
     catch: "90度ジャストに刈り上げろ！",
     desc: "指でスライドして刈り、退店時は角刈りの型抜き。はみ出したら転び、スカスカなら店長がボコられる。",
-    tags: ["アクション", "日常あるある"],
+    tags: ["テクニック", "日常あるある"],
   },
   {
     title: "激落！！消しゴムバトル！！",
     url: "./gekiochi/", img: "./gekiochi/ogp.png",
     catch: "弾いて机から叩き落とせ！",
     desc: "消しゴムを指で弾く3D対戦。CPU戦・友達とネット対戦・ランクマッチ。",
-    tags: ["アクション", "対戦", "日常あるある"],
+    tags: ["テクニック", "対戦", "日常あるある"],
   },
   {
     title: "本日のマナー講座ザマス",
@@ -267,24 +267,24 @@ const GAMES = [
     url: "./games/butaki/", img: "./games/butaki/ogp.png",
     catch: "どこまで登れるブー？",
     desc: "木こりをよけて、おだてられながらブタが木を登り続ける。←→かタップで操作。",
-    tags: ["アクション", "エンドレス"],
+    tags: ["反射神経", "エンドレス"],
   },
   {
     title: "かもしれない運転",
     url: "./games/kamoshirenai/", img: "./games/kamoshirenai/ogp.png",
     catch: "「かもしれない」をよけ続けろ",
     desc: "迫りくる「かもしれない」をよけて、何m生き残れるか。最高320km/h。",
-    tags: ["アクション", "エンドレス"],
+    tags: ["反射神経", "エンドレス", "日常あるある"],
   },
 ];
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 /* タグの種類（この順番で絞り込みボタンが並ぶ。色は種類ごと） */
 const TAG_GROUPS = {
-  play:  ["アクション", "知識"],
-  style: ["エンドレス"],
-  mode:  ["対戦"],
-  theme: ["日常あるある"],
+  play:  ["反射神経", "テクニック", "爽快", "知識"],   // 遊び方
+  style: ["エンドレス", "収集"],                       // 遊びの形
+  mode:  ["対戦"],                                     // モード
+  theme: ["日常あるある"],                             // テーマ
 };
 const groupOf = t => Object.keys(TAG_GROUPS).find(k => TAG_GROUPS[k].includes(t)) || "play";
 const ORDER = Object.values(TAG_GROUPS).flat();
