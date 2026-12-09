@@ -210,14 +210,14 @@ const GAMES = [
     url: "./games/tamanose/", img: "./games/tamanose/ogp.png",
     catch: "落としたら、割れる。",
     desc: "スマホを傾けて、朱塗りのお盆の上のガラス玉を守り続ける。突風・つまずき・猫・地震が邪魔をする。60秒を越えると盆の色が変わる。",
-    tags: ["反射神経", "エンドレス", "和風"],
+    tags: ["反射神経", "エンドレス"],
   },
   {
     title: "投扇興～MI・YA・BI～",
     url: "./games/tosenkyo/", img: "./games/tosenkyo/ogp.png",
     catch: "扇ひとひら、雅に舞え。",
     desc: "扇を投げて枕の上の蝶を落とす、江戸のお座敷遊び。落ち方で決まる源氏物語の銘は全21種。珍しい銘が出れば黄金の「雅」が浮かぶ。",
-    tags: ["テクニック", "収集", "和風"],
+    tags: ["テクニック", "収集"],
   },
   {
     title: "教習所からの脱出",
@@ -231,7 +231,7 @@ const GAMES = [
     url: "./games/nekopunching/", img: "./games/nekopunching/ogp.png",
     catch: "部屋から、世界まで。",
     desc: "三毛猫が目の前の物をパンチして大きくなる。部屋→家→町→県→日本→アジア→全世界、クリアまでのタイムを競う。",
-    tags: ["爽快", "動物"],
+    tags: ["爽快"],
   },
   {
     title: "空飛ぶ車の駐車場",
@@ -267,7 +267,7 @@ const GAMES = [
     url: "./games/butaki/", img: "./games/butaki/ogp.png",
     catch: "どこまで登れるブー？",
     desc: "木こりをよけて、おだてられながらブタが木を登り続ける。←→かタップで操作。",
-    tags: ["反射神経", "エンドレス", "動物"],
+    tags: ["反射神経", "エンドレス"],
   },
   {
     title: "かもしれない運転",
@@ -284,7 +284,7 @@ const TAG_GROUPS = {
   play:  ["反射神経", "テクニック", "爽快", "知識"],   // 遊び方
   style: ["エンドレス", "収集"],                       // 遊びの形
   mode:  ["対戦"],                                     // モード
-  theme: ["日常あるある", "和風", "動物"],             // テーマ
+  theme: ["日常あるある"],                             // テーマ
 };
 const groupOf = t => Object.keys(TAG_GROUPS).find(k => TAG_GROUPS[k].includes(t)) || "play";
 const ORDER = Object.values(TAG_GROUPS).flat();
