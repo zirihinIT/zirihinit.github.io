@@ -97,7 +97,12 @@ button:disabled{opacity:.35}
 #result .ttl{margin-top:10px;display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--faint);padding-top:10px}
 #result .ttl b{font-size:19px;letter-spacing:.06em}
 #result .cm{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5}
-#result .why{font-size:11px;color:var(--acc);margin-top:3px;font-weight:700}
+#result .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#result .crit div{text-align:center}
+#result .crit i{display:flex;align-items:center;justify-content:center;height:30px;border:1px dashed var(--faint);
+  font-style:normal;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--acc)}
+#result .crit .ok i{border:1.5px solid var(--acc)}
+#result .crit span{display:block;font-size:9px;color:var(--dim);margin-top:3px;letter-spacing:.04em}
 #result .grid{display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 12px;border-top:1px solid var(--faint);border-bottom:1px solid var(--faint)}
 #result .grid div{padding:7px 0;text-align:center}
 #result .grid div+div{border-left:1px solid var(--faint)}
@@ -187,7 +192,7 @@ button:disabled{opacity:.35}
     <div class="head" id="rHead"></div>
     <div class="ttl"><span class="lbl">称号</span><b id="rTitle"></b></div>
     <div class="cm" id="rCm"></div>
-    <div class="why" id="rWhy" hidden></div>
+    <div class="crit" id="rCrit"></div>
     <div class="grid">
       <div><b id="rMem">0</b><span>部材</span></div>
       <div><b id="rBrk">0</b><span>破断</span></div>
@@ -245,13 +250,12 @@ const Phys = (() => {
   function mark(S, n, sid) {
     if (n.sk.has(sid)) return;
     n.sk.add(sid);
-    if (n.sk.size === 2) S.events.push({ k: 'joint', x: n.x, y: n.y });
   }
-  function addStick(S, a, b, kind, sid) {
+  function addStick(S, a, b, kind, sid, st) {
     if (a === b) return null;
     for (const s of S.sticks) if (!s.broken && ((s.a === a && s.b === b) || (s.a === b && s.b === a))) {
       // 別の線が同じ区間をなぞった = 重ね描き
-      if (sid !== undefined && !s.sids.has(sid)) { s.sids.add(sid); s.layers++; }
+      if (sid !== undefined && !s.sids.has(sid)) { s.sids.add(sid); s.layers++; if (st) st.reused.add(s); }
       return s;
     }
     const rest = Math.hypot(a.x - b.x, a.y - b.y);
@@ -315,6 +319,7 @@ const Phys = (() => {
     S.nodes = S.nodes.filter(n => n !== from);
     for (const k of from.sk) mark(S, to, k);
     st.own.delete(from); st.own.add(to); st.last = to;
+    if (st.path) { st.path = st.path.filter(n => n !== from); if (st.path[st.path.length - 1] !== to) st.path.push(to); }
   }
   // 吸着先を探す（描画中の予告表示にも使う）
   // own: 描いている線の接点（始点は輪を閉じるため許可）
@@ -344,7 +349,7 @@ const Phys = (() => {
     if (y > S.groundY) y = S.groundY;
     const sid = ++S.sid;
     const n = resolveSnap(S, findSnap(S, x, y, null), x, y, sid);
-    const st = { sid, first: n, last: n, lx: x, ly: y, own: new Set([n]), count: 0 };
+    const st = { sid, first: n, last: n, lx: x, ly: y, own: new Set([n]), count: 0, path: [n], reused: new Set() };
     return st;
   }
   function extendStroke(S, st, x, y) {
@@ -365,9 +370,9 @@ const Phys = (() => {
         d = Math.hypot(x - st.last.x, y - st.last.y);
         continue;
       }
-      if (addStick(S, st.last, n, 0, st.sid)) added++;
+      if (addStick(S, st.last, n, 0, st.sid, st)) added++;
       st.own.add(n);
-      st.last = n;
+      st.last = n; st.path.push(n);
       d = Math.hypot(x - st.last.x, y - st.last.y);
     }
     st.lx = x; st.ly = y;
@@ -375,6 +380,27 @@ const Phys = (() => {
   }
   function endStroke(S, st) {
     if (!st) return;
+    endStrokeInner(S, st);
+    trimEnds(S, st);
+  }
+  // 線の両端（つなぎ目の吸着部分）で他の線の部材を通ったぶんは「重ね描き」に数えない
+  function trimEnds(S, st) {
+    const path = st.path;
+    if (!path || path.length < 2 || !st.reused.size) return;
+    const find = (a, b) => S.sticks.find(s => (s.a === a && s.b === b) || (s.a === b && s.b === a));
+    const strip = (i0, step) => {
+      let len = 0;
+      for (let i = i0; i >= 0 && i + 1 < path.length && len < SEG * 1.6; i += step) {
+        const s = find(path[i], path[i + 1]);
+        if (!s) break;
+        len += s.rest;
+        if (st.reused.has(s) && s.sids.size > 1) { s.sids.delete(st.sid); s.layers = s.sids.size; st.reused.delete(s); }
+      }
+    };
+    strip(0, 1);
+    strip(path.length - 2, -1);
+  }
+  function endStrokeInner(S, st) {
     const sn = findSnap(S, st.lx, st.ly, st);
     if (sn && sn.k !== 'ground') {
       // 吸着先まで線を伸ばしてからつなぐ
@@ -384,7 +410,7 @@ const Phys = (() => {
         const n = resolveSnap(S, target, sn.x, sn.y, st.sid);
         if (n === st.last) return;
         if (Math.hypot(n.x - st.last.x, n.y - st.last.y) < SEG * 0.55 && movable(st, st.last)) mergeInto(S, st.last, n, st);
-        else addStick(S, st.last, n, 0, st.sid);
+        else { addStick(S, st.last, n, 0, st.sid, st); st.path.push(n); st.last = n; }
         return;
       }
     }
@@ -399,10 +425,30 @@ const Phys = (() => {
       for (const s of S.sticks) if (s.a === n || s.b === n) s.rest = Math.hypot(s.a.x - s.b.x, s.a.y - s.b.y);
     } else if (d >= SEG * 0.55) {
       const n = addNode(S, ex, ey, st.sid);
-      addStick(S, st.last, n, 0, st.sid);
+      addStick(S, st.last, n, 0, st.sid, st);
+      st.path.push(n); st.last = n;
     }
   }
-  function jointCount(S) { let c = 0; for (const n of S.nodes) if (n.sk.size >= 2) c++; return c; }
+  // 接合部：通っている線の組み合わせが違う部材どうしが出会う点
+  // （なぞった線の途中の点は、どの部材も同じ線の組なので数えない）
+  function jointNodes(S) {
+    const inc = new Map();
+    for (const s of S.sticks) {
+      if (s.broken || s.kind !== 0) continue;
+      for (const n of [s.a, s.b]) { if (!inc.has(n)) inc.set(n, []); inc.get(n).push(s.sids); }
+    }
+    const out = new Set();
+    const sub = (a, b) => { for (const x of a) if (!b.has(x)) return false; return true; };
+    for (const [n, list] of inc) {
+      let j = false;
+      for (let i = 0; i < list.length && !j; i++) for (let k = i + 1; k < list.length; k++) {
+        if (!sub(list[i], list[k]) && !sub(list[k], list[i])) { j = true; break; }
+      }
+      if (j) out.add(n);
+    }
+    return out;
+  }
+  function jointCount(S) { return jointNodes(S).size; }
   // 地面に届いていない部材（GLにつながっていない部品）を探す
   function floating(S) {
     const par = new Map();
@@ -471,6 +517,7 @@ const Phys = (() => {
     const np = new Map(S.nodes.map(n => [n, n]));
     const nf = n => { while (np.get(n) !== n) { np.set(n, np.get(np.get(n))); n = np.get(n); } return n; };
     const MERGE = 10;
+    const direct = ms.map(s => new Set(s.sids));
     for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
       const A = ms[i], B = ms[j];
       if (A.a === B.a || A.a === B.b || A.b === B.a || A.b === B.b) continue; // 同じ線の隣どうしは別区間
@@ -479,6 +526,8 @@ const Phys = (() => {
       d = Math.min(d, Math.PI - d);
       if (d > Math.PI / 12) continue;
       gp[gf(i)] = gf(j);
+      for (const k of B.sids) direct[i].add(k);
+      for (const k of A.sids) direct[j].add(k);
       // 端点どうしを対応づけてまとめる
       const d1 = Math.hypot(A.a.x - B.a.x, A.a.y - B.a.y) + Math.hypot(A.b.x - B.b.x, A.b.y - B.b.y);
       const d2 = Math.hypot(A.a.x - B.b.x, A.a.y - B.b.y) + Math.hypot(A.b.x - B.a.x, A.b.y - B.a.y);
@@ -486,10 +535,8 @@ const Phys = (() => {
       for (const [u, v] of pairs) if (Math.hypot(u.x - v.x, u.y - v.y) <= MERGE) np.set(nf(u), nf(v));
     }
     // グループごとの重なり本数（各部材の重ね描き層の合計）
-    // 本数 = グループに関わった線（ストローク）の数
-    const gl = new Map();
-    ms.forEach((s, i) => { const r = gf(i); if (!gl.has(r)) gl.set(r, new Set()); for (const k of s.sids) gl.get(r).add(k); });
-    ms.forEach((s, i) => s.groupN = Math.max(1, gl.get(gf(i)).size));
+    // 本数 = その部材の上を直接通った線（ストローク）の数
+    ms.forEach((s, i) => s.groupN = Math.max(1, direct[i].size));
     // 節点を統合（位置は平均、地面に触れていれば地面）
     const clusters = new Map();
     for (const n of S.nodes) { const r = nf(n); if (!clusters.has(r)) clusters.set(r, []); clusters.get(r).push(n); }
@@ -683,7 +730,7 @@ const Phys = (() => {
     return { x, y, vx, env };
   }
 
-  return { overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, ground };
+  return { jointNodes, overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, ground };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;
 
@@ -817,6 +864,7 @@ let titleS = null, titleT = 0;
 let stats = { mem: 0, base: 0, jnt: 0, len: 0 };
 let speed = 1;
 try { speed = localStorage.getItem('k2d_speed') === '2' ? 2 : 1; } catch (e) {}
+let jointSet = new Set();
 let pops = [], snapPrev = null, floatSet = new Set(), baseFxT = 0;
 const LV = Phys.LEVELS;
 
@@ -839,6 +887,7 @@ function rebuild() {
     Phys.endStroke(S, st);
   }
   S.events = []; // 作り直しでは演出を出さない
+  jointSet = Phys.jointNodes(S);
   floatSet = Phys.floating(S);
   updateStats();
 }
@@ -872,13 +921,18 @@ function setCount(id, txt, up) {
 }
 // 接合・基礎ができた瞬間の演出
 function drainEvents() {
-  if (!S || !S.events.length) return;
+  if (!S) return;
+  // 新しく接合部になった点だけ光らせる
+  const js = Phys.jointNodes(S);
+  for (const n of js) if (!jointSet.has(n)) {
+    pops.push({ k: 'joint', x: n.x, y: n.y, t: 0, text: '接合+1' });
+    SE.stamp(); vib(15);
+  }
+  jointSet = js;
+  if (!S.events.length) return;
   const now = performance.now();
   for (const ev of S.events) {
-    if (ev.k === 'joint') {
-      pops.push({ k: 'joint', x: ev.x, y: ev.y, t: 0, text: '接合+1' });
-      SE.stamp(); vib(15);
-    } else if (ev.k === 'base') {
+    if (ev.k === 'base') {
       const txt = now - baseFxT > 260;
       if (txt) baseFxT = now;
       pops.push({ k: 'base', x: ev.x, y: ev.y, t: 0, text: txt ? '基礎+1' : '' });
@@ -906,7 +960,7 @@ function resetAll() {
   li = 0; lt = 0; phaseT = 0; simAcc = 0; timeScale = 1;
   g = { x: 0, y: 0, vx: 0, env: 0 };
   survived = -1; collapsedAt = null; maxGal = 0; breaks = 0; jbreaks = 0; won = false; lastResult = null;
-  parts = []; debris = []; cracks = []; seis = []; pops = []; snapPrev = null; floatSet = new Set();
+  parts = []; debris = []; cracks = []; seis = []; pops = []; snapPrev = null; floatSet = new Set(); jointSet = new Set();
   shakeX = shakeY = kick = camRot = camY = 0;
   stats = { mem: 0, base: 0, jnt: 0, len: 0 };
   SE.rumble(0, 0);
@@ -924,7 +978,7 @@ function resetAll() {
   // 結果
   ['rHead', 'rTitle', 'rCm', 'rnew'].forEach(id => $(id).textContent = '');
   ['rMem', 'rBrk', 'rBase', 'rGal'].forEach(id => $(id).textContent = '0');
-  $('rDmg').textContent = '0%'; $('rWhy').textContent = ''; $('rWhy').hidden = true;
+  $('rDmg').textContent = '0%'; $('rCrit').innerHTML = '';
   $('bShare').href = '#';
   show('warn', false); $('speed').hidden = true;
   // 設計中のカウンタ
@@ -1305,7 +1359,14 @@ function showResult() {
   $('rHead').innerHTML = head;
   $('rTitle').textContent = title;
   $('rCm').textContent = cm;
-  $('rWhy').textContent = why; $('rWhy').hidden = !why;
+  // 称号の基準：満たした枠には「適合」、満たしていない枠は空白
+  const crit = [
+    ['家の形', !S.dorui],
+    ['高さ' + (100 * PX2M).toFixed(1) + 'm以上', S.h0 >= 100],
+    ['高さ' + (130 * PX2M).toFixed(1) + 'm以上', S.h0 >= 130],
+    ['損傷10%以下', pct <= 10],
+  ];
+  $('rCrit').innerHTML = crit.map(([k, ok]) => `<div class="${ok ? 'ok' : ''}"><i>${ok ? '適合' : ''}</i><span>${k}</span></div>`).join('');
   $('rDmg').textContent = pct + '%';
   $('rMem').textContent = S.mainCount;
   $('rBrk').textContent = breaks + jbreaks;
@@ -1589,7 +1650,7 @@ function drawStructure(SS, editing) {
   // 接合部
   if (editing) {
     ctx.fillStyle = '#0b1d3a'; ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.4;
-    for (const n of SS.nodes) if (n.sk && n.sk.size >= 2) { ctx.beginPath(); ctx.rect(n.x - 3.5, n.y - 3.5, 7, 7); ctx.fill(); ctx.stroke(); }
+    for (const n of jointSet) { ctx.beginPath(); ctx.rect(n.x - 3.5, n.y - 3.5, 7, 7); ctx.fill(); ctx.stroke(); }
     if (curStroke && curStroke.last && drawing) {
       ctx.fillStyle = COL.acc;
       ctx.beginPath(); ctx.arc(curStroke.last.x, curStroke.last.y, 3.5, 0, Math.PI * 2); ctx.fill();
