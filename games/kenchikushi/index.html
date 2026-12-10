@@ -97,17 +97,12 @@ button:disabled{opacity:.35}
 #result .ttl{margin-top:10px;display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--faint);padding-top:10px}
 #result .ttl b{font-size:19px;letter-spacing:.06em}
 #result .cm{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5}
-#result .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+#result .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 16px}
 #result .crit div{text-align:center}
 #result .crit i{display:flex;align-items:center;justify-content:center;height:30px;border:1px dashed var(--faint);
   font-style:normal;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--acc)}
 #result .crit .ok i{border:1.5px solid var(--acc)}
 #result .crit span{display:block;font-size:9px;color:var(--dim);margin-top:3px;letter-spacing:.04em}
-#result .grid{display:grid;grid-template-columns:repeat(5,1fr);margin:12px 0 12px;border-top:1px solid var(--faint);border-bottom:1px solid var(--faint)}
-#result .grid div{padding:7px 0;text-align:center}
-#result .grid div+div{border-left:1px solid var(--faint)}
-#result .grid b{display:block;font-family:var(--mono);font-weight:400;font-size:16px}
-#result .grid span{font-size:9px;color:var(--dim);letter-spacing:.1em}
 #result .row{display:flex;gap:8px;margin-top:8px}
 #result .row button{flex:1}
 #result #rnew{font-family:var(--mono);font-size:10px;color:var(--acc);letter-spacing:.2em;margin-left:auto}
@@ -118,6 +113,8 @@ button:disabled{opacity:.35}
 #speed.on{border-color:var(--acc);color:#1a0d02;background:var(--acc);font-weight:700}
 #stage.fast #banner.go{animation-duration:.65s}
 #stage.fast #stamp.go{animation-duration:.85s}
+#stage.fast3 #banner.go{animation-duration:.45s}
+#stage.fast3 #stamp.go{animation-duration:.6s}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .stats b.bump{animation:bump .45s ease-out}
 @keyframes bump{0%{color:var(--acc);transform:scale(1.5)}100%{transform:scale(1)}}
@@ -179,7 +176,7 @@ button:disabled{opacity:.35}
     <div class="sub">建築士になって、<br>描いた家で耐震診断をしよう。</div>
     <div class="rules">
       <i>01</i><span>工期は30秒。指で線を引いて家を描く</span>
-      <i>02</i><span>地面（GL）に触れた線が基礎になる。浮いた家は落ちる</span>
+      <i>02</i><span>地面（GL）に触れた線が基礎になる<br>浮いた家は落ちる</span>
       <i>03</i><span>竣工したら震度1から順に揺らしていく</span>
       <i>04</i><span>どこまで耐えたかで建築士の称号が決まる</span>
     </div>
@@ -193,13 +190,6 @@ button:disabled{opacity:.35}
     <div class="ttl"><span class="lbl">称号</span><b id="rTitle"></b></div>
     <div class="cm" id="rCm"></div>
     <div class="crit" id="rCrit"></div>
-    <div class="grid">
-      <div><b id="rMem">0</b><span>部材</span></div>
-      <div><b id="rBrk">0</b><span>破断</span></div>
-      <div><b id="rDmg">0%</b><span>損傷率</span></div>
-      <div><b id="rBase">0</b><span>基礎</span></div>
-      <div><b id="rGal">0</b><span>最大gal</span></div>
-    </div>
     <a class="btn hit main" id="bShare" target="_blank" rel="noopener" href="#">結果をXにポストする</a>
     <div class="row">
       <button class="hit" id="bRetry">同じ家で再診断</button>
@@ -621,8 +611,11 @@ const Phys = (() => {
 
   // 材料：主材は強い、接合部（曲げ）は弱い
   let LIM = 0.04, JLIM = 0.07, JSTIFF = 0.9;
-  function tune(o) { if (o.LIM) LIM = o.LIM; if (o.JLIM) JLIM = o.JLIM; if (o.JSTIFF) JSTIFF = o.JSTIFF; }
-  function step(S, dt, gx, gy, gvx) {
+  let FATS = 1;
+  function tune(o) { if (o.FATS !== undefined) FATS = o.FATS; if (o.LIM) LIM = o.LIM; if (o.JLIM) JLIM = o.JLIM; if (o.JSTIFF) JSTIFF = o.JSTIFF; }
+  // fk：いまの震度の疲労の溜まりやすさ（揺れていないときは0）
+  function step(S, dt, gx, gy, gvx, fk) {
+    fk = (fk || 0) * FATS;
     const gY = S.groundY + gy;
     const dt2 = G * dt * dt;
     for (const n of S.nodes) {
@@ -668,20 +661,19 @@ const Phys = (() => {
       const d = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
       const strain = Math.abs(d - s.rest) / s.rest;
       s.strain = strain;
-      if (strain > LIM) {
-        s.dmg += (strain - LIM) / LIM * dt * 9 / (s.mult || 1);
-        if (s.dmg >= 1) { s.broken = true; broke.push(s); }
-      }
+      if (strain > LIM) s.dmg += (strain - LIM) / LIM * dt * 9 / (s.mult || 1);
+      // 疲労：揺れている間、負荷が大きい部材ほど、震度が強いほど速く溜まる（リセットしない）
+      if (fk) { const r = strain / LIM; s.fat = (s.fat || 0) + fk * r * r * dt / (s.mult || 1); }
+      if (s.dmg >= 1 || s.fat >= 1) { s.broken = true; broke.push(s); }
     }
     for (const j of S.joints) {
       if (j.broken) continue;
       if (j.s1.broken || j.s2.broken) { j.broken = true; continue; }
       const e = Math.abs(jointErr(j)) * j.lf;
       j.strain = e;
-      if (e > JLIM) {
-        j.dmg += (e - JLIM) / JLIM * dt * 9 / (j.mult || 1);
-        if (j.dmg >= 1) { j.broken = true; broke.push(j); }
-      }
+      if (e > JLIM) j.dmg += (e - JLIM) / JLIM * dt * 9 / (j.mult || 1);
+      if (fk) { const r = e / JLIM; j.fat = (j.fat || 0) + fk * r * r * dt / (j.mult || 1); }
+      if (j.dmg >= 1 || j.fat >= 1) { j.broken = true; broke.push(j); }
     }
     return broke;
   }
@@ -705,24 +697,26 @@ const Phys = (() => {
 
   // 震度表（a:振幅px f:周波数 gal:表示用）
   const LEVELS = [
-    { n: '1', a: 1.2, f: 1.6, gal: 1 },
-    { n: '2', a: 2.5, f: 1.7, gal: 4 },
-    { n: '3', a: 4.5, f: 1.8, gal: 12 },
-    { n: '4', a: 7, f: 1.9, gal: 40 },
-    { n: '5弱', a: 10, f: 2.0, gal: 110 },
-    { n: '5強', a: 13, f: 2.1, gal: 200 },
-    { n: '6弱', a: 17, f: 2.2, gal: 350 },
-    { n: '6強', a: 21, f: 2.3, gal: 600 },
-    { n: '7', a: 26, f: 2.4, gal: 900 },
-    { n: '8', a: 32, f: 2.5, gal: 1600, ex: '想定外' },
-    { n: '9', a: 40, f: 2.6, gal: 3200, ex: '観測史上なし' },
-    { n: '10', a: 50, f: 2.8, gal: 7000, ex: '地殻崩壊' },
-    { n: '∞', a: 64, f: 3.0, gal: Infinity, ex: '測定不能' },
+    { n: '1', t: 3.6, fk: 0.008, a: 1.2, f: 1.6, gal: 1 },
+    { n: '2', t: 3.6, fk: 0.016, a: 2.5, f: 1.7, gal: 4 },
+    { n: '3', t: 3.6, fk: 0.032, a: 4.5, f: 1.8, gal: 12 },
+    { n: '4', t: 3.6, fk: 0.06, a: 7, f: 1.9, gal: 40 },
+    { n: '5弱', t: 4, fk: 0.24, a: 10, f: 2.0, gal: 110 },
+    { n: '5強', t: 4, fk: 0.36, a: 13, f: 2.1, gal: 200 },
+    { n: '6弱', t: 4, fk: 0.52, a: 17, f: 2.2, gal: 350 },
+    { n: '6強', t: 4, fk: 0.72, a: 21, f: 2.3, gal: 600 },
+    { n: '7', t: 4, fk: 0.96, a: 26, f: 2.4, gal: 900 },
+    { n: '8', t: 4, fk: 1.24, a: 32, f: 2.5, gal: 1600, ex: '想定外' },
+    { n: '9', t: 4, fk: 1.56, a: 40, f: 2.6, gal: 3200, ex: '観測史上なし' },
+    { n: '10', t: 4, fk: 1.92, a: 50, f: 2.8, gal: 7000, ex: '地殻崩壊' },
+    { n: '∞', t: 4, fk: 2.4, a: 64, f: 3.0, gal: Infinity, ex: '測定不能' },
   ];
-  const LEVEL_TIME = 3.6;
+  const LEVEL_TIME = 3.6; // 震度8以上の長さ（震度1〜7は表の t）
+  const levelTime = L => L.t || LEVEL_TIME;
   // 地面の動き（t:その震度での経過秒）
   function ground(L, t, seed) {
-    const env = Math.min(1, t / 0.6) * Math.min(1, Math.max(0, (LEVEL_TIME - t) / 0.5));
+    const T = levelTime(L);
+    const env = Math.min(1, t / 0.6) * Math.min(1, Math.max(0, (T - t) / 0.5));
     const w = 2 * Math.PI * L.f;
     const x = L.a * env * (0.72 * Math.sin(w * t) + 0.28 * Math.sin(w * 1.73 * t + seed));
     const y = L.a * 0.22 * env * Math.sin(w * 1.31 * t + seed * 2);
@@ -730,7 +724,7 @@ const Phys = (() => {
     return { x, y, vx, env };
   }
 
-  return { jointNodes, overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, ground };
+  return { jointNodes, overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, levelTime, ground };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;
 
@@ -863,7 +857,7 @@ let heatS = new Float32Array(0);
 let titleS = null, titleT = 0;
 let stats = { mem: 0, base: 0, jnt: 0, len: 0 };
 let speed = 1;
-try { speed = localStorage.getItem('k2d_speed') === '2' ? 2 : 1; } catch (e) {}
+try { const v = Number(localStorage.getItem('k2d_speed')); speed = v === 2 || v === 3 ? v : 1; } catch (e) {}
 let jointSet = new Set();
 let pops = [], snapPrev = null, floatSet = new Set(), baseFxT = 0;
 const LV = Phys.LEVELS;
@@ -965,6 +959,7 @@ function resetAll() {
   stats = { mem: 0, base: 0, jnt: 0, len: 0 };
   SE.rumble(0, 0);
   // スタンプ・震度バナー・フラッシュ
+  clearStampMove(); $('mute').hidden = false;
   const st = $('stamp'); st.classList.remove('go', 'stay'); st.style.opacity = '';
   $('stT').textContent = '竣工'; $('stS').textContent = 'APPROVED';
   $('banner').classList.remove('go'); $('bn').textContent = '1'; $('bx').textContent = '';
@@ -977,8 +972,7 @@ function resetAll() {
   $('qsink').textContent = '0%';
   // 結果
   ['rHead', 'rTitle', 'rCm', 'rnew'].forEach(id => $(id).textContent = '');
-  ['rMem', 'rBrk', 'rBase', 'rGal'].forEach(id => $(id).textContent = '0');
-  $('rDmg').textContent = '0%'; $('rCrit').innerHTML = '';
+  $('rCrit').innerHTML = '';
   $('bShare').href = '#';
   show('warn', false); $('speed').hidden = true;
   // 設計中のカウンタ
@@ -1020,7 +1014,7 @@ function startTest() {
   parts = []; debris = []; cracks = []; seis = [];
   seed = R(0, 6); camY = 0;
   show('dhud', false); show('dbtns', false); show('result', false); show('warn', false);
-  show('qhud', true); $('speed').hidden = false;
+  show('qhud', true); $('speed').hidden = false; $('mute').hidden = false;
   setLevelHud(-1);
   stamp('竣工', 'APPROVED', false);
   SE.stamp(); vib(30);
@@ -1039,9 +1033,31 @@ function startLevel(i) {
   kick = 4 + i * 1.5;
   if (i >= 8) flash(0.5);
 }
+let stampTimer = 0;
 function stamp(t, s, stay) {
+  clearStampMove();
   $('stT').textContent = t; $('stS').textContent = s;
   const el = $('stamp'); el.classList.remove('go', 'stay'); void el.offsetWidth; el.classList.add(stay ? 'stay' : 'go');
+  // 倒壊・合格のハンコは、中央で0.7秒見せてから右上の隅へ移す
+  if (stay) stampTimer = setTimeout(moveStampToCorner, 700);
+}
+function clearStampMove() {
+  clearTimeout(stampTimer); stampTimer = 0;
+  const el = $('stamp');
+  if (el.getAnimations) for (const a of el.getAnimations()) if (a.id === 'corner') a.cancel();
+}
+function moveStampToCorner() {
+  stampTimer = 0;
+  const el = $('stamp');
+  $('mute').hidden = true; $('speed').hidden = true; // スタンプの移動先（右上の隅）を空ける
+  if (!el.animate) return;
+  const s = 0.55, r = 66 * s;           // 縮んだ後の半径
+  const cx = W - 14 - r, cy = 118 + 8 + r; // 試験パネルのすぐ下、右端
+  const a = el.animate([
+    { left: W / 2 + 'px', top: H * 0.3 + 'px', transform: 'scale(1) rotate(-12deg)', opacity: 1 },
+    { left: cx + 'px', top: (cy - 66) + 'px', transform: `scale(${s}) rotate(-12deg)`, opacity: 1 },
+  ], { duration: 300, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  a.id = 'corner';
 }
 function restart(el, c) { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); }
 function flash(a) { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = a; void f.offsetWidth; f.style.transition = 'opacity .5s'; f.style.opacity = 0; }
@@ -1107,12 +1123,13 @@ $('bRetry').onclick = () => { SE.init(); startTest(); };
 $('bAgain').onclick = () => { SE.init(); startDraw(false); };
 $('bStart').onclick = () => { SE.init(); startDraw(false); };
 function applySpeed() {
-  $('speed').textContent = speed === 2 ? '×2' : '×1';
-  $('speed').classList.toggle('on', speed === 2);
+  $('speed').textContent = '×' + speed;
+  $('speed').classList.toggle('on', speed > 1);
   stage.classList.toggle('fast', speed === 2);
+  stage.classList.toggle('fast3', speed === 3);
 }
 $('speed').onclick = () => {
-  speed = speed === 2 ? 1 : 2;
+  speed = speed === 3 ? 1 : speed + 1;
   try { localStorage.setItem('k2d_speed', String(speed)); } catch (e) {}
   applySpeed();
 };
@@ -1158,10 +1175,10 @@ function simulate(dt, motion) {
   let n = 0;
   while (simAcc >= PDT) {
     simAcc -= PDT;
-    if (++n > 24) { simAcc = 0; break; }
+    if (++n > 40) { simAcc = 0; break; }
     if (motion) { lt += PDT; g = Phys.ground(LV[li], lt, seed); }
     else g = { x: g.x * 0.96, y: g.y * 0.96, vx: 0, env: 0 };
-    const br = Phys.step(S, PDT, g.x, g.y, g.vx);
+    const br = Phys.step(S, PDT, g.x, g.y, g.vx, motion ? LV[li].fk : 0); // 疲労は揺れている間だけ溜まる
     for (const b of br) onBreak(b);
   }
 }
@@ -1193,7 +1210,7 @@ function update(dt) {
     const L = LV[li];
     const gal = L.gal === Infinity ? Infinity : Math.round(L.gal * Math.abs(g.x) / Math.max(0.01, L.a) * (0.85 + Math.random() * 0.3));
     if (gal > maxGal) maxGal = gal;
-    if (lt >= Phys.LEVEL_TIME) { state = 'gap'; phaseT = 0; }
+    if (lt >= Phys.levelTime(LV[li])) { state = 'gap'; phaseT = 0; }
     const m = Phys.measure(S);
     hudQuake(m, gal);
     if (isCollapsed(m)) onCollapse(li);
@@ -1243,7 +1260,7 @@ function update(dt) {
     if (Math.abs(b.tilt) > 1.45) { b.gone = true; dustBurst(b.x + b.w / 2 + b.dir * b.h * 0.6, GY - 30, 10, 30); SE.dust(); }
   }
   // 結果表示中は残骸が見える位置までカメラを上げる
-  const camT = state === 'result' ? Math.min(0, (H - $('result').offsetHeight + 6) - GY) : 0;
+  const camT = state === 'result' ? Math.min(0, (H - $('result').offsetHeight - 30) - GY) : 0;
   camY += (camT - camY) * Math.min(1, dt * 5);
   for (const p of pops) p.t += dt;
   pops = pops.filter(p => p.t < 0.9);
@@ -1262,7 +1279,7 @@ function update(dt) {
   debris = debris.filter(d => d.life > 0);
   if (state === 'title' && titleS) {
     const t = titleT % 6;
-    const gg = t < Phys.LEVEL_TIME ? Phys.ground(LV[2], t, 1) : { x: 0, y: 0, vx: 0 };
+    const gg = t < Phys.levelTime(LV[2]) ? Phys.ground(LV[2], t, 1) : { x: 0, y: 0, vx: 0 };
     for (let i = 0; i < 4; i++) Phys.step(titleS, PDT, gg.x, gg.y, gg.vx);
   }
 }
@@ -1332,7 +1349,7 @@ function decideTitle(tier, pct) {
 let lastResult = null;
 function showResult() {
   state = 'result';
-  $('speed').hidden = true;
+  $('speed').hidden = true; $('mute').hidden = true;
   let head, title, cm, share, score, why = '';
   const pct = damagePct();
   if (won) {
@@ -1367,11 +1384,6 @@ function showResult() {
     ['損傷10%以下', pct <= 10],
   ];
   $('rCrit').innerHTML = crit.map(([k, ok]) => `<div class="${ok ? 'ok' : ''}"><i>${ok ? '適合' : ''}</i><span>${k}</span></div>`).join('');
-  $('rDmg').textContent = pct + '%';
-  $('rMem').textContent = S.mainCount;
-  $('rBrk').textContent = breaks + jbreaks;
-  $('rBase').textContent = S.anchorCount;
-  $('rGal').textContent = maxGal === Infinity ? '∞' : maxGal;
   const label = won ? '震度∞に耐えた' : (collapsedAt >= 0 ? '震度' + LV[collapsedAt].n + 'で倒壊' : '震度0で倒壊');
   const isNew = saveBest(score, label);
   $('rnew').textContent = isNew ? 'NEW RECORD' : '';
