@@ -620,15 +620,20 @@ function spawnDandBody(pos, quat, vel) {
   body.angularVelocity.set(rand(-0.6, 0.6), rand(-1.5, 1.5), rand(-0.6, 0.6));
   world.addBody(body);
   const mesh = makeDandMesh(); scene.add(mesh);
-  const d = { body, mesh, touching: false, contacts: [], fallen: false, shipped: false };
+  const d = { body, mesh, touching: false, contacts: [], fallen: false, shipped: false, scored: false, pack: null };
   // コンベア・床（またはそこに落ちたたんぽぽ）に触れたら「落とした」扱い。プレイ中は1本につき−1
   body.addEventListener('collide', e => {
     if (d.fallen || d.shipped) return;
-    if (e.body === beltBody || e.body === floorBody || (e.body.dand && e.body.dand.fallen)) { d.fallen = true; onDropped(d); }
+    // コンベア上に落ちたたんぽぽの上に重なった場合も落とした扱い。ただしパックの中にいるなら対象外
+    const onFallen = e.body.dand && e.body.dand.fallen && !insideAnyPack(body.position);
+    if (e.body === beltBody || e.body === floorBody || onFallen) { d.fallen = true; onDropped(d); }
   });
   body.dand = d;
   dands.push(d);
   return d;
+}
+function insideAnyPack(pos) {
+  return packs.some(p => Math.abs(pos.x - p.body.position.x) < TW / 2 && Math.abs(pos.z - p.body.position.z) < TD / 2);
 }
 function removeDand(d) {
   world.removeBody(d.body); scene.remove(d.mesh);
@@ -713,18 +718,32 @@ function tryDrop() {
 // パックが出口を出た瞬間に、その上に乗っているたんぽぽを数える
 function shipPack(p) {
   p.evaluated = true;
-  let n = 0;
-  for (const d of dands) {
-    if (d.fallen || d.shipped || !d.touching) continue;
-    const dx = d.body.position.x - p.body.position.x, dz = d.body.position.z - p.body.position.z;
-    if (Math.abs(dx) < TW / 2 + 0.2 && Math.abs(dz) < TD / 2 + 0.2 && d.body.position.y > TB + 0.05) { n++; d.shipped = true; }
-  }
+  // 得点は着地の瞬間に付与済み。ここではパックの数と、乗ったたんぽぽの出荷印だけ
+  for (const d of dands) if (d.pack === p) d.shipped = true;
   if (S.mode !== 'play') return;
   S.total++;
-  if (n > 0) {                     // 乗っている本数がそのまま得点
-    S.score += n; S.hits += n; S.packsHit++;
+  if (p.got) S.packsHit++;
+}
+
+// たんぽぽがパックの内側に着地した瞬間に +1（縁だけに触れたものは対象外）
+const INNER_TAGS = new Set(['sashimi', 'leaf', 'garnish', 'tray']);
+function checkLandings() {
+  if (S.mode !== 'play') return;
+  for (const d of dands) {
+    if (d.scored || d.fallen || !d.touching) continue;
+    let pack = null;
+    for (const sh of d.contacts) {
+      if (INNER_TAGS.has(sh.tag)) { pack = packs.find(p => p.body === sh.body); if (pack) break; }
+      const od = sh.body && sh.body.dand;           // パック内で付与済みのたんぽぽの上に重なった場合
+      if (od && od.scored && od.pack && !od.fallen) { pack = od.pack; break; }
+    }
+    if (!pack || pack.evaluated) continue;
+    const bp = d.body.position;
+    if (Math.abs(bp.x - pack.body.position.x) > TW / 2 - RIM_T || Math.abs(bp.z - pack.body.position.z) > TD / 2 - RIM_T) continue;
+    d.scored = true; d.pack = pack; pack.got = true;   // 付与済みの印（二重付与しない）
+    S.score += 1; S.hits++;
     updateHud(true);
-    popup('+' + n, new THREE.Vector3(S.edgeX - 0.7, 2.2, 0));
+    popup('+1', new THREE.Vector3(bp.x, bp.y + 0.35, bp.z));
   }
 }
 
@@ -738,6 +757,7 @@ function updateHud(bump) {
   if (bump) { elScore.classList.remove('bump'); void elScore.offsetWidth; elScore.classList.add('bump'); }
 }
 function onDropped(d) {
+  // コンベア・床に落ちたら、着地で+1済みのたんぽぽでも−1（+1自体は取り消さず、落とした罰として別に引く）
   if (S.mode !== 'play') return;
   S.score -= 1; S.dropped++;
   updateHud(true);
@@ -753,9 +773,9 @@ function popup(text, wpos, cls) {
   popsEl.appendChild(el);
   setTimeout(() => el.remove(), 1000);
 }
-// 得点＝乗せた本数−落とした本数。完璧なタイミングの自動プレイで約58点
-const TITLES = [[55, 'たんぽぽ工場の歯車'], [45, '一流のたんぽぽ職人'], [35, '残業たんぽぽ班長'], [22, '正社員（たんぽぽ）'],
-  [10, '派遣のたんぽぽ係'], [1, '試用期間で消えた人'], [0, '無断欠勤'], [-Infinity, '減給処分']];
+// 得点＝着地で付与した本数−コンベアに落とした本数。パックが来ている間だけ最速で連打する自動プレイで約100点
+const TITLES = [[95, 'たんぽぽ工場の歯車'], [75, '一流のたんぽぽ職人'], [58, '残業たんぽぽ班長'], [40, '正社員（たんぽぽ）'],
+  [20, '派遣のたんぽぽ係'], [1, '試用期間で消えた人'], [0, '無断欠勤'], [-Infinity, '減給処分']];
 const GAME_URL = /^https?:/.test(location.href) && /github\.io$/.test(location.host) ? location.href.split('#')[0].split('?')[0] : 'https://zirihinit.github.io/games/tanpopo/';
 const titleFor = s => TITLES.find(([t]) => s >= t)[1];
 
@@ -823,6 +843,7 @@ function physicsStep() {
     }
   }
   for (const d of dands) { d.contacts = contactMap.get(d.body) || []; d.touching = d.contacts.length > 0; }
+  checkLandings();
 }
 
 function update(dt) {
