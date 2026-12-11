@@ -12,7 +12,7 @@
 <meta property="og:url" content="https://zirihinit.github.io/games/tanpopo/">
 <meta name="twitter:card" content="summary">
 <style>
-  :root{ --acc:#ffc928; --ink:#f4f1ea; --dim:#8b949e; }
+  :root{ --acc:#d9d3c1; --ink:#e8e5dc; --dim:#858a86; --warn:#c8321e; }
   html,body{margin:0;height:100%;background:#0f1215;overflow:hidden;touch-action:none;
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
   body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;color:var(--ink);}
@@ -25,7 +25,7 @@
   .lbl{font-size:10px;letter-spacing:.22em;color:var(--dim);font-weight:700;}
   .num{font-variant-numeric:tabular-nums;font-weight:800;line-height:1;text-shadow:0 2px 10px rgba(0,0,0,.45);}
   #time{font-size:40px;margin-top:3px;}
-  #time.hurry{color:var(--acc);}
+  #time.hurry{color:var(--warn);}
   #hudR{text-align:right;}
   #score{font-size:30px;margin-top:3px;}
   #score{transition:transform .12s;}
@@ -35,12 +35,20 @@
   /* popups */
   #pops{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
   .pop{position:absolute;transform:translate(-50%,-50%);font-size:30px;font-weight:900;color:var(--acc);text-shadow:0 2px 12px rgba(0,0,0,.5);animation:rise .95s cubic-bezier(.2,.7,.3,1) forwards;}
+    .pop.minus{color:#d0503a;font-size:26px;}
   @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-150%)}}
-  #dropBtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:132px;height:132px;border-radius:50%;
-    border:0;background:var(--acc);color:#16191c;font:inherit;font-size:20px;font-weight:900;letter-spacing:.18em;padding-left:.18em;cursor:pointer;touch-action:none;
-    box-shadow:0 10px 0 #b8860f,0 18px 40px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s;}
+  #dropBtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:128px;height:128px;border-radius:50%;
+    border:6px solid #202322;background:radial-gradient(circle at 50% 32%,#727874,#454a47 62%,#363a38);color:#e8e5dc;font:inherit;font-size:19px;font-weight:900;letter-spacing:.18em;padding-left:.18em;cursor:pointer;touch-action:none;
+    box-shadow:0 9px 0 #151716,0 0 0 3px #3a3e3c,0 18px 40px rgba(0,0,0,.55);text-shadow:0 1px 0 rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s;}
   #dropBtn.on{opacity:1;pointer-events:auto;}
-  #dropBtn.down{transform:translateX(-50%) translateY(8px);box-shadow:0 2px 0 #b8860f,0 8px 20px rgba(0,0,0,.45);}
+  #dropBtn.down{transform:translateX(-50%) translateY(7px);box-shadow:0 2px 0 #151716,0 0 0 3px #3a3e3c,0 8px 20px rgba(0,0,0,.55);}
+  #alert{position:absolute;left:0;right:0;top:36%;padding:14px 0;text-align:center;background:rgba(140,24,14,.88);border-top:2px solid #e0442c;border-bottom:2px solid #e0442c;
+    font-size:30px;font-weight:900;letter-spacing:.12em;color:#fff;pointer-events:none;opacity:0;transform:scaleY(0);transition:opacity .15s,transform .15s;}
+  #alert.on{opacity:1;transform:scaleY(1);animation:shake .12s infinite;}
+  @keyframes shake{0%{translate:-3px 0}50%{translate:3px 1px}100%{translate:-2px -1px}}
+  #redwash{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,rgba(180,20,10,0) 45%,rgba(180,20,10,.45) 100%);transition:opacity .3s;}
+  #redwash.on{animation:wash .8s infinite;}
+  @keyframes wash{0%,100%{opacity:.25}50%{opacity:.9}}
   #banner{position:absolute;left:0;right:0;top:42%;text-align:center;font-size:44px;font-weight:900;letter-spacing:.2em;pointer-events:none;opacity:0;transition:opacity .25s;text-shadow:0 4px 24px rgba(0,0,0,.6);}
   #banner.on{opacity:1;}
 
@@ -52,13 +60,13 @@
   .logo{font-weight:900;line-height:1.08;letter-spacing:.02em;}
   .logo .a{display:block;font-size:56px;color:var(--acc);}
   .logo .b{display:block;font-size:40px;}
-  .rule{width:44px;height:3px;background:var(--acc);margin:22px auto 18px;border-radius:2px;}
+  .rule{width:44px;height:3px;background:var(--warn);margin:22px auto 18px;border-radius:2px;}
   .desc{font-size:14px;color:#c9d0d6;letter-spacing:.04em;}
-  .btn{margin-top:34px;appearance:none;border:0;border-radius:999px;background:var(--acc);color:#16191c;font:inherit;font-size:17px;font-weight:900;letter-spacing:.3em;padding:16px 52px 16px 58px;cursor:pointer;box-shadow:0 8px 30px rgba(255,201,40,.25);}
+  .btn{margin-top:34px;appearance:none;border:0;border-radius:4px;background:var(--acc);color:#1b1d1c;font:inherit;font-size:17px;font-weight:900;letter-spacing:.3em;padding:15px 48px 15px 54px;cursor:pointer;box-shadow:0 6px 0 #6f6b5f;}
   .btn:active{transform:scale(.96);}
-  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid rgba(244,241,234,.35);letter-spacing:.12em;padding:13px 30px;font-size:14px;margin-top:12px;}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid rgba(232,229,220,.3);border-radius:4px;letter-spacing:.12em;padding:13px 30px;font-size:14px;margin-top:12px;}
   #rScore{font-size:72px;font-weight:900;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums;}
-  #rTitle{margin-top:18px;font-size:24px;font-weight:900;color:var(--acc);letter-spacing:.06em;}
+  #rTitle{margin-top:18px;font-size:24px;font-weight:900;color:var(--acc);border:1.5px solid rgba(217,211,193,.5);padding:6px 16px;display:inline-block;letter-spacing:.06em;}
   .rows{margin-top:26px;width:220px;}
   .row{display:flex;justify-content:space-between;padding:10px 2px;border-top:1px solid rgba(255,255,255,.12);font-size:14px;}
   .row:last-child{border-bottom:1px solid rgba(255,255,255,.12);}
@@ -80,11 +88,13 @@
 <div id="app">
   <canvas id="c"></canvas>
   <div id="pops"></div>
+  <div id="redwash"></div>
+  <div id="alert">ライン上げるぞ！</div>
   <div id="banner">終業</div>
   <button id="dropBtn" aria-label="落とす">落とす</button>
   <div id="hud">
     <div><div class="lbl">TIME</div><div id="time" class="num">60</div></div>
-    <div id="hudR"><div class="lbl">TANPOPO</div><div id="score" class="num">0</div></div>
+    <div id="hudR"><div class="lbl">SCORE</div><div id="score" class="num">0</div></div>
   </div>
 
   <div id="title" class="screen">
@@ -97,12 +107,13 @@
 
   <div id="result" class="screen hide">
     <div class="kicker">本日の業務報告</div>
-    <div class="lbl">乗せたたんぽぽ</div>
+    <div class="lbl">得点</div>
     <div id="rScore">0</div>
     <div id="rTitle"></div>
     <div class="rows">
-      <div class="row"><span>出荷したパック</span><span id="rPacks">0</span></div>
-      <div class="row"><span>1パックの最多</span><span id="rBest">0</span></div>
+      <div class="row"><span>乗せたたんぽぽ</span><span id="rHits">0</span></div>
+      <div class="row"><span>取りこぼしたパック</span><span id="rMiss">0</span></div>
+      <div class="row"><span>コンベアに落とした</span><span id="rDrop">0</span></div>
     </div>
     <div class="btns">
       <button class="btn" id="againBtn">また出勤する</button>
@@ -125,6 +136,7 @@ const TW = 2.9, TD = 1.9, TB = 0.1, RIM_H = 0.3, RIM_T = 0.08;   // トレー（
 const BELT_W = 2.6;                 // ベルトの奥行き
 const SPACING = 3.7;                // パック間隔（x方向）
 const SPEED_START = 0.85, SPEED_END = 1.55;   // だんだん速くなる
+const RUSH_AT = [40, 20], RUSH_WARN = 1.6, RUSH_TIME = 10, RUSH_MULT = 1.5;   // ライン加速イベント
 const RELOAD = 0.2;                 // 次のたんぽぽが出るまで
 const G_WORLD = 1, G_PACK = 2, G_DAND = 4;
 const AIR_DRAG = 3.2;               // 空中の抵抗（ふわっと落ちる）
@@ -143,22 +155,22 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.95;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x161b1a);
-scene.fog = new THREE.Fog(0x161b1a, 16, 30);
+scene.background = new THREE.Color(0x1b1d1c);
+scene.fog = new THREE.Fog(0x1b1d1c, 16, 30);
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.45;
+scene.environmentIntensity = 0.32;
 
 // 作業者の目線：ベルトの手前に立って、少し見下ろす
 const camera = new THREE.PerspectiveCamera(34, 1, 0.5, 120);
 const CAM_PITCH = THREE.MathUtils.degToRad(44);
 const camTarget = new THREE.Vector3(0, 2.2, 0.2);
 
-const hemi = new THREE.HemisphereLight(0xe4f2ee, 0x262b2a, 0.8); scene.add(hemi);
-const sun = new THREE.DirectionalLight(0xeefaf6, 2.2);   // 真上の蛍光灯
+const hemi = new THREE.HemisphereLight(0xd2ecd6, 0x262927, 0.78); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xd4f2da, 2.1);   // 真上の蛍光灯
 sun.position.set(-1.2, 12, 3.5);
 sun.target.position.set(0, 0, 0);
 sun.castShadow = true;
@@ -201,25 +213,25 @@ for (let i = -6; i <= 6; i++) {                  // 脚
   l.position.set(i * 2.4, -1.05, BELT_W / 2 - 0.1); scene.add(l);
 }
 const floorTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#1a1f25'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(255,255,255,0.04)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
+  g.fillStyle = '#1d201f'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(255,255,255,0.035)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
 }, [20, 10]);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95 }));
 floor.rotation.x = -Math.PI / 2; floor.position.y = -1.6; floor.receiveShadow = true; scene.add(floor);
 const wallTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#3a4541'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#464a48'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 40; i++) {               // しみ・汚れ
     const x = Math.random() * w, y = Math.random() * h, r = 8 + Math.random() * 40;
-    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(20,24,18,0.18)'); gr.addColorStop(1, 'rgba(20,24,18,0)');
+    const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(22,24,20,0.22)'); gr.addColorStop(1, 'rgba(22,24,20,0)');
     g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
   }
   g.fillStyle = 'rgba(0,0,0,0.22)'; g.fillRect(0, h - 3, w, 3); g.fillRect(w - 3, 0, 3, h);
 }, [16, 6]);
 const wall = new THREE.Mesh(new THREE.PlaneGeometry(64, 24), new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.95 }));
 wall.position.set(0, 6, -4.5); wall.receiveShadow = true; scene.add(wall);
-const wainscot = new THREE.Mesh(new THREE.PlaneGeometry(64, 2.2), new THREE.MeshStandardMaterial({ color: 0x27302d, roughness: 0.9 }));
+const wainscot = new THREE.Mesh(new THREE.PlaneGeometry(64, 2.2), new THREE.MeshStandardMaterial({ color: 0x2b2e2c, roughness: 0.9 }));
 wainscot.position.set(0, -0.2, -4.48); scene.add(wainscot);
-const wallLine = new THREE.Mesh(new THREE.BoxGeometry(64, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0xffc928 }));
+const wallLine = new THREE.Mesh(new THREE.BoxGeometry(64, 0.05, 0.04), new THREE.MeshBasicMaterial({ color: 0x6e6a52 }));
 wallLine.position.set(0, 0.9, -4.45); scene.add(wallLine);
 
 const JP_FONT = '"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
@@ -242,6 +254,47 @@ poster((g, w, h) => { txt(g, '本日のノルマ', w / 2, 40, 30, '#222'); g.fil
   txt(g, '10,000本', w / 2, 128, 54, '#b3261e'); txt(g, '達成まで帰宅不可', w / 2, 190, 22, '#444', 700); }, 1.25, 1.0, 0.15, 2.8, -0.03);
 poster((g, w, h) => { txt(g, '笑顔で', w / 2, 70, 44, '#222'); txt(g, '作業', w / 2, 128, 44, '#222'); txt(g, '私語厳禁', w / 2, 200, 22, '#666', 700); }, 0.9, 1.0, 1.75, 3.25, 0.07);
 
+// 小さい貼り紙（上段・下段）
+poster((g, w, h) => { g.fillStyle = '#5b6b5e'; g.fillRect(0, 0, w, 52); txt(g, '連続無事故', w / 2, 27, 30, '#eee');
+  txt(g, '0', w / 2 - 20, 120, 80, '#222'); txt(g, '日', w / 2 + 40, 135, 30, '#222'); }, 0.78, 0.66, -1.65, 4.3, -0.05);
+poster((g, w, h) => { txt(g, '5S徹底', w / 2, 46, 44, '#222'); g.fillStyle = '#555'; g.fillRect(20, 80, w - 40, 2);
+  txt(g, '整理・整頓・清掃', w / 2, 118, 22, '#444', 700); txt(g, '清潔・しつけ', w / 2, 150, 22, '#444', 700); }, 0.78, 0.66, 1.8, 4.25, 0.04);
+poster((g, w, h) => { txt(g, 'トイレは', w / 2, 60, 36, '#222'); txt(g, '申請制', w / 2, 118, 48, '#8a2a1e'); }, 0.9, 0.75, -1.85, 1.68, 0.06);
+poster((g, w, h) => { txt(g, '有給は', w / 2, 62, 36, '#222'); txt(g, '心の中で', w / 2, 120, 40, '#222'); }, 0.9, 0.75, -0.6, 1.64, -0.04);
+poster((g, w, h) => { txt(g, 'ライン停止は', w / 2, 58, 30, '#222'); txt(g, '始末書', w / 2, 118, 48, '#8a2a1e'); }, 0.9, 0.75, 0.68, 1.7, 0.03);
+poster((g, w, h) => { txt(g, '定時', w / 2, 56, 40, '#222'); txt(g, '＝目標', w / 2, 116, 40, '#222'); txt(g, '（努力義務）', w / 2, 170, 20, '#666', 700); }, 0.9, 0.8, 1.92, 1.64, -0.06);
+
+// 赤い警告ランプ（回転灯）
+const beacon = new THREE.Group(); beacon.position.set(-0.75, 4.25, -4.2); scene.add(beacon);
+const beaconDomeMat = new THREE.MeshStandardMaterial({ color: 0x5a1712, emissive: 0x000000, roughness: 0.25, transparent: true, opacity: 0.92 });
+{
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.32), new THREE.MeshStandardMaterial({ color: 0x2c2f2e, roughness: 0.6 }));
+  bracket.position.set(0, -0.2, -0.1); beacon.add(bracket);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.12, 20), new THREE.MeshStandardMaterial({ color: 0x232625, roughness: 0.5 }));
+  base.position.y = -0.12; beacon.add(base);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), beaconDomeMat);
+  dome.scale.y = 1.4; dome.position.y = -0.06; beacon.add(dome);
+}
+const beaconSpin = new THREE.Group(); beaconSpin.position.y = 0.02; beacon.add(beaconSpin);
+const beaconBeam = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 0.04), new THREE.MeshBasicMaterial({ color: 0xff5a40 }));
+beaconBeam.position.z = 0.04; beaconSpin.add(beaconBeam); beaconBeam.visible = false;
+const beaconLight = new THREE.SpotLight(0xff2a14, 0, 18, 0.55, 0.6, 1);
+beaconSpin.add(beaconLight); beaconLight.position.set(0, 0, 0);
+const beaconTarget = new THREE.Object3D(); beaconTarget.position.set(0, -1.4, 4); beaconSpin.add(beaconTarget); beaconLight.target = beaconTarget;
+const beaconGlow = new THREE.PointLight(0xff2a14, 0, 5, 1.5); beaconGlow.position.y = 0.05; beacon.add(beaconGlow);
+function setBeacon(on, dt) {
+  beaconBeam.visible = on;
+  if (on) {
+    beaconSpin.rotation.y += dt * 9;
+    const flash = 0.5 + 0.5 * Math.max(0, Math.cos(beaconSpin.rotation.y));
+    beaconLight.intensity = 60;
+    beaconGlow.intensity = 3 + 4 * flash;
+    beaconDomeMat.emissive.setRGB(0.9 * (0.5 + 0.5 * flash), 0.08, 0.04);
+  } else {
+    beaconLight.intensity = 0; beaconGlow.intensity = 0; beaconDomeMat.emissive.setRGB(0, 0, 0);
+  }
+}
+
 // 壁の時計：ゲームの60秒で 23:00 → 翌5:00 まで進む
 const clock = new THREE.Group(); clock.position.set(0.15, 4.3, -4.4); scene.add(clock);
 {
@@ -260,23 +313,26 @@ const hourHand = mkHand(0.26, 0.05), minHand = mkHand(0.38, 0.03);
 function setClock(hours) { hourHand.rotation.z = -(hours % 12) / 12 * Math.PI * 2; minHand.rotation.z = -(hours % 1) * Math.PI * 2; }
 setClock(23);
 
-// 蛍光灯（1本は寿命が近い）
+// 蛍光灯（緑がかった古い蛍光灯。ときどきちらつく）
 const tubes = [];
 for (const [x, y] of [[-1.55, 5.15], [1.8, 5.15]]) {
-  const housing = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, 0.3), new THREE.MeshStandardMaterial({ color: 0x3b403f, roughness: 0.7 }));
+  const housing = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.12, 0.3), new THREE.MeshStandardMaterial({ color: 0x343836, roughness: 0.7 }));
   housing.position.set(x, y + 0.08, -4.3); scene.add(housing);
-  const tm = new THREE.MeshBasicMaterial({ color: 0xeafff8 });
+  const tm = new THREE.MeshBasicMaterial({ color: 0xd4f5dc });
   const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 2.1, 10), tm); tube.rotation.z = Math.PI / 2; tube.position.set(x, y, -4.2); scene.add(tube);
-  tubes.push(tm);
+  tubes.push({ mat: tm, t: -rand(1, 5) });
 }
-let flicker = 0;
 function updateLights(dt) {
-  flicker -= dt;
-  if (flicker < -rand(2, 7)) flicker = rand(0.15, 0.5);          // たまにチカチカする
-  const on = flicker > 0 ? (Math.random() < 0.5 ? 0.25 : 1) : 1;
-  tubes[1].color.setRGB(0.92 * on, 1 * on, 0.97 * on);
-  hemi.intensity = 0.8 * (0.85 + 0.15 * on);
-  sun.intensity = 2.2 * (0.9 + 0.1 * on);
+  let level = 1;
+  for (const tb of tubes) {
+    tb.t -= dt;
+    if (tb.t < -rand(3, 9)) tb.t = rand(0.12, 0.6);              // ちらつき開始
+    const on = tb.t > 0 ? (Math.random() < 0.45 ? 0.15 : 1) : 1;
+    tb.mat.color.setRGB(0.8 * on, 0.95 * on, 0.84 * on);
+    level -= (1 - on) * 0.35;
+  }
+  hemi.intensity = 0.78 * level;
+  sun.intensity = 2.1 * (0.55 + 0.45 * level);
 }
 
 /* ================= 物理 ================= */
@@ -565,7 +621,11 @@ function spawnDandBody(pos, quat, vel) {
   world.addBody(body);
   const mesh = makeDandMesh(); scene.add(mesh);
   const d = { body, mesh, touching: false, contacts: [], fallen: false, shipped: false };
-  body.addEventListener('collide', e => { if (e.body === beltBody || e.body === floorBody) d.fallen = true; });
+  // コンベア・床（またはそこに落ちたたんぽぽ）に触れたら「落とした」扱い。プレイ中は1本につき−1
+  body.addEventListener('collide', e => {
+    if (d.fallen || d.shipped) return;
+    if (e.body === beltBody || e.body === floorBody || (e.body.dand && e.body.dand.fallen)) { d.fallen = true; onDropped(d); }
+  });
   body.dand = d;
   dands.push(d);
   return d;
@@ -584,14 +644,14 @@ const tzGrip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.3), tzMat); tz
 const heldMesh = makeDandMesh(); scene.add(heldMesh);
 
 const ring = new THREE.Group(); scene.add(ring);
-const ringMat = new THREE.MeshBasicMaterial({ color: 0xffc928, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+const ringMat = new THREE.MeshBasicMaterial({ color: 0xe0ddd0, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
 ring.add(new THREE.Mesh(new THREE.RingGeometry(0.17, 0.225, 40), ringMat), new THREE.Mesh(new THREE.CircleGeometry(0.045, 16), ringMat));
 const dropLine = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 6), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false }));
 scene.add(dropLine);
 
 /* ================= 状態 ================= */
 const S = {
-  mode: 'title', time: GAME_TIME, score: 0, packsDone: 0, best: 0,
+  mode: 'title', time: GAME_TIME, score: 0, total: 0, hits: 0, packsHit: 0, dropped: 0, mult: 1, warn: false, alarm: false,
   speed: SPEED_START, holding: true, reload: 0,
   hold: new THREE.Vector3(-0.3, 2.7, 0),
   spread: 0.02, edgeX: 3, spawnX: -6, exitX: 5, endTimer: 0, sway: 0,
@@ -660,8 +720,9 @@ function shipPack(p) {
     if (Math.abs(dx) < TW / 2 + 0.2 && Math.abs(dz) < TD / 2 + 0.2 && d.body.position.y > TB + 0.05) { n++; d.shipped = true; }
   }
   if (S.mode !== 'play') return;
-  if (n > 0) {
-    S.score += n; S.packsDone++; S.best = Math.max(S.best, n);
+  S.total++;
+  if (n > 0) {                     // 乗っている本数がそのまま得点
+    S.score += n; S.hits += n; S.packsHit++;
     updateHud(true);
     popup('+' + n, new THREE.Vector3(S.edgeX - 0.7, 2.2, 0));
   }
@@ -676,27 +737,35 @@ function updateHud(bump) {
   elScore.textContent = S.score;
   if (bump) { elScore.classList.remove('bump'); void elScore.offsetWidth; elScore.classList.add('bump'); }
 }
-function popup(text, wpos) {
+function onDropped(d) {
+  if (S.mode !== 'play') return;
+  S.score -= 1; S.dropped++;
+  updateHud(true);
+  popup('-1', new THREE.Vector3(d.body.position.x, 0.8, 0), 'minus');
+}
+function popup(text, wpos, cls) {
   tmpV.copy(wpos).project(camera);
   const el = document.createElement('div');
-  el.className = 'pop';
+  el.className = 'pop' + (cls ? ' ' + cls : '');
   el.textContent = text;
   el.style.left = Math.min(app.clientWidth - 40, (tmpV.x * 0.5 + 0.5) * app.clientWidth) + 'px';
   el.style.top = ((-tmpV.y * 0.5 + 0.5) * app.clientHeight) + 'px';
   popsEl.appendChild(el);
   setTimeout(() => el.remove(), 1000);
 }
-const TITLES = [[140, 'たんぽぽ工場の歯車'], [100, '一流のたんぽぽ職人'], [70, '残業たんぽぽ班長'], [40, '正社員（たんぽぽ）'],
-  [15, '派遣のたんぽぽ係'], [1, '試用期間で消えた人'], [0, '無断欠勤']];
+// 得点＝乗せた本数−落とした本数。完璧なタイミングの自動プレイで約58点
+const TITLES = [[55, 'たんぽぽ工場の歯車'], [45, '一流のたんぽぽ職人'], [35, '残業たんぽぽ班長'], [22, '正社員（たんぽぽ）'],
+  [10, '派遣のたんぽぽ係'], [1, '試用期間で消えた人'], [0, '無断欠勤'], [-Infinity, '減給処分']];
 const GAME_URL = /^https?:/.test(location.href) && /github\.io$/.test(location.host) ? location.href.split('#')[0].split('?')[0] : 'https://zirihinit.github.io/games/tanpopo/';
 const titleFor = s => TITLES.find(([t]) => s >= t)[1];
 
 const scrTitle = document.getElementById('title'), scrResult = document.getElementById('result');
 const hud = document.getElementById('hud'), banner = document.getElementById('banner');
+const alertEl = document.getElementById('alert'), washEl = document.getElementById('redwash');
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('againBtn').addEventListener('click', startGame);
 document.getElementById('shareBtn').addEventListener('click', () => {
-  const t = `『たんぽぽ乗せる仕事』で刺身にたんぽぽを${S.score}本乗せました。称号は「${titleFor(S.score)}」。 #たんぽぽ乗せる仕事`;
+  const t = `『たんぽぽ乗せる仕事』でたんぽぽを${S.hits}本乗せて${S.score}点（コンベアに落としたのは${S.dropped}本）。称号は「${titleFor(S.score)}」。 #たんぽぽ乗せる仕事`;
   window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent(GAME_URL), '_blank');
 });
 
@@ -708,9 +777,9 @@ function clearAll() {
 function prefill(fromX) { for (let x = fromX; x > S.spawnX; x -= SPACING) buildPack(x); }
 function startGame() {
   clearAll();
-  Object.assign(S, { mode: 'play', time: GAME_TIME, score: 0, packsDone: 0, best: 0, speed: SPEED_START, holding: true, reload: 0, endTimer: 0 });
+  Object.assign(S, { mode: 'play', time: GAME_TIME, score: 0, total: 0, hits: 0, packsHit: 0, dropped: 0, mult: 1, warn: false, alarm: false, speed: SPEED_START, holding: true, reload: 0, endTimer: 0 });
   S.hold.set(DROP_X, DROP_Y, 0);
-  prefill(0.4);
+  prefill(-1.3);   // 最初のパックも間に合う位置から
   scrTitle.classList.add('hide'); scrResult.classList.add('hide'); banner.classList.remove('on');
   hud.classList.add('on'); dropBtn.classList.add('on');
   updateHud();
@@ -724,8 +793,9 @@ function showResult() {
   banner.classList.remove('on');
   document.getElementById('rScore').textContent = S.score;
   document.getElementById('rTitle').textContent = titleFor(S.score);
-  document.getElementById('rPacks').textContent = S.packsDone;
-  document.getElementById('rBest').textContent = S.best;
+  document.getElementById('rHits').textContent = S.hits;
+  document.getElementById('rMiss').textContent = S.total - S.packsHit;
+  document.getElementById('rDrop').textContent = S.dropped;
   scrResult.classList.remove('hide');
   hud.classList.remove('on'); dropBtn.classList.remove('on');
 }
@@ -757,7 +827,20 @@ function physicsStep() {
 
 function update(dt) {
   const playing = S.mode === 'play';
-  if (playing) S.speed = SPEED_START + (SPEED_END - SPEED_START) * (1 - S.time / GAME_TIME);
+  // ライン加速：残り40秒・20秒で警告 → 10秒間1.5倍 → 元の速度へ
+  let multT = 1, warn = false, alarm = false;
+  if (playing) {
+    const left = S.time;
+    for (const at of RUSH_AT) {
+      if (left <= at && left > at - RUSH_WARN) { warn = true; alarm = true; }
+      else if (left <= at - RUSH_WARN && left > at - RUSH_WARN - RUSH_TIME) { multT = RUSH_MULT; alarm = true; }
+    }
+  }
+  S.mult += (multT - S.mult) * Math.min(1, dt * 6);
+  if (warn !== S.warn) { S.warn = warn; alertEl.classList.toggle('on', warn); }
+  if (alarm !== S.alarm) { S.alarm = alarm; washEl.classList.toggle('on', alarm); }
+  setBeacon(alarm, dt);
+  if (playing) S.speed = (SPEED_START + (SPEED_END - SPEED_START) * (1 - S.time / GAME_TIME)) * S.mult;
   else S.speed += (SPEED_START * 0.8 - S.speed) * Math.min(1, dt);
   beltBody.velocity.set(S.speed, 0, 0);
   for (const p of packs) p.body.velocity.set(S.speed, 0, 0);
