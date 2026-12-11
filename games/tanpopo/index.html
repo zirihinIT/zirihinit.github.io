@@ -29,19 +29,31 @@
   #hudR{text-align:right;}
   #score{font-size:30px;margin-top:3px;}
   #score{transition:transform .12s;}
-  #score.bump{animation:bump .25s;}
-  @keyframes bump{40%{transform:scale(1.25);color:var(--acc)}}
+  #score{transform-origin:100% 50%;}
+  #score.bump{animation:bump .28s;}
+  #score.bump.minus{animation:bumpm .28s;}
+  @keyframes bump{35%{transform:scale(1.45);color:#fff}}
+  @keyframes bumpm{35%{transform:scale(1.45);color:#e0442c}}
 
   /* popups */
   #pops{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-  .pop{position:absolute;transform:translate(-50%,-50%);font-size:30px;font-weight:900;color:var(--acc);text-shadow:0 2px 12px rgba(0,0,0,.5);animation:rise .95s cubic-bezier(.2,.7,.3,1) forwards;}
-    .pop.minus{color:#d0503a;font-size:26px;}
-  @keyframes rise{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.05)}100%{opacity:0;transform:translate(-50%,-150%)}}
-  #dropBtn{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:128px;height:128px;border-radius:50%;
-    border:6px solid #202322;background:radial-gradient(circle at 50% 32%,#727874,#454a47 62%,#363a38);color:#e8e5dc;font:inherit;font-size:19px;font-weight:900;letter-spacing:.18em;padding-left:.18em;cursor:pointer;touch-action:none;
-    box-shadow:0 9px 0 #151716,0 0 0 3px #3a3e3c,0 18px 40px rgba(0,0,0,.55);text-shadow:0 1px 0 rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .25s;}
+  .pop{position:absolute;transform:translate(-50%,-50%);font-size:42px;font-weight:900;color:#f2efe6;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 16px rgba(0,0,0,.6);animation:rise .8s cubic-bezier(.2,.7,.3,1) forwards;}
+    .pop.minus{color:#e0442c;}
+  @keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}30%{transform:translate(-50%,-80%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
+  .round{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:128px;height:128px;border-radius:50%;margin:0;padding:0 0 0 .18em;box-sizing:border-box;
+    border:6px solid #202322;background:radial-gradient(circle at 50% 32%,#727874,#454a47 62%,#363a38);color:#e8e5dc;font:inherit;font-size:19px;font-weight:900;letter-spacing:.18em;line-height:1.3;cursor:pointer;touch-action:none;
+    box-shadow:0 9px 0 #151716,0 0 0 3px #3a3e3c,0 18px 40px rgba(0,0,0,.55);text-shadow:0 1px 0 rgba(0,0,0,.6);transition:opacity .25s,filter .25s;}
+  .round:active,.round.down{transform:translateX(-50%) translateY(7px);box-shadow:0 2px 0 #151716,0 0 0 3px #3a3e3c,0 8px 20px rgba(0,0,0,.55);}
+  .round.small{font-size:16px;letter-spacing:.12em;padding-left:.12em;}
+  #dropBtn{opacity:0;pointer-events:none;}
   #dropBtn.on{opacity:1;pointer-events:auto;}
-  #dropBtn.down{transform:translateX(-50%) translateY(7px);box-shadow:0 2px 0 #151716,0 0 0 3px #3a3e3c,0 8px 20px rgba(0,0,0,.55);}
+  #dropBtn.on.wait{pointer-events:none;filter:brightness(.55) saturate(.6);}
+  #count{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-weight:900;color:#f2efe6;pointer-events:none;
+    text-shadow:0 4px 0 rgba(0,0,0,.5),0 0 30px rgba(0,0,0,.7);letter-spacing:.1em;}
+  #count .c{display:inline-block;animation:cnt .7s cubic-bezier(.2,.8,.3,1) forwards;}
+  #count .c.word{font-size:88px;letter-spacing:.2em;padding-left:.2em;}
+  #count .c.num{font-size:120px;}
+  @keyframes cnt{0%{opacity:0;transform:scale(1.6)}20%{opacity:1;transform:scale(1)}85%{opacity:1}100%{opacity:0;transform:scale(.94)}}
   #alert{position:absolute;left:0;right:0;top:36%;padding:14px 0;text-align:center;background:rgba(140,24,14,.88);border-top:2px solid #e0442c;border-bottom:2px solid #e0442c;
     font-size:30px;font-weight:900;letter-spacing:.12em;color:#fff;pointer-events:none;opacity:0;transform:scaleY(0);transition:opacity .15s,transform .15s;}
   #alert.on{opacity:1;transform:scaleY(1);animation:shake .12s infinite;}
@@ -56,6 +68,7 @@
   .screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
     background:linear-gradient(180deg,rgba(15,18,21,.25) 0%,rgba(15,18,21,.82) 45%,rgba(15,18,21,.82) 60%,rgba(15,18,21,.3) 100%);transition:opacity .35s;}
   .screen.hide{opacity:0;pointer-events:none;}
+  #title,#result{padding-bottom:calc(env(safe-area-inset-bottom) + 190px);box-sizing:border-box;}
   .kicker{font-size:10px;letter-spacing:.42em;color:var(--dim);font-weight:700;margin-bottom:14px;}
   .logo{font-weight:900;line-height:1.08;letter-spacing:.02em;}
   .logo .a{display:block;font-size:56px;color:var(--acc);}
@@ -72,6 +85,19 @@
   .row:last-child{border-bottom:1px solid rgba(255,255,255,.12);}
   .row span:last-child{font-weight:800;font-variant-numeric:tabular-nums;}
   .btns{display:flex;flex-direction:column;align-items:center;}
+  .panel{display:flex;flex-direction:column;align-items:center;max-height:calc(100% - 24px);overflow-y:auto;box-sizing:border-box;
+    background:rgba(13,14,14,.86);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:24px 28px 22px;box-shadow:0 20px 60px rgba(0,0,0,.55);
+    -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+  .panel .kicker,.panel .lbl{color:#b4b8b3;}
+  @media (max-height:720px){
+    #title,#result{padding-bottom:calc(env(safe-area-inset-bottom) + 176px);}
+    .panel{padding:16px 22px 14px;}
+    #rScore{font-size:54px;} #rTitle{margin-top:10px;font-size:20px;} .rows{margin-top:14px;} .row{padding:7px 2px;}
+    .panel .btn{margin-top:14px;} .other{margin-top:10px;} .kicker{margin-bottom:8px;}
+    .round{bottom:calc(env(safe-area-inset-bottom) + 30px);}
+  }
+  .panel .btn{margin-top:22px;}
+  .panel .btn.ghost{margin-top:12px;}
   .other{margin-top:18px;color:#c9d0d6;font-size:13px;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(201,208,214,.4);padding-bottom:2px;}
 </style>
 <script type="importmap">
@@ -91,7 +117,8 @@
   <div id="redwash"></div>
   <div id="alert">ライン上げるぞ！</div>
   <div id="banner">終業</div>
-  <button id="dropBtn" aria-label="落とす">落とす</button>
+  <button id="dropBtn" class="round" aria-label="落とす">落とす</button>
+  <div id="count"></div>
   <div id="hud">
     <div><div class="lbl">TIME</div><div id="time" class="num">60</div></div>
     <div id="hudR"><div class="lbl">SCORE</div><div id="score" class="num">0</div></div>
@@ -102,10 +129,11 @@
     <div class="logo"><span class="a">たんぽぽ</span><span class="b">乗せる仕事</span></div>
     <div class="rule"></div>
     <div class="desc">流れてくる刺身に、たんぽぽを乗せる仕事です。</div>
-    <button class="btn" id="startBtn">出勤する</button>
+    <button class="round" id="startBtn">出勤<br>する</button>
   </div>
 
   <div id="result" class="screen hide">
+   <div class="panel">
     <div class="kicker">本日の業務報告</div>
     <div class="lbl">得点</div>
     <div id="rScore">0</div>
@@ -116,10 +144,11 @@
       <div class="row"><span>コンベアに落とした</span><span id="rDrop">0</span></div>
     </div>
     <div class="btns">
-      <button class="btn" id="againBtn">また出勤する</button>
       <button class="btn ghost" id="shareBtn">Xでポスト</button>
       <a class="other" href="https://zirihinit.github.io/" target="_top">他のゲームであそぶ</a>
     </div>
+   </div>
+   <button class="round small" id="againBtn">また<br>出勤する</button>
   </div>
 </div>
 
@@ -620,9 +649,10 @@ function spawnDandBody(pos, quat, vel) {
   body.angularVelocity.set(rand(-0.6, 0.6), rand(-1.5, 1.5), rand(-0.6, 0.6));
   world.addBody(body);
   const mesh = makeDandMesh(); scene.add(mesh);
-  const d = { body, mesh, touching: false, contacts: [], fallen: false, shipped: false, scored: false, pack: null };
+  const d = { body, mesh, touching: false, contacts: [], fallen: false, shipped: false, scored: false, pack: null, riding: false, toRide: false };
   // コンベア・床（またはそこに落ちたたんぽぽ）に触れたら「落とした」扱い。プレイ中は1本につき−1
   body.addEventListener('collide', e => {
+    if (e.body === beltBody && !d.riding && !d.shipped) d.toRide = true;   // 姿勢の変更は物理ステップの後で行う
     if (d.fallen || d.shipped) return;
     // コンベア上に落ちたたんぽぽの上に重なった場合も落とした扱い。ただしパックの中にいるなら対象外
     const onFallen = e.body.dand && e.body.dand.fallen && !insideAnyPack(body.position);
@@ -631,6 +661,27 @@ function spawnDandBody(pos, quat, vel) {
   body.dand = d;
   dands.push(d);
   return d;
+}
+// コンベアに着地したたんぽぽ：平らに寝かせ、パックに重ならない位置でベルトと一緒に流す
+const _rq = new THREE.Quaternion(), _re = new THREE.Euler();
+function rideBelt(d) {
+  const b = d.body;
+  d.riding = true; d.toRide = false;
+  _rq.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+  const yaw = _re.setFromQuaternion(_rq, 'YXZ').y;
+  let x = b.position.x;
+  const z = Math.max(-BELT_W / 2 + 0.32, Math.min(BELT_W / 2 - 0.32, b.position.z));
+  for (const p of packs) {                       // パックの端にめり込まないよう、隙間側へ逃がす
+    const px = p.body.position.x;
+    if (Math.abs(x - px) < TW / 2 + 0.32 && Math.abs(z - p.body.position.z) < TD / 2 + 0.32) x = x < px ? px - TW / 2 - 0.33 : px + TW / 2 + 0.33;
+  }
+  b.type = CANNON.Body.KINEMATIC; b.mass = 0; b.updateMassProperties();
+  b.collisionFilterMask = G_DAND;                // 上に落ちてきたたんぽぽだけ受け止める
+  b.position.set(x, 0.066, z);
+  b.quaternion.setFromEuler(0, yaw, 0);
+  b.angularVelocity.set(0, 0, 0);
+  b.velocity.set(S.speed, 0, 0);
+  b.aabbNeedsUpdate = true;
 }
 function insideAnyPack(pos) {
   return packs.some(p => Math.abs(pos.x - p.body.position.x) < TW / 2 && Math.abs(pos.z - p.body.position.z) < TD / 2);
@@ -754,13 +805,13 @@ function updateHud(bump) {
   elTime.textContent = Math.ceil(Math.max(0, S.time));
   elTime.classList.toggle('hurry', S.time <= 10);
   elScore.textContent = S.score;
-  if (bump) { elScore.classList.remove('bump'); void elScore.offsetWidth; elScore.classList.add('bump'); }
+  if (bump) { elScore.classList.remove('bump', 'minus'); void elScore.offsetWidth; elScore.classList.add('bump'); if (bump === 'minus') elScore.classList.add('minus'); }
 }
 function onDropped(d) {
   // コンベア・床に落ちたら、着地で+1済みのたんぽぽでも−1（+1自体は取り消さず、落とした罰として別に引く）
   if (S.mode !== 'play') return;
   S.score -= 1; S.dropped++;
-  updateHud(true);
+  updateHud('minus');
   popup('-1', new THREE.Vector3(d.body.position.x, 0.8, 0), 'minus');
 }
 function popup(text, wpos, cls) {
@@ -771,7 +822,7 @@ function popup(text, wpos, cls) {
   el.style.left = Math.min(app.clientWidth - 40, (tmpV.x * 0.5 + 0.5) * app.clientWidth) + 'px';
   el.style.top = ((-tmpV.y * 0.5 + 0.5) * app.clientHeight) + 'px';
   popsEl.appendChild(el);
-  setTimeout(() => el.remove(), 1000);
+  setTimeout(() => el.remove(), 820);
 }
 // 得点＝着地で付与した本数−コンベアに落とした本数。パックが来ている間だけ最速で連打する自動プレイで約100点
 const TITLES = [[95, 'たんぽぽ工場の歯車'], [75, '一流のたんぽぽ職人'], [58, '残業たんぽぽ班長'], [40, '正社員（たんぽぽ）'],
@@ -797,12 +848,30 @@ function clearAll() {
 function prefill(fromX) { for (let x = fromX; x > S.spawnX; x -= SPACING) buildPack(x); }
 function startGame() {
   clearAll();
-  Object.assign(S, { mode: 'play', time: GAME_TIME, score: 0, total: 0, hits: 0, packsHit: 0, dropped: 0, mult: 1, warn: false, alarm: false, speed: SPEED_START, holding: true, reload: 0, endTimer: 0 });
+  Object.assign(S, { mode: 'count', countT: 0, countStep: -1, time: GAME_TIME, score: 0, total: 0, hits: 0, packsHit: 0, dropped: 0, mult: 1, warn: false, alarm: false, speed: SPEED_START, holding: true, reload: 0, endTimer: 0 });
   S.hold.set(DROP_X, DROP_Y, 0);
   prefill(-1.3);   // 最初のパックも間に合う位置から
   scrTitle.classList.add('hide'); scrResult.classList.add('hide'); banner.classList.remove('on');
-  hud.classList.add('on'); dropBtn.classList.add('on');
+  hud.classList.add('on'); dropBtn.classList.add('on', 'wait');   // カウントダウン中は押せない
   updateHud();
+}
+// 「始業」→ 3・2・1 → 開始。この間はコンベアもタイマーも止めておく
+const COUNT_STEPS = [['始業', 1.1, 'word'], ['3', 0.75, 'num'], ['2', 0.75, 'num'], ['1', 0.75, 'num']];
+const countEl = document.getElementById('count');
+function updateCount(dt) {
+  S.countT += dt;
+  let t = S.countT, i = 0;
+  while (i < COUNT_STEPS.length && t >= COUNT_STEPS[i][1]) { t -= COUNT_STEPS[i][1]; i++; }
+  if (i >= COUNT_STEPS.length) { beginPlay(); return; }
+  if (i !== S.countStep) {
+    S.countStep = i;
+    countEl.innerHTML = `<span class="c ${COUNT_STEPS[i][2]}" style="animation-duration:${COUNT_STEPS[i][1]}s">${COUNT_STEPS[i][0]}</span>`;
+  }
+}
+function beginPlay() {
+  S.mode = 'play'; S.time = GAME_TIME; S.speed = SPEED_START;
+  countEl.innerHTML = '';
+  dropBtn.classList.remove('wait');
 }
 function endGame() {
   S.mode = 'end'; S.endTimer = 1.4;
@@ -825,6 +894,7 @@ let acc = 0;
 const contactMap = new Map();
 function physicsStep() {
   for (const d of dands) {
+    if (d.riding) continue;          // ベルトに乗って流れている分は抵抗をかけない
     if (!d.touching) {
       d.body.velocity.scale(Math.max(0, 1 - AIR_DRAG * STEP), d.body.velocity);
     } else {
@@ -832,6 +902,7 @@ function physicsStep() {
     }
   }
   world.step(STEP);
+  for (const d of dands) if (d.toRide) rideBelt(d);
   contactMap.clear();
   for (const c of world.contacts) {
     // si/sj は bi/bj と順番が入れ替わることがあるので、自分の形状でない方を相手とみなす
@@ -862,9 +933,11 @@ function update(dt) {
   if (alarm !== S.alarm) { S.alarm = alarm; washEl.classList.toggle('on', alarm); }
   setBeacon(alarm, dt);
   if (playing) S.speed = (SPEED_START + (SPEED_END - SPEED_START) * (1 - S.time / GAME_TIME)) * S.mult;
+  else if (S.mode === 'count') S.speed = 0;
   else S.speed += (SPEED_START * 0.8 - S.speed) * Math.min(1, dt);
   beltBody.velocity.set(S.speed, 0, 0);
   for (const p of packs) p.body.velocity.set(S.speed, 0, 0);
+  for (const d of dands) if (d.riding) d.body.velocity.set(S.speed, 0, 0);
   beltTex.offset.x -= S.speed * dt * beltTex.repeat.x / BELT_LEN;
 
   const lastP = packs[packs.length - 1];
@@ -895,15 +968,20 @@ function update(dt) {
 
   S.sway += dt;
   updateLights(dt);
-  if (S.mode === 'play') setClock(23 + 6 * (1 - S.time / GAME_TIME));
+  if (S.mode === 'play' || S.mode === 'count') setClock(23 + 6 * (1 - S.time / GAME_TIME));
+  if (S.mode === 'count') updateCount(dt);
 }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _dir = new THREE.Vector3();
 function syncVisuals(dt) {
   for (const p of packs) p.group.position.copy(p.body.position);
-  for (const d of dands) { d.mesh.position.copy(d.body.position); d.mesh.quaternion.copy(d.body.quaternion); }
+  for (const d of dands) {
+    d.mesh.position.copy(d.body.position); d.mesh.quaternion.copy(d.body.quaternion);
+    // パックの隙間に収まるよう、ベルトに寝た花は少しだけ小さく見せる
+    if (d.riding && d.mesh.scale.x > 0.78) d.mesh.scale.setScalar(Math.max(0.78, d.mesh.scale.x - dt * 1.5));
+  }
 
-  const show = S.mode === 'play';
+  const show = S.mode === 'play' || S.mode === 'count';
   for (const p of prongs) p.visible = show; tzGrip.visible = show;
   heldMesh.visible = show && S.holding;
   ring.visible = dropLine.visible = show && S.holding;
