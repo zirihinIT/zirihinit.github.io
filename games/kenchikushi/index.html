@@ -68,6 +68,8 @@ button:disabled{opacity:.35}
 /* バナー・ハンコ */
 #banner{position:absolute;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0}
 #banner .k{font-size:18px;letter-spacing:.5em;padding-left:.5em}
+#banner.dis .n{font-size:96px;letter-spacing:.02em}
+#banner.dis .k{letter-spacing:.2em;padding-left:.2em;color:var(--acc);font-size:13px;font-weight:700}
 #banner .n{font-size:110px;font-weight:900;line-height:1;letter-spacing:-.04em;text-shadow:0 0 30px rgba(0,0,0,.5)}
 #banner .x{font-size:13px;letter-spacing:.4em;color:var(--acc);font-weight:700;margin-top:6px}
 #banner.go{animation:slam 1.25s cubic-bezier(.2,.9,.2,1) forwards}
@@ -95,14 +97,15 @@ button:disabled{opacity:.35}
 #title button{width:100%;padding:16px 0;font-size:15px}
 
 /* 結果 */
-#result{position:absolute;left:0;right:0;bottom:0;top:auto;padding:18px 18px calc(16px + env(safe-area-inset-bottom));
+#result{position:absolute;left:0;right:0;bottom:0;top:auto;max-height:calc(100% - 128px);overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 18px calc(16px + env(safe-area-inset-bottom));
   background:linear-gradient(rgba(11,29,58,0),rgba(11,29,58,.94) 16%,#0b1d3a);}
 #result .head{font-size:30px;font-weight:900;letter-spacing:.01em;line-height:1.15;margin-top:4px}
+#result .head.long{font-size:22px}
 #result .head em{font-style:normal;color:var(--acc)}
 #result .ttl{margin-top:10px;display:flex;align-items:baseline;gap:10px;border-top:1px solid var(--faint);padding-top:10px}
 #result .ttl b{font-size:19px;letter-spacing:.06em}
 #result .cm{font-size:11px;color:var(--dim);margin-top:4px;line-height:1.5}
-#result .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 16px}
+#result .crit{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 12px}
 #result .crit div{text-align:center}
 #result .crit i{display:flex;align-items:center;justify-content:center;height:30px;border:1px dashed var(--faint);
   font-style:normal;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--acc)}
@@ -611,13 +614,18 @@ const Phys = (() => {
     // 土塁判定：低すぎる、または広く平たい
     S.dorui = S.h0 < 70 || (S.w >= 180 && S.h0 / S.w < 0.3);
     S.c0 = S.nodes.length ? sumH / S.nodes.length : 0;
+    // 線の総量（重さ）。災害では重い家ほど少し不利になる
+    S.totalLen = mains.reduce((t, s) => t + s.rest, 0);
+    S.wt = Math.max(0.6, Math.min(1.8, S.totalLen / WREF));
+    S.wf = 1 + WK * (S.wt - 1);
     S.finalized = true;
   }
 
   // 材料：主材は強い、接合部（曲げ）は弱い
   let LIM = 0.04, JLIM = 0.07, JSTIFF = 0.9;
-  let FATS = 1;
-  function tune(o) { if (o.FATS !== undefined) FATS = o.FATS; if (o.LIM) LIM = o.LIM; if (o.JLIM) JLIM = o.JLIM; if (o.JSTIFF) JSTIFF = o.JSTIFF; }
+  let FATS = 1, WREF = 1400, WK = 0.5;
+  const VMAX2 = 6 * 6; // 1ステップあたり最大6px
+  function tune(o) { if (o.FATS !== undefined) FATS = o.FATS; if (o.WREF) WREF = o.WREF; if (o.WK !== undefined) WK = o.WK; if (o.DIS) Object.assign(DIS_TUNE, o.DIS); if (o.LIM) LIM = o.LIM; if (o.JLIM) JLIM = o.JLIM; if (o.JSTIFF) JSTIFF = o.JSTIFF; }
   // fk：いまの震度の疲労の溜まりやすさ（揺れていないときは0）
   function step(S, dt, gx, gy, gvx, fk) {
     fk = (fk || 0) * FATS;
@@ -625,7 +633,10 @@ const Phys = (() => {
     const dt2 = G * dt * dt;
     for (const n of S.nodes) {
       if (n.anchor) { n.px = n.x; n.py = n.y; n.x = n.ax + gx; n.y = n.ay + gy; continue; }
-      const vx = (n.x - n.px) * 0.998, vy = (n.y - n.py) * 0.998;
+      let vx = (n.x - n.px) * 0.998, vy = (n.y - n.py) * 0.998;
+      // 災害中は、速すぎる動きを抑える（ちぎれた破片が飛び去らないように）
+      const sp = vx * vx + vy * vy;
+      if (S.dz && sp > VMAX2) { const k = Math.sqrt(VMAX2 / sp); vx *= k; vy *= k; }
       n.px = n.x; n.py = n.y;
       n.x += vx; n.y += vy + dt2;
     }
@@ -648,11 +659,14 @@ const Phys = (() => {
       const J = S.joints;
       for (let i = 0; i < J.length; i++) {
         const j = J[i];
-        if (!j.broken) solveJoint(j, JSTIFF);
+        if (!j.broken && !j.off) solveJoint(j, JSTIFF);
       }
       for (const n of S.nodes) {
-        if (!n.anchor && n.y > gY) {
-          n.y = gY;
+        const gYn = S.gfun ? gY + S.gfun(n.x) : gY;
+        if (!n.anchor && n.y > gYn) {
+          n.y = gYn;
+          // 地面に押し上げられて得る上向きの速さには上限（斜面での弾き飛ばし防止）
+          if (n.py - n.y > 2.2) n.py = n.y + 2.2;
           // 地面との摩擦
           const rel = (n.x - n.px) - gvx * dt;
           n.x -= rel * 0.6;
@@ -672,7 +686,7 @@ const Phys = (() => {
       if (s.dmg >= 1 || s.fat >= 1) { s.broken = true; broke.push(s); }
     }
     for (const j of S.joints) {
-      if (j.broken) continue;
+      if (j.broken || j.off) continue;
       if (j.s1.broken || j.s2.broken) { j.broken = true; continue; }
       const e = Math.abs(jointErr(j)) * j.lf;
       j.strain = e;
@@ -685,8 +699,9 @@ const Phys = (() => {
 
   // 倒壊判定用
   function measure(S) {
-    let sumH = 0, minY = S.groundY;
-    for (const n of S.nodes) { sumH += S.groundY - n.y; minY = Math.min(minY, n.y); }
+    const base = S.groundY; // 高さは元の地面（GL）から測る（沈んだ分も沈下として数える）
+    let sumH = 0, minY = base;
+    for (const n of S.nodes) { sumH += base - n.y; minY = Math.min(minY, n.y); }
     const c = S.nodes.length ? sumH / S.nodes.length : 0;
     let brokenMain = 0;
     for (const s of S.sticks) if (s.kind === 0 && s.broken) brokenMain++;
@@ -695,7 +710,7 @@ const Phys = (() => {
     return {
       brokenJ,
       cRatio: S.c0 > 1 ? c / S.c0 : 0,
-      hRatio: S.h0 > 1 ? (S.groundY - minY) / S.h0 : 0,
+      hRatio: S.h0 > 1 ? (base - minY) / S.h0 : 0,
       brokenMain, brokenRatio: S.mainCount ? brokenMain / S.mainCount : 1,
     };
   }
@@ -729,7 +744,124 @@ const Phys = (() => {
     return { x, y, vx, env };
   }
 
-  return { jointNodes, overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, levelTime, ground };
+  // ===== 震度∞のあとの災害 =====
+  // fk:疲労（震度7〜8相当） t:長さ a:横揺れの振幅 f:周波数
+  const DIS_TUNE = { vertA: 35, vertB: 26, vImpact: 3.5, liqD: 9, liqB: 8, crackD: 24, crackDepth: 42 };
+  const DISASTERS = [
+    { n: '縦揺れ', dis: 'vert', t: 3, fk: 1.24, a: 0, f: 2.0, gal: 1300 },
+    { n: '液状化', dis: 'liq', t: 3, fk: 1.1, a: 7, f: 1.5, gal: 900 },
+    { n: '地割れ', dis: 'crack', t: 3, fk: 1.24, a: 10, f: 2.0, gal: 1400 },
+  ];
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
+  // 液状化の沈み込み：片側へ傾く成分＋中央がたわむ成分（家に曲げがかかる）
+  function sinkAt(z, x) {
+    // 縦揺れ：片側の地面がさらに突き上がる（建物の真下）
+    const v = (x - z.vcx) / z.vhw, vc = Math.max(-1, Math.min(1, v));
+    const vb = z.vb ? -z.vb * (0.5 + 0.5 * z.vside * vc) * clamp01((1.6 - Math.abs(v)) / 0.6) : 0;
+    if (!z.sinkP) return vb;
+    const u = (x - z.lcx) / z.lhw, uc = Math.max(-1, Math.min(1, u));
+    const fade = clamp01((1.6 - Math.abs(u)) / 0.6);
+    return vb + z.sinkP * (DIS_TUNE.liqD * (0.5 + 0.5 * z.tilt * uc) + DIS_TUNE.liqB * (1 - uc * uc)) * z.m * fade;
+  }
+  // 地割れ：亀裂の中は支えなし、落ちる側は亀裂に向かって深く落ちる
+  function crackAt(z, x) {
+    if (!z.cw && !z.drop) return 0;
+    const d = x - z.ccx;
+    const half = z.cw / 2;
+    // 落ちる側：亀裂に向かって深く落ちる地面
+    const side = Math.sign(d) === z.side ? z.drop * Math.max(0, 1 - Math.max(0, Math.abs(d) - half) / (z.chw * 2.2)) : 0;
+    // 亀裂：V字に深く開いた溝（中に支えはない）
+    const trench = half > 0 && Math.abs(d) < half ? (DIS_TUNE.crackDepth + z.drop * 0.5) * (1 - Math.abs(d) / half) : 0;
+    return Math.max(side, trench + (Math.sign(d) === z.side ? z.drop : 0) * (half > 0 && Math.abs(d) < half ? 1 : 0));
+  }
+  function setBaseJoints(S, n, on) {
+    for (const j of S.joints) if (j.base && j.hub === n) {
+      j.off = !on;
+      if (on) j.rest = Math.atan2(j.p.y - n.y, j.p.x - n.x);
+    }
+  }
+  // 建物の今の位置（地面に固定された基礎の範囲）。基礎がなければ地面に触れている部分
+  function footprint(S) {
+    let x0 = Infinity, x1 = -Infinity;
+    for (const n of S.nodes) if (n.anchor) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); }
+    if (!isFinite(x0)) for (const n of S.nodes) {
+      const gy = S.groundY + (S.gfun ? S.gfun(n.x) : 0);
+      if (n.y >= gy - 4) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); }
+    }
+    if (!isFinite(x0)) for (const n of S.nodes) { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); }
+    return { cx: (x0 + x1) / 2, hw: Math.max(30, (x1 - x0) / 2) };
+  }
+  // 建物が地面に接地しているか（基礎が地面に固定されている、または地面に触れて止まっている）
+  function grounded(S) {
+    if (S.nodes.some(n => n.anchor)) return true;
+    let touch = false, moving = false;
+    for (const n of S.nodes) {
+      const gy = S.groundY + (S.gfun ? S.gfun(n.x) : 0);
+      if (n.y >= gy - 2) touch = true;
+      if (Math.hypot(n.x - n.px, n.y - n.py) > 0.6) moving = true;
+    }
+    return touch && !moving;
+  }
+  function beginDisaster(S, L, seed) {
+    let z = S.dz;
+    if (!z) {
+      z = S.dz = { sinkP: 0, tilt: 1, cw: 0, drop: 0, side: 1, vb: 0, vside: 1, m: S.wf || 1, vcx: 0, vhw: 1, lcx: 0, lhw: 1, ccx: 0, chw: 1 };
+      S.gfun = x => sinkAt(z, x) + crackAt(z, x);
+    }
+    for (const n of S.nodes) if (n.anchor && n.ay0 === undefined) n.ay0 = n.ay;
+    // 災害はいつも建物の真下で起こす
+    const f = footprint(S);
+    const r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
+    if (L.dis === 'vert') { z.vcx = f.cx; z.vhw = f.hw; z.vside = r < 0.5 ? -1 : 1; }
+    if (L.dis === 'liq') { z.lcx = f.cx; z.lhw = f.hw; z.tilt = r < 0.5 ? -1 : 1; }
+    if (L.dis === 'crack') { z.ccx = f.cx; z.chw = f.hw; z.side = z.tilt; }
+  }
+  function endDisaster(S, L) {
+    if (S.dz && L.dis === 'vert') S.dz.vb = 0;
+  }
+  // 災害中の地面（基礎の位置も動かす）
+  function disasterGround(S, L, t, seed) {
+    const z = S.dz, m = S.wf || 1;
+    const T = levelTime(L), p = t / T;
+    const env = Math.min(1, t / 0.4) * Math.min(1, Math.max(0, (T - t) / 0.4));
+    const w = 2 * Math.PI * L.f;
+    let x = 0, y = 0, vx = 0;
+    if (L.dis !== 'vert') z.vb = 0;
+    let impact = 0;
+    if (L.dis === 'vert') {
+      // 基礎は地面に固定したまま、地面ごと上下させる。片側はさらに突き上がる（重いほど強い）
+      const bump = 0.5 - 0.5 * Math.cos(w * t);
+      y = -DIS_TUNE.vertA * env * bump;
+      z.vb = DIS_TUNE.vertB * z.m * env * bump;
+      // 下がりきって突き上げに転じる瞬間が「着地」の衝撃。接合と部材に疲労として与える
+      impact = Math.pow(1 - bump, 8) * env;
+    } else if (L.dis === 'liq') {
+      z.sinkP = ease(p / 0.85);
+      x = L.a * env * Math.sin(w * t + seed); vx = L.a * env * w * Math.cos(w * t + seed);
+    } else if (L.dis === 'crack') {
+      z.cw = (34 + 14 * m) * ease(p / 0.3);
+      z.drop = DIS_TUNE.crackD * m * ease((p - 0.1) / 0.55);
+      x = L.a * env * Math.sin(w * t + seed); vx = L.a * env * w * Math.cos(w * t + seed);
+    }
+    // 基礎を地面と一緒に動かす。亀裂の上と、落ちる側の基礎は支えを失う
+    let off = 0, cnt = 0;
+    for (const n of S.nodes) {
+      if (n.ay0 === undefined) continue;
+      const c = crackAt(z, n.ax);
+      const inGap = L.dis === 'crack' && Math.abs(n.ax - z.ccx) < z.cw / 2;
+      if (n.anchor && (inGap || (c > 4 && L.dis === 'crack'))) { n.anchor = false; setBaseJoints(S, n, false); }
+      if (inGap) continue;
+      const d = sinkAt(z, n.ax) + c;
+      if (n.anchor) n.ay = n.ay0 + d;
+      off += d; cnt++;
+    }
+    S.baseOff = cnt ? off / cnt : 0;
+    // 重い家ほど疲労が大きい。縦揺れは着地の瞬間に疲労が跳ね上がる
+    return { x, y, vx, env, fk: L.fk * m * (1 + DIS_TUNE.vImpact * impact) };
+  }
+
+  return { DISASTERS, grounded, beginDisaster, endDisaster, disasterGround, jointNodes, overMult, limits: () => ({ LIM, JLIM }), tune, create, beginStroke, extendStroke, endStroke, findSnap, jointCount, floating, finalize, step, measure, MAX_NODES, SEG, LEVELS, LEVEL_TIME, levelTime, ground };
 })();
 if (typeof module !== 'undefined') module.exports = Phys;
 
@@ -738,6 +870,7 @@ if (typeof module !== 'undefined') module.exports = Phys;
 (() => {
 'use strict';
 const GAME_URL = 'https://zirihinit.github.io/games/kenchikushi/';
+const SHARE_URL = 'https://zirihinit.github.io/games/kenchikushi/?v=2'; // Xに投稿する本文のURL
 const OTHER_URL = 'https://zirihinit.github.io/games/';
 const W = 360, PDT = 1 / 240, PX2M = 0.03, DRAW_TIME = 30, TOP = 116;
 const $ = id => document.getElementById(id);
@@ -866,6 +999,9 @@ try { const v = Number(localStorage.getItem('k2d_speed')); speed = v === 2 || v 
 let jointSet = new Set();
 let pops = [], snapPrev = null, floatSet = new Set(), baseFxT = 0;
 const LV = Phys.LEVELS;
+// 震度1〜∞のあとに災害3段階が続く
+const ALL = [...Phys.LEVELS, ...Phys.DISASTERS];
+const N_EQ = Phys.LEVELS.length;
 
 function makeSkyline() {
   skyline = [];
@@ -1025,18 +1161,24 @@ function startTest() {
   SE.stamp(); vib(30);
 }
 function setLevelHud(i) {
-  $('qlvn').textContent = i < 0 ? '0' : LV[i].n;
-  $('qex').textContent = i >= 0 && LV[i].ex ? LV[i].ex : '';
+  const L = ALL[i];
+  document.querySelector('#qlv .k').hidden = !!(L && L.dis);
+  $('qlvn').textContent = i < 0 ? '0' : L.n;
+  $('qex').textContent = L && L.dis ? `災害 ${i - N_EQ + 1}/3` : (L && L.ex ? L.ex : '');
 }
 function startLevel(i) {
   li = i; lt = 0; state = 'quake'; phaseT = 0;
   setLevelHud(i);
-  const L = LV[i];
+  const L = ALL[i];
   $('bn').textContent = L.n; $('bx').textContent = L.ex || '';
+  // 災害は「震度」を付けずに名前を大きく出す
+  $('banner').querySelector('.k').textContent = L.dis ? `震度∞クリア　災害 ${i - N_EQ + 1}/3` : '震度';
+  $('banner').classList.toggle('dis', !!L.dis);
+  if (L.dis) Phys.beginDisaster(S, L, seed + i);
   restart($('banner'), 'go');
-  SE.slam(i); vib(i > 6 ? [80, 40, 120] : 50);
-  kick = 4 + i * 1.5;
-  if (i >= 8) flash(0.5);
+  SE.slam(Math.min(i, 12)); vib(i > 6 ? [80, 40, 120] : 50);
+  kick = 4 + Math.min(i, 12) * 1.5;
+  if (i >= 8) flash(L.dis ? 0.8 : 0.5);
 }
 let stampTimer = 0;
 function stamp(t, s, stay) {
@@ -1181,9 +1323,11 @@ function simulate(dt, motion) {
   while (simAcc >= PDT) {
     simAcc -= PDT;
     if (++n > 40) { simAcc = 0; break; }
-    if (motion) { lt += PDT; g = Phys.ground(LV[li], lt, seed); }
+    const L = ALL[li];
+    if (motion) { lt += PDT; g = L.dis ? Phys.disasterGround(S, L, Math.min(lt, Phys.levelTime(L)), seed + li) : Phys.ground(L, lt, seed); }
     else g = { x: g.x * 0.96, y: g.y * 0.96, vx: 0, env: 0 };
-    const br = Phys.step(S, PDT, g.x, g.y, g.vx, motion ? LV[li].fk : 0); // 疲労は揺れている間だけ溜まる
+    const fk = motion ? (L.dis ? g.fk : L.fk) : 0; // 疲労は揺れている間だけ溜まる
+    const br = Phys.step(S, PDT, g.x, g.y, g.vx, fk);
     for (const b of br) onBreak(b);
   }
 }
@@ -1212,10 +1356,11 @@ function update(dt) {
     }
   } else if (state === 'quake') {
     simulate(dt, true);
-    const L = LV[li];
-    const gal = L.gal === Infinity ? Infinity : Math.round(L.gal * Math.abs(g.x) / Math.max(0.01, L.a) * (0.85 + Math.random() * 0.3));
+    const L = ALL[li];
+    const gal = L.gal === Infinity ? Infinity : L.dis ? Math.round(L.gal * g.env * (0.7 + Math.random() * 0.3))
+      : Math.round(L.gal * Math.abs(g.x) / Math.max(0.01, L.a) * (0.85 + Math.random() * 0.3));
     if (gal > maxGal) maxGal = gal;
-    if (lt >= Phys.levelTime(LV[li])) { state = 'gap'; phaseT = 0; }
+    if (lt >= Phys.levelTime(L)) { state = 'gap'; phaseT = 0; }
     const m = Phys.measure(S);
     hudQuake(m, gal);
     if (isCollapsed(m)) onCollapse(li);
@@ -1227,9 +1372,13 @@ function update(dt) {
     if (isCollapsed(m)) onCollapse(li);
     else if (phaseT > 0.25 && survived < li) {
       survived = li;
-      if (li === LV.length - 1) { onWin(); }
+      if (li === ALL.length - 1) { onWin(); }
       else { SE.survive(); }
-    } else if (phaseT > 1.0) startLevel(li + 1);
+    } else if (phaseT > 1.0) {
+      if (ALL[li].dis) Phys.endDisaster(S, ALL[li]);
+      // 次が災害なら、建物が地面に接地して止まってから始める（最大でさらに2秒待つ）
+      if (!ALL[li + 1].dis || Phys.grounded(S) || phaseT > 3.0) startLevel(li + 1);
+    }
   } else if (state === 'collapse') {
     phaseT += dt;
     if (phaseT > 1.3) timeScale = Math.min(1, timeScale + dt * 1.5);
@@ -1245,18 +1394,18 @@ function update(dt) {
   // 揺れの音とカメラ
   const env = (state === 'quake' || (state === 'collapse' && collapsedAt >= 0)) ? g.env : 0;
   SE.rumble(li, env);
-  const L = LV[li] || LV[0];
-  const amp = env * (L.a * 0.25 + (li >= 8 ? (li - 7) * 3 : 0));
+  const L = ALL[li] || LV[0];
+  const amp = env * (L.dis ? 6 + Math.abs(g.y) * 0.15 : L.a * 0.25 + (li >= 8 ? (li - 7) * 3 : 0));
   kick *= Math.pow(0.02, dt);
   shakeX = (Math.random() - 0.5) * (amp + kick) * 0.8;
   shakeY = (Math.random() - 0.5) * (amp + kick) * 0.6;
-  camRot = li >= 10 && env > 0 ? Math.sin(titleT * 13) * 0.012 * env * (li - 9) : camRot * 0.9;
+  camRot = li >= 10 && env > 0 ? Math.sin(titleT * 13) * 0.012 * env * (Math.min(li, 12) - 9) : camRot * 0.9;
   // 地面の砂ぼこり・地割れ
   if ((state === 'quake') && li >= 4 && Math.random() < (li - 3) * 0.06 * g.env) {
     dustBurst(R(0, W), GY + g.y, 1, 4);
   }
   if (state === 'quake' && li >= 8 && Math.random() < 0.02 * (li - 7)) addCrack();
-  if (state === 'quake') { seis.push(g.x); if (seis.length > 150) seis.shift(); }
+  if (state === 'quake') { seis.push(L.dis === 'vert' ? g.y : g.x); if (seis.length > 150) seis.shift(); }
   // 背景のビル
   for (const b of skyline) {
     if (b.gone) continue;
@@ -1335,6 +1484,7 @@ const RANKS = [
 ];
 // 称号の並び（下→上）。最上位は震度∞生存
 const TIERS = [...RANKS, { t: '神の設計図', c: '地球のほうが先に壊れました。' }];
+const RULER = { t: '災害統治者', c: '揺れも、沈む地面も、裂ける大地も、この家には逆らえませんでした。' };
 const T_KYU = 2, T_TOKYU3 = 4, T_KOKKA = 6, T_GOD = 7;
 const DORUI = { t: '土塁の匠', c: 'それは家ではなく、土塁です。' };
 function damagePct() {
@@ -1358,10 +1508,18 @@ function showResult() {
   let head, title, cm, share, score, why = '';
   const pct = damagePct();
   if (won) {
-    head = '震度<em>∞</em>に耐えた';
-    ({ t: title, c: cm, why } = decideTitle(T_GOD, pct));
-    share = title === '神の設計図' ? `震度∞に耐えた。地球のほうが先に壊れた。\n称号「${title}」` : `震度∞に耐えた。\n称号「${title}」`;
+    // 震度∞と災害3段階をすべて耐えた
+    head = '震度∞クリア／<em>全災害</em>に耐えた';
+    if (S.dorui) { title = DORUI.t; cm = DORUI.c; } else { title = RULER.t; cm = RULER.c; }
+    share = `震度∞も、縦揺れ・液状化・地割れも耐えた。\n称号「${title}」`;
     score = 99;
+  } else if (collapsedAt >= N_EQ) {
+    // 震度∞はクリアしたが、災害で倒壊
+    const dn = ALL[collapsedAt].n;
+    head = `震度∞クリア／<em>${dn}</em>で倒壊`;
+    ({ t: title, c: cm, why } = decideTitle(T_GOD, pct));
+    share = `震度∞はクリアしたのに、${dn}で倒壊した。\n称号「${title}」`;
+    score = collapsedAt;
   } else if (collapsedAt === -1) {
     const floating = S.anchorCount === 0;
     head = floating ? '竣工した瞬間に<em>落下</em>' : '震度<em>0</em>で倒壊';
@@ -1370,7 +1528,7 @@ function showResult() {
     share = floating ? `竣工した瞬間、家が空から落ちた。\n称号「${title}」` : `地震が来る前に家が崩れた。\n称号「${title}」`;
     score = -1;
   } else {
-    const L = LV[collapsedAt];
+    const L = ALL[collapsedAt];
     let tier = RANKS.findIndex(r => collapsedAt <= r.max);
     if (tier < 0) tier = RANKS.length - 1;
     head = `震度<em>${L.n}</em>で倒壊`;
@@ -1379,6 +1537,7 @@ function showResult() {
     score = collapsedAt;
   }
   $('rHead').innerHTML = head;
+  $('rHead').classList.toggle('long', head.replace(/<[^>]+>/g, '').length > 9);
   $('rTitle').textContent = title;
   $('rCm').textContent = cm;
   // 称号の基準：満たした枠には「適合」、満たしていない枠は空白
@@ -1389,11 +1548,12 @@ function showResult() {
     ['損傷10%以下', pct <= 10],
   ];
   $('rCrit').innerHTML = crit.map(([k, ok]) => `<div class="${ok ? 'ok' : ''}"><i>${ok ? '適合' : ''}</i><span>${k}</span></div>`).join('');
-  const label = won ? '震度∞に耐えた' : (collapsedAt >= 0 ? '震度' + LV[collapsedAt].n + 'で倒壊' : '震度0で倒壊');
+  const label = won ? '全災害に耐えた' : collapsedAt >= N_EQ ? '震度∞クリア／' + ALL[collapsedAt].n + 'で倒壊'
+    : (collapsedAt >= 0 ? '震度' + ALL[collapsedAt].n + 'で倒壊' : '震度0で倒壊');
   const isNew = saveBest(score, label);
   $('rnew').textContent = isNew ? 'NEW RECORD' : '';
   lastResult = { share };
-  $('bShare').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(share + '\n#2D建築士') + '&url=' + encodeURIComponent(GAME_URL);
+  $('bShare').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(share + '\n#2D建築士') + '&url=' + encodeURIComponent(SHARE_URL);
   show('result', true);
 }
 
@@ -1441,6 +1601,10 @@ function render() {
   drawGround(gx, gy);
   const SS = state === 'title' ? titleS : S;
   if (SS) drawStructure(SS, state === 'draw' || state === 'warn');
+  // 液状化・地割れで地面より下に沈んだ部分は、土に埋まって見える
+  if (state !== 'title' && S && S.dz && (S.dz.sinkP > 0 || S.dz.cw > 0)) {
+    ctx.save(); ctx.globalAlpha = 0.72; ctx.fillStyle = '#081731'; groundPath(gx, gy); ctx.fill(); ctx.restore();
+  }
   if (state === 'draw' || state === 'settle') drawDims(SS);
   if (state === 'draw' || state === 'warn') { drawGLGuide(); drawSnap(); }
   drawPops();
@@ -1563,13 +1727,22 @@ function drawSkyline(ox) {
   }
   ctx.restore();
 }
+// 災害で形が変わった地面の表面（なければ平ら）
+function groundPath(gx, gy) {
+  const f = state !== 'title' && S && S.gfun;
+  ctx.beginPath();
+  ctx.moveTo(-20, H + 40);
+  for (let x = -20; x <= W + 20; x += 3) ctx.lineTo(x, GY + gy + (f ? S.gfun(x - gx) : 0));
+  ctx.lineTo(W + 20, H + 40); ctx.closePath();
+}
 function drawGround(gx, gy) {
   const y = GY + gy;
+  const deformed = state !== 'title' && S && S.gfun;
   ctx.fillStyle = '#081731';
-  ctx.fillRect(-20, y, W + 40, H - y + 40);
+  if (deformed) { groundPath(gx, gy); ctx.fill(); } else ctx.fillRect(-20, y, W + 40, H - y + 40);
   // 地盤のハッチ
   ctx.save();
-  ctx.beginPath(); ctx.rect(-20, y, W + 40, H - y + 40); ctx.clip();
+  if (deformed) { groundPath(gx, gy); ctx.clip(); } else { ctx.beginPath(); ctx.rect(-20, y, W + 40, H - y + 40); ctx.clip(); }
   ctx.strokeStyle = 'rgba(233,241,255,0.06)'; ctx.lineWidth = 1;
   ctx.beginPath();
   const off = ((gx % 12) + 12) % 12;
@@ -1582,9 +1755,25 @@ function drawGround(gx, gy) {
   }
   ctx.shadowBlur = 0;
   ctx.restore();
-  // GL
+  // GL（災害で地面が変形したら、元のGLは点線で残し、今の地表を描く）
   ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(-20, y); ctx.lineTo(W + 20, y); ctx.stroke();
+  if (deformed) {
+    ctx.save(); ctx.setLineDash([4, 5]); ctx.strokeStyle = 'rgba(233,241,255,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(-20, y); ctx.lineTo(W + 20, y); ctx.stroke(); ctx.restore();
+    ctx.beginPath();
+    for (let x = -20; x <= W + 20; x += 3) { const yy = y + S.gfun(x - gx); x === -20 ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy); }
+    ctx.stroke();
+    // 亀裂の縁を光らせる
+    const z = S.dz;
+    if (z && z.cw > 1) {
+      ctx.save(); ctx.strokeStyle = COL.acc; ctx.lineWidth = 2.5; ctx.shadowColor = COL.acc; ctx.shadowBlur = 12;
+      ctx.beginPath();
+      for (let x = z.ccx - z.cw / 2; x <= z.ccx + z.cw / 2; x += 2) { const yy = y + S.gfun(x); x === z.ccx - z.cw / 2 ? ctx.moveTo(x + gx, yy) : ctx.lineTo(x + gx, yy); }
+      ctx.stroke(); ctx.restore();
+    }
+  } else {
+    ctx.beginPath(); ctx.moveTo(-20, y); ctx.lineTo(W + 20, y); ctx.stroke();
+  }
   ctx.fillStyle = 'rgba(233,241,255,0.6)'; ctx.font = '9px ' + MONO;
   ctx.fillText('GL±0', 8 + gx, y + 13);
   if (state === 'draw') {
@@ -1750,7 +1939,7 @@ document.addEventListener('visibilitychange', () => { lastT = performance.now();
 toTitle();
 requestAnimationFrame(frame);
 // テスト用の入口
-window.__k2d = { get state() { return state; }, get S() { return S; }, strokes: () => strokes, setStrokes: s => { strokes = s; rebuild(); }, finish: finishDraw, startDraw };
+window.__k2d = { skipTo: i => startLevel(i), get li() { return li; }, get state() { return state; }, get S() { return S; }, strokes: () => strokes, setStrokes: s => { strokes = s; rebuild(); }, finish: finishDraw, startDraw };
 })();
 </script>
 </body>
