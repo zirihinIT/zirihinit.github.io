@@ -10,7 +10,12 @@
 <meta property="og:title" content="たんぽぽ乗せる仕事">
 <meta property="og:description" content="流れてくる刺身パックに、ボタンひとつでたんぽぽを乗せ続ける仕事。ブラックな工場で60秒、何本乗せられるか。">
 <meta property="og:url" content="https://zirihinit.github.io/games/tanpopo/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://zirihinit.github.io/games/tanpopo/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="たんぽぽ乗せる仕事">
+<meta name="twitter:description" content="流れてくる刺身パックに、ボタンひとつでたんぽぽを乗せ続ける仕事。ブラックな工場で60秒、何本乗せられるか。">
 <style>
   :root{ --acc:#d9d3c1; --ink:#e8e5dc; --dim:#858a86; --warn:#c8321e; }
   html,body{margin:0;height:100%;background:#0f1215;overflow:hidden;touch-action:none;
@@ -37,7 +42,11 @@
 
   /* popups */
   #pops{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-  .pop{position:absolute;transform:translate(-50%,-50%);font-size:42px;font-weight:900;color:#f2efe6;text-shadow:0 2px 0 rgba(0,0,0,.55),0 0 16px rgba(0,0,0,.6);animation:rise .8s cubic-bezier(.2,.7,.3,1) forwards;}
+  /* 黒い縁取り：stroke を文字の下に描く（paint-order）＋影を重ねて、明るい刺身の上でも読めるように */
+  .pop{position:absolute;transform:translate(-50%,-50%);font-size:42px;font-weight:900;color:#f2efe6;
+    -webkit-text-stroke:6px #000;paint-order:stroke fill;
+    text-shadow:2px 0 0 #000,-2px 0 0 #000,0 2px 0 #000,0 -2px 0 #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,0 4px 10px rgba(0,0,0,.7);
+    animation:rise 1.4s cubic-bezier(.2,.7,.3,1) forwards;}
     .pop.minus{color:#e0442c;}
   @keyframes rise{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.15)}30%{transform:translate(-50%,-80%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-160%) scale(1)}}
   .round{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 44px);transform:translateX(-50%);width:128px;height:128px;border-radius:50%;margin:0;padding:0 0 0 .18em;box-sizing:border-box;
@@ -79,6 +88,8 @@
   .btn:active{transform:scale(.96);}
   .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;border:1.5px solid rgba(232,229,220,.3);border-radius:4px;letter-spacing:.12em;padding:13px 30px;font-size:14px;margin-top:12px;}
   #rScore{font-size:72px;font-weight:900;line-height:1;margin-top:6px;font-variant-numeric:tabular-nums;}
+  #rBoss{margin-top:12px;max-width:310px;font-size:14px;line-height:1.55;color:#d2cdbd;font-weight:700;word-break:keep-all;overflow-wrap:anywhere;}
+  #rBoss .who{color:#a3a79f;}
   #rTitle{margin-top:18px;font-size:24px;font-weight:900;color:var(--acc);border:1.5px solid rgba(217,211,193,.5);padding:6px 16px;display:inline-block;letter-spacing:.06em;}
   .rows{margin-top:26px;width:220px;}
   .row{display:flex;justify-content:space-between;padding:10px 2px;border-top:1px solid rgba(255,255,255,.12);font-size:14px;}
@@ -92,7 +103,7 @@
   @media (max-height:720px){
     #title,#result{padding-bottom:calc(env(safe-area-inset-bottom) + 176px);}
     .panel{padding:16px 22px 14px;}
-    #rScore{font-size:54px;} #rTitle{margin-top:10px;font-size:20px;} .rows{margin-top:14px;} .row{padding:7px 2px;}
+    #rScore{font-size:54px;} #rTitle{margin-top:10px;font-size:20px;} #rBoss{margin-top:8px;font-size:13px;} #rScore{font-size:48px;} .panel .btn{margin-top:10px;} .panel{padding:12px 20px 10px;} .rows{margin-top:14px;} .row{padding:7px 2px;}
     .panel .btn{margin-top:14px;} .other{margin-top:10px;} .kicker{margin-bottom:8px;}
     .round{bottom:calc(env(safe-area-inset-bottom) + 30px);}
   }
@@ -138,6 +149,7 @@
     <div class="lbl">得点</div>
     <div id="rScore">0</div>
     <div id="rTitle"></div>
+    <div id="rBoss"><span class="who">工場長</span>『<span id="rBossText"></span>』</div>
     <div class="rows">
       <div class="row"><span>乗せたたんぽぽ</span><span id="rHits">0</span></div>
       <div class="row"><span>取りこぼしたパック</span><span id="rMiss">0</span></div>
@@ -822,13 +834,24 @@ function popup(text, wpos, cls) {
   el.style.left = Math.min(app.clientWidth - 40, (tmpV.x * 0.5 + 0.5) * app.clientWidth) + 'px';
   el.style.top = ((-tmpV.y * 0.5 + 0.5) * app.clientHeight) + 'px';
   popsEl.appendChild(el);
-  setTimeout(() => el.remove(), 820);
+  setTimeout(() => el.remove(), 1420);
 }
 // 得点＝着地で付与した本数−コンベアに落とした本数。パックが来ている間だけ最速で連打する自動プレイで約100点
-const TITLES = [[95, 'たんぽぽ工場の歯車'], [75, '一流のたんぽぽ職人'], [58, '残業たんぽぽ班長'], [40, '正社員（たんぽぽ）'],
-  [20, '派遣のたんぽぽ係'], [1, '試用期間で消えた人'], [0, '無断欠勤'], [-Infinity, '減給処分']];
+// [基準点, 称号, 工場長のコメント]
+const TITLES = [
+  [95, 'たんぽぽ工場の歯車', 'よくやった。明日からノルマは倍だ。'],
+  [75, '一流のたんぽぽ職人', '悪くない。まだ余裕があるようだな。'],
+  [58, '残業たんぽぽ班長', 'その調子で、今日も残っていけ。'],
+  [40, '正社員（たんぽぽ）', '正社員にしてやった。感謝して働け。'],
+  [20, '派遣のたんぽぽ係', '派遣は替えが利く。分かっているな。'],
+  [1, '試用期間で消えた人', '試用期間は、もう終わりだ。'],
+  [0, '無断欠勤', '来ていない者は、数えない。'],
+  [-Infinity, '減給処分', '給料から引いておく。文句は受け付けない。'],
+];
 const GAME_URL = /^https?:/.test(location.href) && /github\.io$/.test(location.host) ? location.href.split('#')[0].split('?')[0] : 'https://zirihinit.github.io/games/tanpopo/';
-const titleFor = s => TITLES.find(([t]) => s >= t)[1];
+const rankFor = s => TITLES.find(([t]) => s >= t);
+const titleFor = s => rankFor(s)[1];
+const bossFor = s => rankFor(s)[2];
 
 const scrTitle = document.getElementById('title'), scrResult = document.getElementById('result');
 const hud = document.getElementById('hud'), banner = document.getElementById('banner');
@@ -836,7 +859,7 @@ const alertEl = document.getElementById('alert'), washEl = document.getElementBy
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('againBtn').addEventListener('click', startGame);
 document.getElementById('shareBtn').addEventListener('click', () => {
-  const t = `『たんぽぽ乗せる仕事』でたんぽぽを${S.hits}本乗せて${S.score}点（コンベアに落としたのは${S.dropped}本）。称号は「${titleFor(S.score)}」。 #たんぽぽ乗せる仕事`;
+  const t = `『たんぽぽ乗せる仕事』${S.score}点、称号は「${titleFor(S.score)}」。\n#たんぽぽ乗せる仕事`;
   window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(t) + '&url=' + encodeURIComponent(GAME_URL), '_blank');
 });
 
@@ -882,6 +905,7 @@ function showResult() {
   banner.classList.remove('on');
   document.getElementById('rScore').textContent = S.score;
   document.getElementById('rTitle').textContent = titleFor(S.score);
+  document.getElementById('rBossText').textContent = bossFor(S.score);
   document.getElementById('rHits').textContent = S.hits;
   document.getElementById('rMiss').textContent = S.total - S.packsHit;
   document.getElementById('rDrop').textContent = S.dropped;
