@@ -57,6 +57,9 @@
   #dropBtn{opacity:0;pointer-events:none;}
   #dropBtn.on{opacity:1;pointer-events:auto;}
   #dropBtn.on.wait{pointer-events:none;filter:brightness(.55) saturate(.6);}
+  #muteBtn{position:absolute;left:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);z-index:5;appearance:none;border:1px solid rgba(217,211,193,.35);border-radius:4px;
+    background:rgba(13,14,14,.6);color:#c9c4b5;font:inherit;font-size:12px;font-weight:700;letter-spacing:.1em;padding:7px 10px;cursor:pointer;}
+  #muteBtn.off{color:#7d817c;border-color:rgba(217,211,193,.18);}
   #count{position:absolute;left:0;right:0;top:40%;transform:translateY(-50%);text-align:center;font-weight:900;color:#f2efe6;pointer-events:none;
     text-shadow:0 4px 0 rgba(0,0,0,.5),0 0 30px rgba(0,0,0,.7);letter-spacing:.1em;}
   #count .c{display:inline-block;animation:cnt .7s cubic-bezier(.2,.8,.3,1) forwards;}
@@ -130,6 +133,7 @@
   <div id="banner">終業</div>
   <button id="dropBtn" class="round" aria-label="落とす">落とす</button>
   <div id="count"></div>
+  <button id="muteBtn" aria-label="音の切り替え"></button>
   <div id="hud">
     <div><div class="lbl">TIME</div><div id="time" class="num">60</div></div>
     <div id="hudR"><div class="lbl">SCORE</div><div id="score" class="num">0</div></div>
@@ -373,6 +377,7 @@ function updateLights(dt) {
     level -= (1 - on) * 0.35;
   }
   hemi.intensity = 0.78 * level;
+  Snd.update(S.speed, level);
   sun.intensity = 2.1 * (0.55 + 0.45 * level);
 }
 
@@ -744,13 +749,115 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+/* ================= 音（すべてWebAudioで合成・音量小さめ） ================= */
+const Snd = (() => {
+  const VOL = 0.28;                       // 全体の音量（小さめ）
+  let ctx = null, master = null, noiseBuf = null, brownBuf = null;
+  let humSrc = null, humGain = null, humOsc = null, buzzGain = null;
+  let muted = false;
+  try { muted = localStorage.getItem('tanpopo_mute') === '1'; } catch (e) {}
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+    master = ctx.createGain(); master.gain.value = muted ? 0 : VOL;
+    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 4;
+    master.connect(comp); comp.connect(ctx.destination);
+    const len = ctx.sampleRate * 2;
+    noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); brownBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const w = noiseBuf.getChannelData(0), b = brownBuf.getChannelData(0); let last = 0;
+    for (let i = 0; i < len; i++) { w[i] = Math.random() * 2 - 1; last = (last + 0.02 * w[i]) / 1.02; b[i] = last * 3.5; }
+    // コンベアの低いうなり
+    humGain = ctx.createGain(); humGain.gain.value = 0; humGain.connect(master);
+    humSrc = ctx.createBufferSource(); humSrc.buffer = brownBuf; humSrc.loop = true;
+    const hl = ctx.createBiquadFilter(); hl.type = 'lowpass'; hl.frequency.value = 260;
+    humSrc.connect(hl); hl.connect(humGain); humSrc.start();
+    humOsc = ctx.createOscillator(); humOsc.type = 'triangle'; humOsc.frequency.value = 50;
+    const og = ctx.createGain(); og.gain.value = 0.25; humOsc.connect(og); og.connect(humGain); humOsc.start();
+    // 蛍光灯のジー
+    buzzGain = ctx.createGain(); buzzGain.gain.value = 0; buzzGain.connect(master);
+    const bo = ctx.createOscillator(); bo.type = 'sawtooth'; bo.frequency.value = 120;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 1.2;
+    bo.connect(bp); bp.connect(buzzGain); bo.start();
+  }
+  const now = () => ctx.currentTime + 0.02;   // ほんの少し先に予約して、短い音の頭が欠けないようにする
+  function env(g, t0, a, peak, d) { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); }
+  function noise(dur, type, freq, q, peak, a = 0.004, t0 = now()) {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ctx.createGain(); env(g, t0, a, peak, dur);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t0, Math.random()); src.stop(t0 + a + dur + 0.05);
+  }
+  function tone(f1, f2, dur, type, peak, a = 0.004, t0 = now(), lp) {
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f1, t0);
+    if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t0 + a + dur);
+    const g = ctx.createGain(); env(g, t0, a, peak, dur);
+    let node = o;
+    if (lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; o.connect(f); node = f; }
+    node.connect(g); g.connect(master); o.start(t0); o.stop(t0 + a + dur + 0.05);
+  }
+  const ok = () => ctx && !muted;
+  return {
+    init,
+    get muted() { return muted; },
+    toggle() {
+      muted = !muted;
+      try { localStorage.setItem('tanpopo_mute', muted ? '1' : '0'); } catch (e) {}
+      if (ctx) master.gain.setTargetAtTime(muted ? 0 : VOL, now(), 0.05);
+      return muted;
+    },
+    // 毎フレーム：コンベアの速さと蛍光灯の明るさに合わせる
+    update(speed, light) {
+      if (!ctx) return;
+      const t = now();
+      humGain.gain.setTargetAtTime(speed > 0.01 ? 0.05 + 0.025 * speed : 0.0, t, 0.12);
+      humSrc.playbackRate.setTargetAtTime(0.55 + 0.4 * speed, t, 0.2);
+      humOsc.frequency.setTargetAtTime(42 + 9 * speed, t, 0.2);
+      buzzGain.gain.setTargetAtTime(light > 0.9 ? 0.008 : 0.0, t, 0.01);
+    },
+    click() { if (!ok()) return; noise(0.025, 'highpass', 2200, 0.7, 0.22); tone(160, 70, 0.07, 'triangle', 0.22, 0.002); },
+    thud() { if (!ok()) return; tone(95, 42, 0.22, 'sine', 0.4, 0.004); noise(0.14, 'lowpass', 320, 0.7, 0.3, 0.004); },
+    // 加速イベント：工場の警報ホーン「ブォーッ、ブォーッ、ブォーッ」（低い和音を区切って鳴らす）
+    alarm(dur) {
+      if (!ok()) return; const t0 = now();
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1100; f.Q.value = 0.8; f.connect(master);
+      const n = 3, on = dur / n * 0.72, step = dur / n;
+      for (let k = 0; k < n; k++) {
+        const ts = t0 + k * step;
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, ts); g.gain.exponentialRampToValueAtTime(0.06, ts + 0.04);
+        g.gain.setValueAtTime(0.06, ts + on - 0.06); g.gain.exponentialRampToValueAtTime(0.0001, ts + on); g.connect(f);
+        for (const fr of [196, 247, 294.5]) {        // くぐもった不協和の和音
+          const o = ctx.createOscillator(); o.type = 'sawtooth';
+          o.frequency.setValueAtTime(fr * 1.03, ts); o.frequency.exponentialRampToValueAtTime(fr, ts + 0.08);
+          o.connect(g); o.start(ts); o.stop(ts + on + 0.05);
+        }
+      }
+    },
+    buzzer() {
+      if (!ok()) return; const t0 = now();
+      for (const fr of [148, 150.5]) tone(fr, fr, 0.85, 'square', 0.11, 0.03, t0, 900);
+    },
+    bell() {
+      if (!ok()) return; const t0 = now();
+      for (const st of [0, 0.55]) for (const [fr, pk] of [[660, 0.12], [1330, 0.06], [1985, 0.04], [2650, 0.025]]) tone(fr, fr, 1.8, 'sine', pk, 0.003, t0 + st);
+    },
+  };
+})();
+window.addEventListener('pointerdown', () => Snd.init(), { capture: true });
+window.addEventListener('keydown', () => Snd.init(), { capture: true });
+
 /* ================= 入力：ボタンで落とす ================= */
 const DROP_X = -0.3, DROP_Y = 2.7;        // 落とす位置は固定
 const dropBtn = document.getElementById('dropBtn');
+const muteBtn = document.getElementById('muteBtn');
+function drawMute() { muteBtn.textContent = Snd.muted ? '音：オフ' : '音：オン'; muteBtn.classList.toggle('off', Snd.muted); }
+muteBtn.addEventListener('click', e => { e.stopPropagation(); Snd.init(); Snd.toggle(); drawMute(); });
+drawMute();
 function press(e) {
   if (S.mode !== 'play') return;
   if (e) e.preventDefault();
   dropBtn.classList.add('down'); setTimeout(() => dropBtn.classList.remove('down'), 90);
+  Snd.click();
   tryDrop();
 }
 dropBtn.addEventListener('pointerdown', press);
@@ -822,7 +929,7 @@ function updateHud(bump) {
 function onDropped(d) {
   // コンベア・床に落ちたら、着地で+1済みのたんぽぽでも−1（+1自体は取り消さず、落とした罰として別に引く）
   if (S.mode !== 'play') return;
-  S.score -= 1; S.dropped++;
+  S.score -= 1; S.dropped++; Snd.thud();
   updateHud('minus');
   popup('-1', new THREE.Vector3(d.body.position.x, 0.8, 0), 'minus');
 }
@@ -888,6 +995,7 @@ function updateCount(dt) {
   if (i >= COUNT_STEPS.length) { beginPlay(); return; }
   if (i !== S.countStep) {
     S.countStep = i;
+    if (i === 0) Snd.buzzer();
     countEl.innerHTML = `<span class="c ${COUNT_STEPS[i][2]}" style="animation-duration:${COUNT_STEPS[i][1]}s">${COUNT_STEPS[i][0]}</span>`;
   }
 }
@@ -898,6 +1006,7 @@ function beginPlay() {
 }
 function endGame() {
   S.mode = 'end'; S.endTimer = 1.4;
+  Snd.bell();
   banner.classList.add('on');
 }
 function showResult() {
@@ -953,7 +1062,7 @@ function update(dt) {
     }
   }
   S.mult += (multT - S.mult) * Math.min(1, dt * 6);
-  if (warn !== S.warn) { S.warn = warn; alertEl.classList.toggle('on', warn); }
+  if (warn !== S.warn) { S.warn = warn; alertEl.classList.toggle('on', warn); if (warn) Snd.alarm(RUSH_WARN); }
   if (alarm !== S.alarm) { S.alarm = alarm; washEl.classList.toggle('on', alarm); }
   setBeacon(alarm, dt);
   if (playing) S.speed = (SPEED_START + (SPEED_END - SPEED_START) * (1 - S.time / GAME_TIME)) * S.mult;
@@ -1056,7 +1165,7 @@ requestAnimationFrame(frame);
 
 // 動作確認用フック
 window.__TP = {
-  S, packs, dands, world, startGame, TB, TW, TD, camera, castDown, paused: false,
+  S, packs, dands, world, startGame, TB, TW, TD, camera, castDown, paused: false, Snd,
   advance(sec) { const n = Math.round(sec * 60); for (let i = 0; i < n; i++) { update(1 / 60); syncVisuals(1 / 60); } },
   drop() { tryDrop(); },
 };
