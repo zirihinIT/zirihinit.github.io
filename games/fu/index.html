@@ -164,9 +164,11 @@ const $=id=>document.getElementById(id);
 const GOLD=0xd9b25c;
 /* 難易度パラメータ */
 const DIFFS={
-  easy:  {key:'easy',  name:'易',limit:50,lives:3,enemyMoves:1,respawn:'safe',slots:{pure:8,bad:0},maxAdv:0},
-  normal:{key:'normal',name:'普',limit:40,lives:2,enemyMoves:1,respawn:'safe',slots:{pure:7,bad:1},maxAdv:1},
-  hard:  {key:'hard',  name:'難',limit:30,lives:1,enemyMoves:2,respawn:'far', slots:{pure:5,bad:3},maxAdv:99},
+  // slots: ルーレット枠（チート：ハズレ）。slotsLate があれば lateFrom 手目から切り替え
+  // guard1: 一撃対策（瞬間移動・改で王に飛べない／王の呼び出し後に王が1マス逃げる）  chase: 敵が歩に近づく動きを優先
+  easy:  {key:'easy',  name:'易',limit:50,lives:3,enemyMoves:1,respawn:'safe',slots:{pure:8,bad:0},maxAdv:0, guard1:false,chase:false},
+  normal:{key:'normal',name:'普',limit:40,lives:2,enemyMoves:1,respawn:'safe',slots:{pure:6,bad:2},slotsLate:{pure:5,bad:3},lateFrom:5,maxAdv:1, guard1:true,chase:false},
+  hard:  {key:'hard',  name:'難',limit:30,lives:1,enemyMoves:2,respawn:'far', slots:{pure:5,bad:3},maxAdv:99,guard1:true,chase:true},
 };
 let D=DIFFS.normal;
 const FONT='"Shippori Mincho","Noto Serif CJK JP","Hiragino Mincho ProN","Yu Mincho",serif';
@@ -397,7 +399,7 @@ function playerMoves(kind){
     case 'queen':slide(R);slide(B);break;
     case 'knight8':step([[-2,-1],[-2,1],[2,-1],[2,1],[-1,-2],[-1,2],[1,-2],[1,2]]);break;
     case 'teleport':for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!grid[r][c])res.push([r,c]);break;
-    case 'teleport2':for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!grid[r][c]||grid[r][c].side==='e')res.push([r,c]);break;
+    case 'teleport2':for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!grid[r][c]||(grid[r][c].side==='e'&&!(D.guard1&&grid[r][c].type==='OU')))res.push([r,c]);break;
     case 'lance':slide([[-1,0]]);break;
     case 'back':step([[1,0]]);break;
     case 'none':break;
@@ -452,11 +454,13 @@ const GODDESS_POST={
 };
 
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+const curSlots=()=>D.slotsLate&&turn>=D.lateFrom?D.slotsLate:D.slots;
 function drawPool(){
   const ok=c=>c.id!==lastCheat&&!(promoted&&c.id==='nari'); // 上位版（改・大・長）は難易度ごとに maxAdv 個まで（易0・普1・難は制限なし）
   let nAdv=0; const pure=shuffle(CHEATS.filter(c=>c.cat==='pure'&&ok(c))).filter(c=>!c.adv||nAdv++<D.maxAdv);
   const bad=shuffle(CHEATS.filter(c=>c.cat==='bad'&&ok(c)));
-  return shuffle([...pure.slice(0,D.slots.pure),...bad.slice(0,D.slots.bad)]);
+  const sl=curSlots();
+  return shuffle([...pure.slice(0,sl.pure),...bad.slice(0,sl.bad)]);
 }
 function weightedPick(pool){const tot=pool.reduce((s,c)=>s+(c.w||1),0);let x=Math.random()*tot;for(let i=0;i<pool.length;i++){x-=pool[i].w||1;if(x<=0)return i;}return pool.length-1;}
 
@@ -483,7 +487,7 @@ function drawWheel(pool,ang,hi=-1){
 function runRoulette(){
   // 女神が回して女神が止める（プレイヤーの操作なし。結果の画面はタップで早送りできる）
   return new Promise(resolve=>{
-    const pool=drawPool(), idx=weightedPick(pool), n=pool.length, seg=Math.PI*2/n;
+    const pool=drawPool();  const idx=weightedPick(pool), n=pool.length, seg=Math.PI*2/n;
     const say=t=>{$('goddess').innerHTML=t.replace('女神','<b>女神</b>');};
     say(pick(GODDESS_SPIN));
     $('resCard').style.display='none';
@@ -507,7 +511,7 @@ function runRoulette(){
           $('goddess').animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:350,easing:'ease-out'});
           if(ch.cat==='bad'){SE.drop();if(ch.curse)SE.boom(1.2,.35);} else SE.bell(rand(560,700));
           let done=false; const fin=()=>{if(done)return;done=true;$('roul').onclick=null;hideOv('roul');resolve(ch);};
-          setTimeout(()=>{$('roul').onclick=fin;},300); setTimeout(fin,2200);
+          setTimeout(()=>{$('roul').onclick=fin;},250); setTimeout(fin,1000);
         }
       }; requestAnimationFrame(step);
     },350);
@@ -593,7 +597,7 @@ function hud(){
   $('turnTxt').innerHTML=`${Math.max(1,turn)}<small>/ ${D.limit}</small>`;
   $('killTxt').textContent=kills;
   $('lives').innerHTML=[...Array(D.lives)].map((_,i)=>`<i class="${i<lives?'on':''}"></i>`).join('');
-  const ch=[`難易度 ${D.name}`];if(promoted)ch.push('と金');if(extraEnemy)ch.push('敵加速');if(stopT>0)ch.push(`時間停止 残${stopT}`);if(invT>0)ch.push(`女神の盾 残${invT}`);if(kingStun>0)ch.push('王 硬直');
+  const ch=[`難易度 ${D.name}`];{const b=curSlots().bad;ch.push(b?`ハズレ${b}枠`:'ハズレなし');}if(promoted)ch.push('と金');if(extraEnemy)ch.push('敵加速');if(stopT>0)ch.push(`時間停止 残${stopT}`);if(invT>0)ch.push(`女神の盾 残${invT}`);if(kingStun>0)ch.push('王 硬直');
   $('chips').innerHTML=ch.map(t=>`<span class="chip">${t}</span>`).join('');
 }
 function showDanger(on){const s=on&&invT<=0&&stopT<=0?attackedSet():new Set();dangerHL.forEach((m,i)=>m.visible=s.has(i));}
@@ -684,7 +688,12 @@ async function applyFx(ch){
       const adj=DIRS.OU.map(([dr,dc])=>[P.r+dr,P.c+dc]).filter(([r,c])=>inB(r,c)&&!grid[r][c]);
       let best=adj.length?pick(adj):null;
       if(!best){let bd=99; for(let r=0;r<9;r++)for(let c=0;c<9;c++){if(grid[r][c])continue;const tr=Math.max(0,P.r-2),d=Math.abs(r-tr)*1.2+Math.abs(c-P.c)+(cheb(r,c,P.r,P.c)<2?5:0);if(d<bd){bd=d;best=[r,c];}}}
-      if(best){await animMove(K,best[0],best[1],{tele:true});kingStun=1;hud();await banner('KING SUMMONED','王 召 喚',1000,'var(--gold)');}
+      if(best){await animMove(K,best[0],best[1],{tele:true});kingStun=1;hud();await banner('KING SUMMONED','王 召 喚',1000,'var(--gold)');
+        if(D.guard1){ // 王がその場で1マス逃げる（王の逃げと同じ評価）
+          const att=new Set(playerMoves(baseMove()).map(([r,c])=>r*9+c));let fb=null,fs=cheb(K.r,K.c,P.r,P.c)*2;
+          for(const[r,c]of enemyMoves(K)){if(r===P.r&&c===P.c)continue;const sc=cheb(r,c,P.r,P.c)*2-(att.has(r*9+c)?5:0)+Math.random()*.5;if(sc>fs){fs=sc;fb=[r,c];}}
+          if(fb){setGlow([K]);await sleep(250);await animMove(K,fb[0],fb[1]);trail(cellPos(best[0],best[1]),cellPos(fb[0],fb[1]));setGlow([]);log('<b>王</b>が慌てて1マス逃げた');}
+        }}
     } break;
     /* ---- 呪い ---- */
     case 'zoen': {
@@ -758,7 +767,7 @@ function chooseEnemyMove(){
       for(const[r,c]of enemyMoves(e)){
         if(r===P.r&&c===P.c)continue;
         const d0=cheb(e.r,e.c,P.r,P.c),d1=cheb(r,c,P.r,P.c);
-        let s=(d0-d1)*1.5-d1*.4-guard-(att.has(r*9+c)?1.8:0)+Math.random()*1.6;
+        let s=D.chase?(d0-d1)*3-d1*.6+Math.random()*.3:(d0-d1)*1.5-d1*.4-guard-(att.has(r*9+c)?1.8:0)+Math.random()*1.6;
         if(s>bs){bs=s;choice=[e,[r,c]];}
       }
     }
@@ -833,7 +842,7 @@ async function winSeq(){
 
 /* ================= MAIN LOOP ================= */
 async function game(){
-  playing=true; setup(); logLines=[]; $('log').innerHTML=''; lastKiller=null; hud();
+  playing=true; applyDiffText(); setup(); logLines=[]; $('log').innerHTML=''; lastKiller=null; hud();
   $('hud').style.display='block';$('bottom').style.display='block';$('muteBtn').style.display='block';
   $('cheatName').textContent='―';$('cheatDesc').textContent='';
   setTint(false);
@@ -842,6 +851,7 @@ async function game(){
   let result='over',reason='';
   while(true){
     turn++; hud();
+    if(D.slotsLate&&turn===D.lateFrom)log(`ここから<b>ハズレが${D.slotsLate.bad}枠</b>に増える`);
     if(turn>D.limit){reason=`${D.limit}手が尽き、女神の加護が切れた`;break;}
     const r=await playerTurn(); if(r==='win'){result='win';await winSeq();break;}
     const e=await enemyTurn(); if(invT>0){invT--;hud();}
@@ -895,8 +905,16 @@ function setShare(){
   const text=`${lastShare}\n#転生したら将棋の歩だった件\n`;
   $('shareBtn').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(url);
 }
+function applyDiffText(){
+  CHEATS.find(c=>c.id==='tele2').desc=D.guard1?'空きマスにも敵のマスにも飛んで取れる（王のマスには飛べない）':'空きマスにも敵のマスにも飛んで取れる（王も）';
+  CHEATS.find(c=>c.id==='yobi2').desc=D.guard1?'敵の王を自分の隣に呼びつける。王はすぐ1マス逃げて、そのあと1手動けない。今回は玉の動き':'敵の王を自分の隣に呼びつける。王は驚いて1手動けない。今回は玉の動き';
+}
+function diffText(){
+  const sl=D.slotsLate?`ハズレ${D.slots.bad}枠（${D.lateFrom}手目から${D.slotsLate.bad}枠）`:D.slots.bad?`ハズレ${D.slots.bad}枠`:'ハズレなし';
+  return `${D.limit}手 ／ 転生${D.lives}回 ／ 敵は1手番に${D.enemyMoves}駒${D.chase?'、歩を追ってくる':''} ／ ${sl}`;
+}
 function selectDiff(k){D=DIFFS[k];document.querySelectorAll('.diff button').forEach(b=>b.classList.toggle('on',b.dataset.d===k));
-  const t=`${D.limit}手 ／ 転生${D.lives}回 ／ 敵は1手番に${D.enemyMoves}駒動く`;$('diffInfo').textContent=t;$('rDiffInfo').textContent=t;
+  const t=diffText();$('diffInfo').textContent=t;$('rDiffInfo').textContent=t;
   $('retryBtn').textContent=`「${D.name}」でもう一度転生する`;}
 document.querySelectorAll('.diff button').forEach(b=>b.onclick=()=>{initAudio();SE.pachi(.7);selectDiff(b.dataset.d);});
 selectDiff('normal');
