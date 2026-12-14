@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>止まれない機関車</title>
+<meta name="claude:search" content="スマホ縦画面の3D線路敷設ゲーム。走り続ける蒸気機関車の前に、3枚の手札から直進・左へ1レーン・右へ1レーンの区間線路を指で運んで敷き、脱線するまでの走行距離kmを競う。斜め上から見下ろす低ポリゴンの3Dで、平原・森・雪原・砂漠・夜と景色が移り変わる。エンドレスのレールパズル、トレインゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+:root{--acc:#ff5a36;--ink:#fff;--panel:rgba(16,19,24,.84)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d1015;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+.num{font-family:"Barlow Condensed",system-ui,sans-serif;font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="title">
+<style>
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.35))}
+#hud{position:fixed;top:0;left:0;right:0;padding-top:calc(env(safe-area-inset-top) + 8px);text-align:center;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.5);background:linear-gradient(rgba(0,0,0,.28),transparent);padding-bottom:18px}
+#km{font-size:clamp(56px,17vw,84px);line-height:1;letter-spacing:.01em}
+#km small{font-size:.36em;margin-left:4px;opacity:.85}
+#best{font-size:16px;opacity:.78;margin-top:2px}
+#best.over{color:var(--acc);opacity:1}
+#hand{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 14px);display:flex;justify-content:center;gap:12px;background:linear-gradient(to top,rgba(8,10,14,.8) 40%,rgba(8,10,14,0))}
+.card{width:min(27vw,16vh,116px);aspect-ratio:1;border-radius:16px;background:var(--panel);border:1px solid rgba(255,255,255,.12);display:grid;place-items:center;touch-action:none;transition:opacity .15s,transform .15s;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.card svg{width:100%;height:100%;border-radius:15px}
+.card{overflow:hidden}
+.card.ng{opacity:.45}
+.card.ng.held{opacity:.2}
+.card.held{opacity:.25;transform:scale(.92)}
+.card.pop{animation:pop .28s ease-out}
+@keyframes pop{0%{transform:translateY(24px) scale(.8);opacity:0}100%{transform:none;opacity:1}}
+#float{position:fixed;left:0;top:0;width:92px;height:92px;margin:-46px 0 0 -46px;pointer-events:none;display:none;opacity:.92;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+#float svg{width:100%;height:100%;border-radius:14px;background:rgba(16,19,24,.7)}
+#float.ng svg{outline:3px solid #ff2a2a;outline-offset:-3px}
+body.title #hud,body.title #hand,body.result #hand,body.result #hud{visibility:hidden}
+#startWrap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18vh);display:none;justify-content:center}
+body.title #startWrap{display:flex}
+#start{font:700 30px/1 "Barlow Condensed",sans-serif;letter-spacing:.14em;color:#fff;background:var(--acc);border:0;border-radius:999px;padding:16px 60px;box-shadow:0 10px 28px rgba(0,0,0,.4);cursor:pointer}
+#start:active{transform:scale(.96)}
+#result{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(env(safe-area-inset-top) + 16px) 20px calc(env(safe-area-inset-bottom) + 20px);background:rgba(9,11,15,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:fade .35s ease-out}
+#result[hidden]{display:none}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#rKm{font-size:clamp(76px,24vw,120px);line-height:.95}
+#rKm small{font-size:.32em;margin-left:6px;opacity:.85}
+#rNew{color:var(--acc);font-weight:800;font-size:18px;letter-spacing:.06em}
+#rNew[hidden]{display:none}
+#rBest{font-size:17px;opacity:.75}
+#mapBox{width:min(78vw,320px);max-height:38vh;overflow-y:auto;display:flex;justify-content:center;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);margin:6px 0 10px}
+#map{display:block;flex:none}
+.btns{display:flex;gap:12px;width:min(86vw,340px)}
+.btns>*{flex:1;height:54px;border-radius:14px;font:700 18px/54px system-ui,sans-serif;text-align:center;text-decoration:none;cursor:pointer}
+#retry{background:var(--acc);color:#fff;border:0}
+#share{color:#fff;border:1px solid rgba(255,255,255,.35);background:transparent}
+button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:2px}
+</style>
+<canvas id="c"></canvas>
+<div id="vig"></div>
+<div id="hud"><div id="km" class="num">0.0<small>km</small></div><div id="best" class="num"></div></div>
+<div id="hand"><div class="card"></div><div class="card"></div><div class="card"></div></div>
+<div id="float"></div>
+<div id="startWrap"><button id="start">START</button></div>
+<div id="result" hidden>
+  <div id="rKm" class="num">0.0<small>km</small></div>
+  <div id="rNew" hidden>自己ベスト更新</div>
+  <div id="rBest" class="num"></div>
+  <div id="mapBox"><svg id="map"></svg></div>
+  <div class="btns"><button id="retry">もう一度</button><a id="share" target="_blank" rel="noopener">Xで共有</a></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ================================================================
+   調整用の定数（数値はすべて仮置き）
+   ================================================================ */
+const CFG = {
+  // 進行
+  SEC_PER_SEGMENT: 3,          // 1区間を走る秒数（速度）
+  SPEED_UP_PER_KM: 0,          // 1kmごとの速度の上乗せ率（0.05なら1kmで5%速く）。0なら常に一定
+  METERS_PER_SEGMENT: 300,     // 1区間 = 300m
+  START_SEGMENTS: 3,           // 開始時に敷いてある区間数
+  // コース
+  LANES: 5,                    // レーン数
+  START_LANE: 2,               // 出発レーン（0が左端）
+  LANE_WIDTH: 1.5,             // レーン幅（3D上の長さ。1区間の縦は3）
+  // 手札
+  HAND_SIZE: 3,
+  PIECE_WEIGHTS: { S: 1, L: 1, R: 1 },   // 直進・左移動・右移動の出やすさ
+  // 地形
+  OBSTACLE_DENSITY: [[0, 0], [5, 0.20], [10, 0.35]], // [km, 区間・レーンあたりの確率]。間は直線補間、最後の値で頭打ち
+  OBSTACLE_FREE_SEGMENTS: 4,   // 開始直後の障害物なし区間数
+  TREE_RATIO: 0.5,             // 障害物のうち木の割合（残りは岩）
+  SIGN_EVERY_KM: 1,            // 距離標の間隔
+  BIOME_EVERY_KM: 5,           // 景色が変わる間隔
+  // 列車
+  WAGONS: 2,
+  WAGON_SPACING: 0.82,         // 車両間隔（3D上の長さ）
+  CHUFFS_PER_SEGMENT: 6,       // 1区間あたりのドラフト音の回数
+  CLACKS_PER_SEGMENT: 3,       // 1区間あたりのレール継ぎ目音の回数
+  // カメラ・画面
+  TRAIN_SCREEN_Y: 0.25,        // 機関車の画面上の位置（上からの割合）
+  VIEW_AHEAD_SEGMENTS: 4,      // 前方に見せる区間数（手札より上の範囲）
+  VIEW_AHEAD_MAX_SEGMENTS: 5,  // 画面が細長い時はここまで広げて横幅を収める
+  SIDE_MARGIN: 0.5,            // コースの外側に最低限見せる幅
+  CAM_TILT_DEG: 18,            // 見下ろしの傾き（0で真上から）
+  CAM_FOV_DEG: 50,
+  // 操作
+  DRAG_LIFT_PX: 64,            // ドラッグ中、ピースを指より上に出す量
+  SNAP_RADIUS: 2.6,            // スロット中心からこの距離（3D上）以内で吸着
+  // 脱線
+  DERAIL_SLIDE: { end: 0.5, obst: 1.05, cliff: 0.8 }, // OUT後に滑る長さ（3D上）
+  RESULT_DELAY_MS: 1900,       // 脱線から結果画面までの時間
+  // 音
+  MASTER_VOLUME: 0.22,
+  // 共有
+  SHARE_URL: 'https://zirihinit.github.io/games/kikansha/', // 共有するURL
+  BEST_KEY: 'tomarenai_kikansha_lane_best'
+};
+const LANES = CFG.LANES, LW = CFG.LANE_WIDTH, SEG = 3;
+const COURSE_W = LANES * LW;
+
+/* 景色（5kmごとに順番に切り替わる） */
+const BIOMES = [
+  {g1:0x8bb862,g2:0x80ad59,rim:0xa8966a,cliff:0x6f5c45,abyss:0x3a4c33,fog:0xa9cbd9,rock:0x8f8c86,leaf:0x4f8c3f,trunk:0x6b4a32,tree:'round',hemi:.6,sun:.75,lamp:0,smoke:0xe4e4e4},
+  {g1:0x5b8a4c,g2:0x527f44,rim:0x77704f,cliff:0x4c3f31,abyss:0x1f2e23,fog:0x83a28c,rock:0x7c7d78,leaf:0x2d5f34,trunk:0x56402c,tree:'cone',hemi:.55,sun:.7,lamp:0,smoke:0xdedede},
+  {g1:0xeef3f6,g2:0xe1e8ee,rim:0xcfd8de,cliff:0x8d98a3,abyss:0x9fb1c1,fog:0xd5e0e9,rock:0x7f8891,leaf:0x3c5d53,trunk:0x5a4636,tree:'snow',hemi:.55,sun:.65,lamp:0,smoke:0xf2f2f2},
+  {g1:0xe4be7d,g2:0xdab473,rim:0xc99b5f,cliff:0xa8713f,abyss:0x7c4d2c,fog:0xf0d5a6,rock:0xb57f4d,leaf:0x5f8f4b,trunk:0x6b4a32,tree:'cactus',hemi:.62,sun:.78,lamp:0,smoke:0xeeeeee},
+  {g1:0x36485c,g2:0x304256,rim:0x3f4c5c,cliff:0x232c38,abyss:0x080b12,fog:0x0e1420,rock:0x535c68,leaf:0x24463f,trunk:0x3a2e26,tree:'cone',hemi:.22,sun:.2,lamp:2.6,smoke:0x8d939b}
+];
+
+/* 方向: 0=北(画面上) 1=東(右) 2=南(画面下=前方) 3=西(左) */
+const DC = [0, 1, 0, -1], DR = [-1, 0, 1, 0];
+const SV = [{x:0,z:-.5},{x:.5,z:0},{x:0,z:.5},{x:-.5,z:0}];
+const opp = s => (s + 2) & 3;
+const $ = id => document.getElementById(id);
+const rand = Math.random;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ================= three.js ================= */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(BIOMES[0].fog);
+scene.fog = new THREE.Fog(BIOMES[0].fog, 20, 40);
+const camera = new THREE.PerspectiveCamera(CFG.CAM_FOV_DEG, 1, .5, 200);
+camera.up.set(0, 0, -1);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x50586a, .6);
+const sun = new THREE.DirectionalLight(0xfff4e2, .75);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 16, bottom: -16, near: 1, far: 70 });
+sun.shadow.bias = -0.0008;
+scene.add(hemi, sun, sun.target);
+
+const matCache = new Map();
+function mat(color, opts) {
+  const k = color + (opts ? JSON.stringify(opts) : '');
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial(Object.assign({ color, flatShading: true, roughness: .9, metalness: 0 }, opts || {})));
+  return matCache.get(k);
+}
+
+/* 奈落（崖の下） */
+const abyssMat = new THREE.MeshStandardMaterial({ color: BIOMES[0].abyss, roughness: 1 });
+const abyss = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), abyssMat);
+abyss.position.y = -7;
+scene.add(abyss);
+
+/* 共有ジオメトリ */
+const baseGeo = new THREE.BoxGeometry(COURSE_W + .6, 7, 1);
+const tileGeo = new THREE.PlaneGeometry(LW, 1).rotateX(-Math.PI / 2);
+const G = {
+  rock: new THREE.DodecahedronGeometry(.36, 0),
+  trunk: new THREE.CylinderGeometry(.06, .09, .4, 6),
+  ball: new THREE.IcosahedronGeometry(.38, 0),
+  cone: new THREE.ConeGeometry(.36, .75, 7),
+  cone2: new THREE.ConeGeometry(.27, .55, 7),
+  cap: new THREE.ConeGeometry(.17, .26, 7),
+  cact: new THREE.CylinderGeometry(.11, .13, .85, 7),
+  arm: new THREE.CylinderGeometry(.065, .075, .36, 6),
+  post: new THREE.CylinderGeometry(.03, .03, .55, 5),
+  board: new THREE.PlaneGeometry(.52, .38)
+};
+
+function makeObst(kind, b, rot, sc) {
+  const B = BIOMES[b], g = new THREE.Group();
+  const add = (geo, m, x, y, z, s) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (s) o.scale.setScalar(s); o.castShadow = true; g.add(o); return o; };
+  if (kind === 'rock') {
+    add(G.rock, mat(B.rock), 0, .2, 0).scale.set(1.1, .75, 1);
+    if (b === 2) add(G.cap, mat(0xf6f9fb), 0, .42, 0).scale.set(1.6, .5, 1.6);
+  } else if (B.tree === 'round') {
+    add(G.trunk, mat(B.trunk), 0, .2, 0); add(G.ball, mat(B.leaf), 0, .62, 0);
+  } else if (B.tree === 'cactus') {
+    add(G.cact, mat(B.leaf), 0, .42, 0);
+    add(G.arm, mat(B.leaf), .19, .55, 0); add(G.arm, mat(B.leaf), -.19, .42, 0, .8);
+  } else {
+    add(G.trunk, mat(B.trunk), 0, .2, 0); add(G.cone, mat(B.leaf), 0, .62, 0); add(G.cone2, mat(B.leaf), 0, .96, 0);
+    if (B.tree === 'snow') add(G.cap, mat(0xf6f9fb), 0, 1.15, 0);
+  }
+  g.rotation.y = rot; g.scale.setScalar(sc);
+  return g;
+}
+
+/* ===== 区間線路ジオメトリ（上端=z0、下端=z3、横に d レーン移動） ===== */
+function merge(list) {
+  const pos = [], nor = [];
+  for (const g0 of list) {
+    const g = g0.index ? g0.toNonIndexed() : g0;
+    pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  return out;
+}
+const GAUGE = .17;
+const sm = t => t * t * (3 - 2 * t);
+const curve = (d, t) => ({ x: d * LW * sm(t), z: SEG * t });
+function buildSegGeo(d) {
+  const N = 24, rails = [], sl = [], bed = [];
+  for (let i = 0; i < N; i++) {
+    const a = curve(d, i / N), b = curve(d, (i + 1) / N);
+    const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz), yaw = Math.atan2(dx, dz);
+    const mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, nx = Math.cos(yaw), nz = -Math.sin(yaw);
+    for (const s of [-1, 1]) rails.push(new THREE.BoxGeometry(.05, .06, len * 1.04).rotateY(yaw).translate(mx + nx * s * GAUGE, .07, mz + nz * s * GAUGE));
+    bed.push(new THREE.BoxGeometry(.74, .03, len * 1.04).rotateY(yaw).translate(mx, .015, mz));
+  }
+  for (let i = 0; i < 15; i++) {
+    const t = (i + .5) / 15, a = curve(d, t - .005), b = curve(d, t + .005), p = curve(d, t);
+    sl.push(new THREE.BoxGeometry(.62, .04, .1).rotateY(Math.atan2(b.x - a.x, b.z - a.z)).translate(p.x, .035, p.z));
+  }
+  return { rail: merge(rails), sleeper: merge(sl), bed: merge(bed) };
+}
+const TG = { '-1': buildSegGeo(-1), '0': buildSegGeo(0), '1': buildSegGeo(1) };
+const railMat = new THREE.MeshStandardMaterial({ color: 0xc3c8cf, metalness: .65, roughness: .35 });
+const sleeperMat = mat(0x5b4232);
+const bedMat = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 1, flatShading: true });
+const ghostOk = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false });
+const ghostNg = new THREE.MeshBasicMaterial({ color: 0xff2a2a, transparent: true, opacity: .62, depthWrite: false });
+function makePiece(d, gm) {
+  const T = TG[d], g = new THREE.Group();
+  [[T.bed, bedMat], [T.sleeper, sleeperMat], [T.rail, railMat]].forEach(([geo, m]) => {
+    const o = new THREE.Mesh(geo, gm || m); o.receiveShadow = !gm; g.add(o);
+  });
+  return g;
+}
+
+/* ===== 距離標 ===== */
+function makeSign(n) {
+  const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96;
+  const x = cv.getContext('2d');
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, 128, 96);
+  x.fillStyle = '#1b1e23'; x.fillRect(0, 0, 128, 8); x.fillRect(0, 88, 128, 8);
+  x.font = '700 64px "Barlow Condensed", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(String(n), 64, 52);
+  const tex = new THREE.CanvasTexture(cv);
+  const g = new THREE.Group();
+  const post = new THREE.Mesh(G.post, mat(0x2a2d33)); post.position.y = .27; post.castShadow = true; g.add(post);
+  const board = new THREE.Mesh(G.board, new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+  board.position.y = .66; board.rotation.x = -1.05; g.add(board);
+  g.userData.tex = tex; g.userData.boardMat = board.material;
+  return g;
+}
+
+/* ===== 列車 ===== */
+const BODY = 0x24272d, TRIM = 0xff5a36;
+function wheelGeo(r) { return new THREE.CylinderGeometry(r, r, .05, 14).rotateZ(Math.PI / 2); }
+function makeLoco() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; body.add(o); return o; };
+  const base = mat(BODY, { roughness: .55, metalness: .3 }), dark = mat(0x15171b), trim = mat(TRIM, { roughness: .6 });
+  add(new THREE.BoxGeometry(.4, .08, .98), dark, 0, .17, .02);
+  add(new THREE.CylinderGeometry(.2, .2, .62, 18).rotateX(Math.PI / 2), base, 0, .38, .13);
+  add(new THREE.CylinderGeometry(.215, .215, .05, 18).rotateX(Math.PI / 2), trim, 0, .38, .3);
+  add(new THREE.CylinderGeometry(.21, .21, .08, 18).rotateX(Math.PI / 2), dark, 0, .38, .46);
+  const chim = add(new THREE.CylinderGeometry(.075, .06, .22, 10), dark, 0, .64, .36);
+  add(new THREE.CylinderGeometry(.095, .095, .04, 10), dark, 0, .75, .36);
+  add(new THREE.SphereGeometry(.085, 10, 8), base, 0, .58, .12);
+  add(new THREE.BoxGeometry(.44, .38, .32), base, 0, .44, -.27);
+  add(new THREE.BoxGeometry(.5, .04, .4), dark, 0, .65, -.27);
+  add(new THREE.BoxGeometry(.46, .1, .3), trim, 0, .29, -.27);
+  add(new THREE.BoxGeometry(.46, .08, .05), trim, 0, .17, .53);
+  add(new THREE.BoxGeometry(.36, .1, .12).rotateX(.6), dark, 0, .1, .58);
+  const lampMesh = add(new THREE.CylinderGeometry(.05, .05, .06, 10).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe2a8 }), 0, .52, .51);
+  const wheels = [];
+  [-.17, .07, .3].forEach((z, i) => [-.2, .2].forEach(x => wheels.push(add(wheelGeo(i === 2 ? .1 : .13), trim, x, i === 2 ? .1 : .13, z))));
+  const lamp = new THREE.PointLight(0xffd9a0, 0, 7, 2); lamp.position.set(0, .5, .9); root.add(lamp);
+  root.add(body);
+  return { root, body, wheels, chim, lamp, lampMesh };
+}
+function makeWagon() {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const add = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; body.add(o); return o; };
+  add(new THREE.BoxGeometry(.4, .07, .72), mat(0x15171b), 0, .17, 0);
+  add(new THREE.BoxGeometry(.46, .3, .66), mat(0x3b4048, { roughness: .7 }), 0, .36, 0);
+  add(new THREE.BoxGeometry(.4, .06, .58), mat(0x1a1b1e), 0, .52, 0);
+  add(new THREE.BoxGeometry(.48, .04, .68), mat(TRIM, { roughness: .6 }), 0, .24, 0);
+  const wheels = [];
+  [-.22, .22].forEach(z => [-.2, .2].forEach(x => wheels.push(add(wheelGeo(.11), mat(0x15171b), x, .11, z))));
+  return { root, body, wheels };
+}
+const loco = makeLoco();
+const wagons = Array.from({ length: CFG.WAGONS }, makeWagon);
+const cars = [loco, ...wagons];
+cars.forEach(c => scene.add(c.root));
+
+/* ===== 粒子（煙・火花） ===== */
+function blobTex(inner) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  const x = cv.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, inner); gr.addColorStop(.5, inner.replace(/[\d.]+\)$/, '0.55)')); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+}
+const smokeTex = blobTex('rgba(255,255,255,1)');
+const sparkTex = blobTex('rgba(255,255,255,1)');
+function pool(n, tex, additive) {
+  return Array.from({ length: n }, () => {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    spr.visible = false; scene.add(spr);
+    return { spr, life: 1, max: 1, v: new THREE.Vector3(), s0: .1, s1: .5, a: .5, g: 0 };
+  });
+}
+const smoke = pool(90, smokeTex, false), sparks = pool(60, sparkTex, true);
+let smokeIdx = 0, sparkIdx = 0;
+const tmpV = new THREE.Vector3();
+function emit(arr, idxName, pos, o) {
+  const i = idxName === 's' ? (smokeIdx = (smokeIdx + 1) % arr.length) : (sparkIdx = (sparkIdx + 1) % arr.length);
+  const p = arr[i];
+  p.spr.position.copy(pos); p.spr.visible = true;
+  p.life = 0; p.max = o.max; p.v.set(o.vx, o.vy, o.vz); p.s0 = o.s0; p.s1 = o.s1; p.a = o.a; p.g = o.g || 0;
+  p.spr.material.color.setHex(o.color);
+}
+function puff(dark, big) {
+  loco.chim.getWorldPosition(tmpV); tmpV.y += .12;
+  emit(smoke, 's', tmpV, {
+    max: dark ? 2.4 : 1.7, vx: (rand() - .5) * .25, vy: dark ? 1.1 : .9 + rand() * .3, vz: -(dark ? .1 : .35) + (rand() - .5) * .15,
+    s0: big ? .45 : .28, s1: big ? 2.2 : 1.3, a: dark ? .8 : .55, color: dark ? 0x3b3d42 : curSmoke
+  });
+}
+function spark() {
+  const w = loco.wheels[(rand() * loco.wheels.length) | 0];
+  w.getWorldPosition(tmpV);
+  emit(sparks, 'k', tmpV, { max: .35 + rand() * .3, vx: (rand() - .5) * 3, vy: 1 + rand() * 2.2, vz: (rand() - .5) * 3, s0: .14, s1: .04, a: 1, g: -9, color: rand() < .5 ? 0xffb347 : 0xffe08a });
+}
+function updateParticles(dt) {
+  for (const arr of [smoke, sparks]) for (const p of arr) {
+    if (!p.spr.visible) continue;
+    p.life += dt;
+    if (p.life >= p.max) { p.spr.visible = false; continue; }
+    const k = p.life / p.max;
+    p.v.y += p.g * dt; if (!p.g) p.v.multiplyScalar(1 - dt * .6);
+    p.spr.position.addScaledVector(p.v, dt);
+    const s = p.s0 + (p.s1 - p.s0) * Math.sqrt(k);
+    p.spr.scale.set(s, s, 1);
+    p.spr.material.opacity = p.a * (1 - k) * Math.min(1, p.life * 8);
+  }
+}
+let curSmoke = BIOMES[0].smoke;
+
+/* ===== 音（WebAudio合成、控えめ） ===== */
+let AC = null, master = null, noiseBuf = null;
+function initAudio() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = CFG.MASTER_VOLUME; master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rand() * 2 - 1;
+  } catch (e) { AC = null; }
+}
+function env(g, t, peak, att, dur) {
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+}
+function noise(t, dur, type, freq, q, peak, att) {
+  const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  const f = AC.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+  const g = AC.createGain(); env(g, t, peak, att || .005, dur);
+  src.connect(f).connect(g).connect(master); src.start(t, rand() * .5); src.stop(t + dur + .05);
+  return f;
+}
+function tone(t, type, f0, f1, dur, peak) {
+  const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  const g = AC.createGain(); env(g, t, peak, .005, dur);
+  o.connect(g).connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  chuff(strong) { if (!AC) return; const t = AC.currentTime; noise(t, .2, 'bandpass', strong ? 480 : 380, .9, strong ? .45 : .28, .012); noise(t, .1, 'lowpass', 160, .7, .3, .004); },
+  clack() { if (!AC) return; const t = AC.currentTime; noise(t, .025, 'highpass', 2600, .7, .09, .002); noise(t + .1, .025, 'highpass', 2600, .7, .07, .002); },
+  place() { if (!AC) return; const t = AC.currentTime; tone(t, 'sine', 150, 55, .16, .55); noise(t, .05, 'bandpass', 1700, 1.4, .3, .002); noise(t + .02, .12, 'lowpass', 600, .7, .2, .004); },
+  pick() { if (!AC) return; noise(AC.currentTime, .04, 'bandpass', 2400, 2, .12, .002); },
+  whistle() {
+    if (!AC) return;
+    const t = AC.currentTime, g = AC.createGain(), lp = AC.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = 2200; g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.13, t + .08); g.gain.setValueAtTime(.13, t + .75); g.gain.linearRampToValueAtTime(0, t + 1.3);
+    lp.connect(g).connect(master);
+    [392, 494, 587].forEach(f => { const o = AC.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f * .96, t); o.frequency.linearRampToValueAtTime(f, t + .12); o.detune.value = (rand() - .5) * 8; o.connect(lp); o.start(t); o.stop(t + 1.35); });
+    noise(t, 1.2, 'bandpass', 1400, 1.2, .05, .08);
+  },
+  derail() {
+    if (!AC) return;
+    const t = AC.currentTime, f = noise(t, 1.0, 'bandpass', 3200, 10, .32, .02);
+    f.frequency.exponentialRampToValueAtTime(1300, t + 1.0);
+    noise(t + .4, .8, 'lowpass', 420, .8, .75, .01); tone(t + .4, 'sine', 80, 32, .5, .7);
+    noise(t + .45, 1.6, 'lowpass', 900, .5, .18, .2);
+  }
+};
+
+/* ===== 景色の切り替え ===== */
+const cBg = new THREE.Color(), cTmp = new THREE.Color();
+function applyBiome(snap) {
+  const B = BIOMES[curBiome], k = snap;
+  scene.background.lerp(cTmp.setHex(B.fog), k);
+  scene.fog.color.copy(scene.background);
+  abyssMat.color.lerp(cTmp.setHex(B.abyss), k);
+  hemi.intensity += (B.hemi - hemi.intensity) * k;
+  sun.intensity += (B.sun - sun.intensity) * k;
+  loco.lamp.intensity += (B.lamp - loco.lamp.intensity) * k;
+  bedMat.color.lerp(cTmp.setHex(curBiome === 4 ? 0x5a5750 : 0x8a8278), k);
+  curSmoke = B.smoke;
+}
+function updateBiome(dt, lz) {
+  const b = biomeOf(Math.round(lz));
+  if (b !== curBiome) { curBiome = b; if (state === 'play') sfx.whistle(); }
+  applyBiome(Math.min(1, dt * 1.2));
+}
+
+/* ===== 地形データ（区間ごと） ===== */
+const segs = new Map();
+let genMax, safeLane;
+const laneX = l => (l - (LANES - 1) / 2) * LW;
+function biomeOf(z) { return z < 0 ? 0 : Math.floor(z / (CFG.BIOME_EVERY_KM * 1000 / CFG.METERS_PER_SEGMENT * SEG)) % BIOMES.length; }
+function density(km) {
+  const D = CFG.OBSTACLE_DENSITY;
+  if (km <= D[0][0]) return D[0][1];
+  for (let i = 1; i < D.length; i++) if (km <= D[i][0]) { const [a, va] = D[i - 1], [b, vb] = D[i]; return va + (vb - va) * (km - a) / (b - a); }
+  return D[D.length - 1][1];
+}
+function emptySeg(k) { return { k, block: Array(LANES).fill(null), deco: [] }; }
+function genSeg(k) {
+  const sg = emptySeg(k);
+  if (k >= CFG.OBSTACLE_FREE_SEGMENTS) {
+    // 通れる進路を1本保証：この区間の入口レーンと出口レーン（±1以内）は空ける
+    const from = safeLane, u = rand();
+    safeLane = clamp(from + (u < .4 ? 0 : u < .7 ? -1 : 1), 0, LANES - 1);
+    const d = density(k * CFG.METERS_PER_SEGMENT / 1000);
+    for (let l = 0; l < LANES; l++) {
+      if (l === from || l === safeLane) continue;
+      if (rand() < d) sg.block[l] = { kind: rand() < CFG.TREE_RATIO ? 'tree' : 'rock', rot: rand() * 6.28, sc: 1 + rand() * .25, ox: (rand() - .5) * .4, kind2: rand() < .5 ? 'rock' : 'tree' };
+    }
+  }
+  for (let i = 0; i < 6; i++) sg.deco.push({ x: (rand() < .5 ? -1 : 1) * (COURSE_W / 2 + 1.5 + rand() * 6), z: rand() * SEG, kind: rand() < .6 ? 'tree' : 'rock', rot: rand() * 6.28, sc: 1.4 + rand() * .8 });
+  segs.set(k, sg); genMax = k;
+}
+function getSeg(k) {
+  if (!segs.has(k)) {
+    if (k > genMax) for (let i = genMax + 1; i <= k; i++) genSeg(i);
+    else segs.set(k, emptySeg(k));
+  }
+  return segs.get(k);
+}
+
+/* ===== 敷いた線路 ===== */
+let track = new Map();   // k -> {lane, d}
+let lastK = 0, endLane = 2;
+const DTYPE = { S: 0, L: -1, R: 1 };
+function posAt(z) {
+  const k = Math.floor(z / SEG), p = track.get(k);
+  if (p) return { x: laneX(p.lane) + p.d * LW * sm((z - k * SEG) / SEG), z };
+  return { x: laneX(k > lastK ? endLane : CFG.START_LANE), z };
+}
+function pieceOk(type) {
+  const k = lastK + 1, l1 = endLane + DTYPE[type];
+  if (l1 < 0 || l1 >= LANES) return false;
+  const sg = getSeg(k);
+  return !sg.block[endLane] && !sg.block[l1];
+}
+function layPiece(type, animate) {
+  const k = lastK + 1, d = DTYPE[type];
+  track.set(k, { lane: endLane, d });
+  lastK = k; endLane += d;
+  const r = rowsBuilt.get(k * SEG);
+  if (r) { const m = makePiece(String(d)); m.position.x = laneX(track.get(k).lane); r.add(m); if (animate) anims.push({ o: m, t: 0 }); }
+}
+
+/* ===== 行メッシュ（1行=縦1、1区間=3行） ===== */
+const rowsBuilt = new Map();
+const lineGeo = new THREE.PlaneGeometry(COURSE_W, .05).rotateX(-Math.PI / 2);
+function buildRow(r) {
+  const k = Math.floor(r / SEG), rr = r - k * SEG, sg = getSeg(k), b = biomeOf(r), B = BIOMES[b];
+  const g = new THREE.Group(); g.position.z = r;
+  const cl = mat(B.cliff), rim = mat(B.rim);
+  const base = new THREE.Mesh(baseGeo, [cl, cl, rim, cl, cl, cl]); base.position.set(0, -3.5, .5); base.receiveShadow = true; g.add(base);
+  for (let l = 0; l < LANES; l++) {
+    const t = new THREE.Mesh(tileGeo, mat((l + k) & 1 ? B.g2 : B.g1)); t.position.set(laneX(l), .002, .5); t.receiveShadow = true; g.add(t);
+  }
+  if (rr === 0) {
+    const ln = new THREE.Mesh(lineGeo, mat(B.rim)); ln.position.y = .004; g.add(ln);
+    const p = track.get(k); if (p) { const m = makePiece(String(p.d)); m.position.x = laneX(p.lane); g.add(m); }
+  }
+  if (rr === 1) sg.block.forEach((o, l) => {
+    if (!o) return;
+    const m = makeObst(o.kind, b, o.rot, o.sc); m.position.set(laneX(l) + o.ox, 0, .5); g.add(m);
+    const m2 = makeObst(o.kind2, b, o.rot + 2, o.sc * .7); m2.position.set(laneX(l) - o.ox - .2, 0, -.5); g.add(m2);
+    const m3 = makeObst('rock', b, o.rot + 4, o.sc * .55); m3.position.set(laneX(l) + .35, 0, 1.4); g.add(m3);
+  });
+  if (rr === 0) for (const d of sg.deco) { const m = makeObst(d.kind, b, d.rot, d.sc); m.position.set(d.x, -7, d.z); g.add(m); }
+  const perKm = 1000 / CFG.METERS_PER_SEGMENT * SEG * CFG.SIGN_EVERY_KM;
+  if (r > 0 && Math.abs(r / perKm - Math.round(r / perKm)) < 1e-6) {
+    const s = makeSign(Math.round(r / perKm) * CFG.SIGN_EVERY_KM); s.position.set(-COURSE_W / 2 - .18, 0, 0); s.rotation.y = .25; s.scale.setScalar(1.5); g.add(s); g.userData.sign = s;
+  }
+  scene.add(g); rowsBuilt.set(r, g);
+}
+function dropRow(r) {
+  const g = rowsBuilt.get(r); rowsBuilt.delete(r);
+  if (!g) return;
+  const s = g.userData.sign; if (s) { s.userData.tex.dispose(); s.userData.boardMat.dispose(); }
+  scene.remove(g);
+}
+function manageRows(lz) {
+  const rT = Math.floor(lz);
+  for (const r of [...rowsBuilt.keys()]) if (r < rT - 9 || r > rT + 26) dropRow(r);
+  for (let r = rT - 7; r <= rT + 24; r++) if (!rowsBuilt.has(r)) buildRow(r);
+}
+
+/* ===== 画面・カメラ ===== */
+const cam = { h: 18, zOff: -1, look: 4 };
+let handTop = innerHeight * .8;
+function solveCamera() {
+  handTop = $('hand').getBoundingClientRect().top;
+  const fb = clamp((handTop - 6) / innerHeight, .5, .95);
+  const F = CFG.CAM_FOV_DEG * Math.PI / 360, tF = Math.tan(F), th = CFG.CAM_TILT_DEG * Math.PI / 180;
+  let N = CFG.VIEW_AHEAD_SEGMENTS * SEG;
+  for (;;) {
+    const p1 = th + Math.atan((2 * CFG.TRAIN_SCREEN_Y - 1) * tF), p2 = th + Math.atan((2 * fb - 1) * tF);
+    cam.h = N / (Math.tan(p2) - Math.tan(p1));
+    cam.zOff = -cam.h * Math.tan(p1);
+    const depth = cam.h / Math.cos(p1) * Math.cos(p1 - th);
+    if (depth * tF * camera.aspect >= COURSE_W / 2 + CFG.SIDE_MARGIN || N >= CFG.VIEW_AHEAD_MAX_SEGMENTS * SEG) break;
+    N += .25;
+  }
+  cam.look = cam.zOff + cam.h * Math.tan(th);
+  camera.far = cam.h * 3 + 30; camera.updateProjectionMatrix();
+  scene.fog.near = cam.h * 1.15; scene.fog.far = cam.h * 1.15 + 16;
+}
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  solveCamera();
+}
+addEventListener('resize', resize);
+const projV = new THREE.Vector3();
+function slotVisible() {
+  projV.set(laneX(endLane), 0, (lastK + 1) * SEG + 1).project(camera);
+  const sy = (1 - projV.y) / 2 * innerHeight;
+  return sy > 0 && sy < handTop - 10;
+}
+
+/* ===== スロットの光・ゴースト ===== */
+const slotMat = new THREE.MeshBasicMaterial({ color: 0xff5a36, transparent: true, opacity: .5, depthWrite: false });
+const slotMesh = new THREE.Mesh(new THREE.PlaneGeometry(LW * .92, SEG * .96).rotateX(-Math.PI / 2), slotMat);
+slotMesh.renderOrder = 3; scene.add(slotMesh);
+const edgeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .8, depthWrite: false });
+const slotEdge = new THREE.Group();
+[[LW * .96, .07, 0, -SEG * .49], [LW * .96, .07, 0, SEG * .49], [.07, SEG * .98, -LW * .47, 0], [.07, SEG * .98, LW * .47, 0]].forEach(([w, h, x, z]) => {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h).rotateX(-Math.PI / 2), edgeMat); m.position.set(x, 0, z); m.renderOrder = 4; slotEdge.add(m);
+});
+scene.add(slotEdge);
+const ghosts = {};
+for (const d of [-1, 0, 1]) for (const ok of [0, 1]) {
+  const g = makePiece(String(d), ok ? ghostOk : ghostNg); g.visible = false; g.renderOrder = 5; scene.add(g); ghosts[d + ':' + ok] = g;
+}
+function hideGhosts() { for (const k in ghosts) ghosts[k].visible = false; }
+
+/* ===== 手札 ===== */
+const cardEls = [...document.querySelectorAll('.card')];
+const floatEl = $('float');
+let hand = [];
+function iconSVG(t) {
+  const dx = { S: 0, L: -30, R: 30 }[t];
+  const c = o => `M${50 + o} -6 C${50 + o} 50 ${50 + o + dx} 50 ${50 + o + dx} 106`;
+  return `<svg viewBox="0 0 100 100"><path d="${c(0)}" stroke="#7d756b" stroke-width="40" fill="none"/>
+<path d="${c(0)}" stroke="#5f4535" stroke-width="32" stroke-dasharray="5 9" fill="none"/>
+<path d="${c(-11)}" stroke="#e6ebf0" stroke-width="5" fill="none"/><path d="${c(11)}" stroke="#e6ebf0" stroke-width="5" fill="none"/></svg>`;
+}
+function drawType(exclude) {
+  const W = CFG.PIECE_WEIGHTS, types = Object.keys(W).filter(k => k !== exclude && W[k] > 0);
+  let x = rand() * types.reduce((a, k) => a + W[k], 0);
+  for (const k of types) { x -= W[k]; if (x <= 0) return k; }
+  return types[types.length - 1];
+}
+function refill(i) {
+  const others = hand.filter((_, j) => j !== i && hand[j]);
+  hand[i] = drawType(others.length === 2 && others[0] === others[1] ? others[0] : null);
+  cardEls[i].innerHTML = iconSVG(hand[i]);
+  cardEls[i].classList.remove('pop'); void cardEls[i].offsetWidth; cardEls[i].classList.add('pop');
+}
+function initHand() { hand = Array(CFG.HAND_SIZE).fill(null); for (let i = 0; i < CFG.HAND_SIZE; i++) refill(i); }
+function markCards() { cardEls.forEach((el, i) => el.classList.toggle('ng', state === 'play' && !!hand[i] && !pieceOk(hand[i]))); }
+
+/* ===== ドラッグ ===== */
+let drag = null;
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3(), ndc = new THREE.Vector2();
+cardEls.forEach((el, i) => el.addEventListener('pointerdown', e => {
+  if (state !== 'play' || drag) return;
+  e.preventDefault();
+  drag = { i, type: hand[i], id: e.pointerId, x: e.clientX, y: e.clientY - CFG.DRAG_LIFT_PX, snap: false };
+  el.classList.add('held');
+  floatEl.innerHTML = iconSVG(hand[i]);
+  floatEl.style.display = 'block'; moveFloat();
+  sfx.pick();
+}));
+function moveFloat() { floatEl.style.transform = `translate(${drag.x}px,${drag.y}px)`; }
+addEventListener('pointermove', e => { if (drag && e.pointerId === drag.id) { drag.x = e.clientX; drag.y = e.clientY - CFG.DRAG_LIFT_PX; moveFloat(); } });
+function endDrag(e) {
+  if (!drag || (e && e.pointerId !== drag.id)) return;
+  const d = drag; cancelDrag();
+  if (state === 'play' && d.snap && slotVisible() && pieceOk(d.type)) {
+    layPiece(d.type, true); sfx.place(); refill(d.i);
+  }
+}
+function cancelDrag() {
+  if (!drag) return;
+  cardEls[drag.i].classList.remove('held');
+  floatEl.style.display = 'none'; floatEl.classList.remove('ng');
+  drag = null; hideGhosts();
+}
+addEventListener('pointerup', endDrag);
+addEventListener('pointercancel', e => { if (drag && e.pointerId === drag.id) cancelDrag(); });
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+function updateSlot() {
+  const show = state === 'play' && slotVisible();
+  const cx = laneX(endLane), cz = (lastK + 1) * SEG + SEG / 2;
+  hideGhosts();
+  if (!show) { slotMesh.visible = slotEdge.visible = false; if (drag) drag.snap = false; return; }
+  slotMesh.visible = slotEdge.visible = true;
+  slotMesh.position.set(cx, .03, cz); slotEdge.position.set(cx, .035, cz);
+  let glow = .5 + .18 * Math.sin(T * 6);
+  if (drag) {
+    ndc.set(drag.x / innerWidth * 2 - 1, -(drag.y / innerHeight) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    drag.snap = !!ray.ray.intersectPlane(plane, hit) && Math.hypot(hit.x - cx, hit.z - cz) < CFG.SNAP_RADIUS;
+    const ok = pieceOk(drag.type), d = DTYPE[drag.type];
+    const g = ghosts[d + ':' + (ok ? 1 : 0)];
+    g.visible = true; g.position.set(cx, .05 + (drag.snap ? 0 : .12), cz - SEG / 2);
+    (ok ? ghostOk : ghostNg).opacity = drag.snap ? .75 : .45;
+    floatEl.classList.toggle('ng', !ok);
+    floatEl.style.opacity = drag.snap && ok ? '.3' : '.92';
+    if (drag.snap) glow = ok ? .85 : .2;
+  }
+  slotMat.opacity = glow;
+  edgeMat.opacity = .55 + .35 * Math.sin(T * 6);
+}
+
+/* ===== ゲーム状態 ===== */
+let state = 'title', s = 0, startZ = 0, speedNow = 0, lastChuff = 0, lastClack = 0, crash = null, T = 0, idlePuff = 0;
+let best = 0, curBiome = 0;
+const anims = [];
+try { best = +localStorage.getItem(CFG.BEST_KEY) || 0; } catch (e) {}
+const distM = () => (s - startZ) / SEG * CFG.METERS_PER_SEGMENT;
+const fmt = m => (Math.floor(m / 100) / 10).toFixed(1);
+
+function resetWorld() {
+  cancelDrag();
+  for (const r of [...rowsBuilt.keys()]) dropRow(r);
+  segs.clear(); genMax = -6; safeLane = CFG.START_LANE;
+  track = new Map();
+  for (let k = -3; k < CFG.START_SEGMENTS; k++) track.set(k, { lane: CFG.START_LANE, d: 0 });
+  lastK = CFG.START_SEGMENTS - 1; endLane = CFG.START_LANE;
+  startZ = s = 1.2; speedNow = 0; crash = null;
+  lastChuff = Math.floor(s / SEG * CFG.CHUFFS_PER_SEGMENT); lastClack = Math.floor(s / SEG * CFG.CLACKS_PER_SEGMENT);
+  cars.forEach(c => { c.body.rotation.set(0, 0, 0); c.root.position.y = 0; c.root.rotation.set(0, 0, 0); });
+  [...smoke, ...sparks].forEach(p => p.spr.visible = false);
+  curBiome = 0; applyBiome(1);
+  initHand(); updateHUD();
+}
+function start() {
+  initAudio();
+  document.body.className = '';
+  $('result').hidden = true;
+  state = 'play';
+  sfx.whistle(); puff(false, true);
+}
+function updateHUD() {
+  const m = distM(), over = best > 0 && m > best;
+  $('km').innerHTML = `${fmt(m)}<small>km</small>`;
+  $('best').textContent = `BEST ${fmt(over ? m : best)} km`;
+  $('best').classList.toggle('over', over);
+}
+function updatePlay(dt) {
+  const km = distM() / 1000;
+  speedNow = SEG / CFG.SEC_PER_SEGMENT * (1 + CFG.SPEED_UP_PER_KM * km);
+  const endZ = (lastK + 1) * SEG;
+  s += speedNow * dt;
+  if (s >= endZ) { s = endZ; startCrash(); }
+  const u = s / SEG;
+  const ci = Math.floor(u * CFG.CHUFFS_PER_SEGMENT);
+  if (ci !== lastChuff) { lastChuff = ci; sfx.chuff(ci % 2 === 0); puff(false, false); }
+  const cc = Math.floor(u * CFG.CLACKS_PER_SEGMENT);
+  if (cc !== lastClack) { lastClack = cc; sfx.clack(); }
+  updateHUD(); markCards();
+}
+function startCrash() {
+  const sg = getSeg(lastK + 1);
+  const kind = endLane < 0 || endLane >= LANES ? 'cliff' : sg.block[endLane] ? 'obst' : 'end';
+  crash = { kind, t: 0, s0: s, slide: CFG.DERAIL_SLIDE[kind], roll: rand() < .5 ? -1 : 1, done: false, jit: cars.map(() => (rand() - .5) * .7) };
+  state = 'crash'; cancelDrag(); markCards();
+  sfx.derail();
+}
+function updateCrash(dt) {
+  const c = crash; c.t += dt;
+  const k = Math.min(1, c.t / .6);
+  s = c.s0 + c.slide * (1 - (1 - k) * (1 - k));
+  speedNow = SEG / CFG.SEC_PER_SEGMENT * (1 - k);
+  if (c.t < .7) { spark(); spark(); if (rand() < .6) spark(); }
+  if (rand() < dt * 14) puff(true, true);
+  if (c.t > CFG.RESULT_DELAY_MS / 1000 && !c.done) { c.done = true; showResult(); }
+}
+function updateCars(dt) {
+  cars.forEach((car, i) => {
+    const ss = s - .5 - i * CFG.WAGON_SPACING;
+    const p = posAt(ss), q = posAt(ss + .05);
+    car.root.position.x = p.x; car.root.position.z = p.z;
+    const yaw = Math.atan2(q.x - p.x, q.z - p.z);
+    car.root.rotation.y = yaw;
+    for (const w of car.wheels) w.rotation.x += speedNow * dt / .12;
+    if (crash) {
+      const e = clamp((crash.t - .2 - i * .12) / .45, 0, 1), ee = 1 - (1 - e) * (1 - e);
+      if (crash.kind === 'cliff' && i === 0) {
+        car.body.rotation.x = .75 * ee; car.body.rotation.z = crash.roll * .3 * ee; car.root.position.y = -1.1 * ee;
+      } else {
+        car.body.rotation.z = crash.roll * (i === 0 ? .62 : .42 - i * .06) * ee * (i % 2 ? -1 : 1);
+        car.root.position.y = -.05 * ee;
+      }
+      car.root.rotation.y = yaw + crash.jit[i] * ee * (i ? 1 : .4);
+    }
+  });
+}
+
+/* ===== 結果 ===== */
+function showResult() {
+  state = 'result';
+  const m = distM(), isNew = m > best;
+  if (isNew) { best = m; try { localStorage.setItem(CFG.BEST_KEY, String(best)); } catch (e) {} }
+  $('rKm').innerHTML = `${fmt(m)}<small>km</small>`;
+  $('rNew').hidden = !isNew;
+  $('rBest').textContent = `BEST ${fmt(best)} km`;
+  drawMap();
+  const url = CFG.SHARE_URL || location.href.split('#')[0];
+  $('share').href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(`${fmt(m)} km`) + '&url=' + encodeURIComponent(url);
+  document.body.className = 'result';
+  $('result').hidden = false;
+  if (isNew && m > 0) setTimeout(sfx.whistle, 250);
+}
+const hex = n => '#' + n.toString(16).padStart(6, '0');
+function drawMap() {
+  const svg = $('map'), box = $('mapBox');
+  const z0 = 0, z1 = Math.max(s, SEG);
+  const Wu = COURSE_W + 1.2, Hu = z1 - z0 + 1;
+  const availW = box.clientWidth - 24, availH = innerHeight * .38 - 24;
+  const sc = Math.max(2, Math.min(18, availW / Wu, availH / Hu));
+  const W = Wu * sc, H = Hu * sc;
+  const X = x => (x + Wu / 2) * sc, Y = z => (z - z0 + .5) * sc;
+  let bg = `<rect width="${W}" height="${H}" fill="rgba(0,0,0,.35)"/>`;
+  for (let z = z0; z < z1;) {
+    const b = biomeOf(z); let e = z; while (e + 1 < z1 && biomeOf(e + 1) === b) e++;
+    bg += `<rect x="${X(-COURSE_W / 2)}" y="${Y(z)}" width="${COURSE_W * sc}" height="${(e - z + 1) * sc}" fill="${hex(BIOMES[b].g1)}" opacity=".55"/>`;
+    z = e + 1;
+  }
+  for (let l = 1; l < LANES; l++) bg += `<line x1="${X(laneX(l) - LW / 2)}" x2="${X(laneX(l) - LW / 2)}" y1="0" y2="${H}" stroke="rgba(255,255,255,.08)"/>`;
+  const perKm = 1000 / CFG.METERS_PER_SEGMENT * SEG;
+  if (sc * perKm >= 14) for (let n = 1; n * perKm <= z1; n++)
+    bg += `<line x1="${X(-COURSE_W / 2)}" x2="${X(COURSE_W / 2)}" y1="${Y(n * perKm)}" y2="${Y(n * perKm)}" stroke="rgba(255,255,255,.2)"/><text x="2" y="${Y(n * perKm) + 4}" fill="rgba(255,255,255,.6)" font-size="11" font-family="Barlow Condensed,sans-serif">${n}</text>`;
+  const kEnd = Math.floor(Math.min(s, (lastK + 1) * SEG - .001) / SEG);
+  let d = `M${X(laneX(CFG.START_LANE)).toFixed(1)} ${Y(z0).toFixed(1)}`;
+  for (let k = 0; k <= kEnd; k++) {
+    const p = track.get(k); if (!p) break;
+    const xa = X(laneX(p.lane)), xb = X(laneX(p.lane + p.d)), za = Y(k * SEG), zb = Y(k * SEG + SEG), zm = (za + zb) / 2;
+    d += ` C${xa.toFixed(1)} ${zm.toFixed(1)} ${xb.toFixed(1)} ${zm.toFixed(1)} ${xb.toFixed(1)} ${zb.toFixed(1)}`;
+  }
+  const end = posAt(s), ex = X(end.x), ey = Y(end.z), m = Math.max(4, sc * .5);
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = bg +
+    `<path d="${d}" fill="none" stroke="#fff" stroke-width="${Math.max(2, sc * .25)}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="${X(laneX(CFG.START_LANE))}" cy="${Y(z0)}" r="${m * .7}" fill="#fff"/>` +
+    `<path d="M${ex - m} ${ey - m}L${ex + m} ${ey + m}M${ex + m} ${ey - m}L${ex - m} ${ey + m}" stroke="#ff5a36" stroke-width="${Math.max(2.5, sc * .3)}" stroke-linecap="round"/>`;
+  box.scrollTop = box.scrollHeight;
+}
+
+$('start').addEventListener('click', start);
+$('retry').addEventListener('click', () => { resetWorld(); start(); });
+
+/* ===== ループ ===== */
+function updateAnims(dt) {
+  for (let i = anims.length - 1; i >= 0; i--) {
+    const a = anims[i]; a.t += dt; const k = Math.min(1, a.t / .16);
+    a.o.position.y = .4 * (1 - k) * (1 - k);
+    if (k >= 1) anims.splice(i, 1);
+  }
+}
+let lastT = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - lastT) / 1000); lastT = now; T += dt;
+  if (state === 'play') updatePlay(dt);
+  else if (state === 'crash') updateCrash(dt);
+  else if (state === 'title') { speedNow = 0; idlePuff -= dt; if (idlePuff <= 0) { idlePuff = .7; puff(false, false); } }
+  updateCars(dt);
+  const lz = s - .5;
+  let sx = 0, sy = 0;
+  if (crash && crash.t > .35 && crash.t < .85) { const a = .18 * (1 - (crash.t - .35) / .5); sx = (rand() - .5) * a; sy = (rand() - .5) * a; }
+  camera.position.set(sx, cam.h + sy, lz + cam.zOff);
+  camera.lookAt(sx * .5, 0, lz + cam.look);
+  sun.position.set(-6, 20, lz - 4); sun.target.position.set(0, 0, lz + 5);
+  abyss.position.z = lz;
+  manageRows(lz);
+  updateBiome(dt, lz);
+  updateSlot();
+  updateParticles(dt);
+  updateAnims(dt);
+  renderer.render(scene, camera);
+}
+
+resetWorld();
+resize();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
