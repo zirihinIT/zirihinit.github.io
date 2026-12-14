@@ -32,6 +32,11 @@ html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(
 .lives i{width:10px;height:10px;transform:rotate(45deg);border:1px solid var(--gold);display:block}
 .lives i.on{background:var(--gold);box-shadow:0 0 8px var(--gold)}
 #chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;min-height:22px}
+#log{margin-top:10px;font-size:12px;line-height:1.7;min-height:60px;text-shadow:0 1px 6px #000,0 0 2px #000}
+#log div{color:var(--dim);transition:color .3s}
+#log div:first-child{color:var(--ink);font-weight:800;font-size:13px}
+#log div:first-child b{color:var(--gold)}
+#log b{font-weight:800}
 .chip{font-size:11px;padding:3px 9px;border:1px solid var(--gold);color:var(--gold);letter-spacing:.1em;background:rgba(12,13,16,.6)}
 #bottom{bottom:0;padding:0 16px calc(env(safe-area-inset-bottom) + 16px);display:none}
 #cheatBar{border-top:1px solid var(--line);padding-top:10px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
@@ -44,7 +49,7 @@ button:active{transform:scale(.96)}
 #skipBtn{font-size:14px;padding:11px 16px;white-space:nowrap;display:none;letter-spacing:.1em}
 #skipBtn.only{background:var(--gold);color:#0c0d10;animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 18px rgba(217,178,92,.7)}}
-#muteBtn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:10px;padding:6px 8px;border-color:var(--line);color:var(--dim);display:none;letter-spacing:.1em}
+#muteBtn{z-index:60;position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);font-size:10px;padding:6px 8px;border-color:var(--line);color:var(--dim);display:none;letter-spacing:.1em}
 /* overlays */
 .ov{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;text-align:center;padding:24px}
 #title{background:linear-gradient(180deg,rgba(12,13,16,.2),rgba(12,13,16,.85) 70%)}
@@ -78,6 +83,8 @@ button:active{transform:scale(.96)}
 #rHead{font-size:12px;letter-spacing:.5em;color:var(--dim)}
 #rTitle{font-size:clamp(30px,9vw,42px);font-weight:800;margin-top:10px;color:var(--gold);text-shadow:0 0 30px rgba(217,178,92,.4)}
 #rSub{font-size:13px;color:#cfc8ba;margin-top:8px;line-height:1.8}
+.best{margin-top:12px;font-size:12px;color:#cfc8ba;line-height:1.8}
+.best b{color:var(--gold)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);margin-top:22px;width:min(88vw,360px);border:1px solid var(--line)}
 .stats div{background:#101115;padding:12px 4px}
 .stats b{display:block;font-size:24px}
@@ -99,6 +106,7 @@ button:active{transform:scale(.96)}
     <div style="text-align:right"><div class="lab">転生</div><div class="lives" id="lives"></div></div>
   </div>
   <div id="chips"></div>
+  <div id="log"></div>
 </div>
 
 <div id="bottom" class="wrap">
@@ -139,6 +147,7 @@ button:active{transform:scale(.96)}
     <div><b id="sKill">0</b><span>撃破</span></div>
     <div><b id="sDeath">0</b><span>討死</span></div>
   </div>
+  <div class="best" id="rBest"></div>
   <div id="rCheats"></div>
   <div class="diff rdiff"><button data-d="easy">易</button><button data-d="normal">普</button><button data-d="hard">難</button></div>
   <div class="dinfo" id="rDiffInfo"></div>
@@ -281,6 +290,14 @@ for(let r=0;r<9;r++)for(let c=0;c<9;c++){
   const d=new THREE.Mesh(hlGeo,new THREE.MeshBasicMaterial({color:0x1a0f06,transparent:true,opacity:.22,depthWrite:false}));
   d.position.copy(cellPos(r,c)).setY(.02);d.renderOrder=1;d.visible=false;scene.add(d);dangerHL.push(d);
 }
+const dotGeo=new THREE.CircleGeometry(.13,24); dotGeo.rotateX(-Math.PI/2);
+const dotMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffd27a).convertSRGBToLinear(),transparent:true,depthWrite:false,toneMapped:false});
+const moveDot=[]; for(let i=0;i<81;i++){const d=new THREE.Mesh(dotGeo,dotMat);d.position.copy(cellPos(Math.floor(i/9),i%9)).setY(.04);d.visible=false;d.renderOrder=3;scene.add(d);moveDot.push(d);}
+const capRingGeo=new THREE.RingGeometry(.56,.66,40); capRingGeo.rotateX(-Math.PI/2);
+const capMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xffc24a).convertSRGBToLinear(),transparent:true,depthWrite:false,toneMapped:false});
+const capRing=[]; for(let i=0;i<81;i++){const m=new THREE.Mesh(capRingGeo,capMat);m.position.copy(cellPos(Math.floor(i/9),i%9)).setY(.32);m.visible=false;m.renderOrder=4;scene.add(m);capRing.push(m);}
+let glowPieces=[];
+function setGlow(list){glowPieces.forEach(p=>{p.mesh.userData.top.emissive.setHex(0);});glowPieces=list;list.forEach(p=>p.mesh.userData.top.emissive.setHex(GOLD));}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.56,40),new THREE.MeshBasicMaterial({color:GOLD,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));
 ring.rotation.x=-Math.PI/2; ring.renderOrder=3; scene.add(ring);
 
@@ -574,19 +591,48 @@ function hideOv(id){$(id).style.display='none';}
 
 /* ================= PLAYER TURN ================= */
 let pendingTap=null;
+function clearMarks(){moveHL.forEach(m=>m.visible=false);moveDot.forEach(m=>m.visible=false);capRing.forEach(m=>m.visible=false);setGlow([]);}
+/* ---------- 行動ログ ---------- */
+const PNAME={OU:'王',KIN:'金',GIN:'銀',FU:'歩',HI:'飛車',KAKU:'角',KEI:'桂馬',TO:'と金'};
+let logLines=[];
+function log(html){logLines.unshift(html);logLines=logLines.slice(0,3);$('log').innerHTML=logLines.map(t=>`<div>${t}</div>`).join('');}
+function trail(from,to){
+  const g=new THREE.BufferGeometry().setFromPoints([from.clone().setY(.35),to.clone().setY(.35)]);
+  const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:new THREE.Color(0xffd27a).convertSRGBToLinear(),transparent:true,toneMapped:false}));
+  scene.add(l); const m=new THREE.Mesh(hlGeo,new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));
+  m.position.copy(from).setY(.035); scene.add(m);
+  tween(1.6,k=>{l.material.opacity=1-k;m.material.opacity=.35*(1-k);if(k>=1){scene.remove(l);scene.remove(m);}});
+}
 function waitMove(kind){
   return new Promise(resolve=>{
     const mv=playerMoves(kind);
-    moveHL.forEach(m=>m.visible=false);
-    mv.forEach(([r,c])=>{moveHL[r*9+c].visible=true;});
+    clearMarks();
+    const caps=[];
+    mv.forEach(([r,c])=>{const q=grid[r][c];if(q&&q.side==='e'){capRing[r*9+c].visible=true;caps.push(q);}else{moveHL[r*9+c].visible=true;moveDot[r*9+c].visible=true;}});
+    setGlow(caps);
     showDanger(true);
     $('skipBtn').style.display='block';
     msg(mv.length?'光るマスをタップして動かす':'動けるマスがない……「動かない」を押す',!mv.length);
     $('skipBtn').classList.toggle('only',!mv.length);
-    const finish=v=>{pendingTap=null;$('skipBtn').style.display='none';moveHL.forEach(m=>m.visible=false);resolve(v);};
+    const finish=v=>{pendingTap=null;$('skipBtn').style.display='none';clearMarks();resolve(v);};
     pendingTap=(r,c)=>{if(mv.some(([a,b])=>a===r&&b===c)){finish([r,c]);}};
     $('skipBtn').onclick=()=>finish(null);
   });
+}
+async function pickTargets(max){
+  let left=max, n=0;
+  while(left>0){
+    const ts=enemies().filter(e=>e.type!=='OU'); if(!ts.length)break;
+    clearMarks(); ts.forEach(e=>{capRing[e.r*9+e.c].visible=true;}); setGlow(ts);
+    msg(`雷を落とす敵をタップ（あと${left}体）`); $('skipBtn').textContent='ここまで'; $('skipBtn').style.display='block';
+    const e=await new Promise(res=>{pendingTap=(r,c)=>{const q=grid[r][c];if(q&&q.side==='e'&&q.type!=='OU'){pendingTap=null;res(q);}};$('skipBtn').onclick=()=>{pendingTap=null;res(null);};});
+    clearMarks(); $('skipBtn').style.display='none'; if(!e)break;
+    const ep=cellPos(e.r,e.c);SE.thunder();bolt(ep);shake=.4;grid[e.r][e.c]=null;e.alive=false;kills++;n++;left--;
+    burst(ep.clone().setY(.3),30,0xfff3d0,4,1);fling(e,new THREE.Vector3(rand(-1,1),0,rand(-1,1)).normalize(),.7);hud();
+    log(`<b>神罰の雷</b>が${PNAME[e.type]}を消し去った`);
+    await sleep(250);
+  }
+  $('skipBtn').textContent='動かない'; msg(''); return n;
 }
 async function applyFx(ch){
   const P=player, pp=cellPos(P.r,P.c);
@@ -609,12 +655,7 @@ async function applyFx(ch){
       if(hit.some(e=>e.type==='OU'))return 'win';
       await banner(hit.length?`${hit.length}体 撃破`:'……誰もいなかった','爆 裂',1100,'var(--gold)');
     } break;
-    case 'rai': {
-      const ts=enemies().filter(e=>e.type!=='OU').sort(()=>Math.random()-.5).slice(0,3);
-      for(const e of ts){const ep=cellPos(e.r,e.c);SE.thunder();bolt(ep);shake=.35;grid[e.r][e.c]=null;e.alive=false;kills++;
-        burst(ep.clone().setY(.3),30,0xfff3d0,4,1);fling(e,new THREE.Vector3(rand(-1,1),0,rand(-1,1)).normalize(),.7);hud();await sleep(420);}
-      await banner(`${ts.length}体 消滅`,'神 罰',1000,'var(--gold)');
-    } break;
+    case 'rai': { const n=await pickTargets(3); await banner(`${n}体 消滅`,'神 罰',1000,'var(--gold)'); } break;
     case 'stop2': stopT=Math.max(stopT,5); SE.pad(174,3.2,.12); flash(.45,1); setTint(true); await banner('THE WORLD ― LONG','時よ止まれ',1200,'var(--gold)'); break;
     case 'baku2': {
       SE.whoosh(.7,true,.6); await tween(.7,k=>{P.mesh.position.y=k*.8;});
@@ -626,12 +667,7 @@ async function applyFx(ch){
       if(hit.some(e=>e.type==='OU'))return 'win';
       await banner(hit.length?`${hit.length}体 撃破`:'……誰もいなかった','大 爆 裂',1100,'var(--gold)');
     } break;
-    case 'rai2': {
-      const ts=enemies().filter(e=>e.type!=='OU').sort(()=>Math.random()-.5).slice(0,5);
-      for(const e of ts){const ep=cellPos(e.r,e.c);SE.thunder();bolt(ep);shake=.4;grid[e.r][e.c]=null;e.alive=false;kills++;
-        burst(ep.clone().setY(.3),30,0xfff3d0,4,1);fling(e,new THREE.Vector3(rand(-1,1),0,rand(-1,1)).normalize(),.7);hud();await sleep(360);}
-      await banner(`${ts.length}体 消滅`,'神 罰',1000,'var(--gold)');
-    } break;
+    case 'rai2': { const n=await pickTargets(5); await banner(`${n}体 消滅`,'神 罰',1000,'var(--gold)'); } break;
     case 'yobi2': {
       const K=king(); if(!K)break;
       const adj=DIRS.OU.map(([dr,dc])=>[P.r+dr,P.c+dc]).filter(([r,c])=>inB(r,c)&&!grid[r][c]);
@@ -668,6 +704,7 @@ async function applyFx(ch){
 async function playerTurn(){
   msg('');
   const ch=await runRoulette(); lastCheat=ch.id; history.push(ch.name);
+  log(ch.curse?`呪い：<b>${ch.name}</b>`:ch.cat==='bad'?`ハズレ：${ch.name}`:`チート：<b>${ch.name}</b>`);
   $('cheatName').textContent=ch.name;$('cheatDesc').textContent=ch.desc;
   $('cheatName').style.color=ch.cat==='bad'?'var(--ink)':'';
   const r=await applyFx(ch); if(r==='win')return 'win';
@@ -683,7 +720,7 @@ async function playerTurn(){
     if(ch.times===2)msg(times?'1回目の行動':'2回目の行動');
     const mv=await waitMove(kind); if(!mv)break;
     const v=await animMove(player,mv[0],mv[1],{tele:kind==='teleport'||kind==='teleport2'});
-    if(v){kills++;hud(); if(v.type==='OU')return 'win';}
+    if(v){kills++;hud();log(`歩が<b>${PNAME[v.type]}</b>を討ち取った`); if(v.type==='OU')return 'win';}
     showDanger(true);
   }
   showDanger(false); msg(''); return null;
@@ -717,31 +754,39 @@ function chooseEnemyMove(){
   }
   return choice;
 }
+let lastKiller=null, lastDeath='';
 async function enemyTurn(){
-  const count=Math.min(3,D.enemyMoves+extraEnemy); extraEnemy=0; // D4は直後の敵手番だけ
-  if(stopT>0){stopT--;hud();msg('時が止まっている……');await sleep(500);if(stopT===0){setTint(false);SE.whoosh(.6,false,.3);}hud();return null;}
+  const count=Math.min(3,D.enemyMoves+extraEnemy); extraEnemy=0; // 敵の加速は直後の敵手番だけ
+  if(stopT>0){stopT--;hud();msg('時が止まっている……');log('時が止まり、<b>敵は動けない</b>');await sleep(650);if(stopT===0){setTint(false);SE.whoosh(.6,false,.3);log('<b>時が動き出した</b>');}hud();return null;}
   msg(count>1?`敵の手番（${count}駒）`:'敵の手番'); await sleep(350);
+  // 女神の盾が防いだ攻撃
+  if(invT>0){const P=player;const att=enemies().find(e=>enemyMoves(e).some(([r,c])=>r===P.r&&c===P.c));
+    if(att){const pp=cellPos(P.r,P.c);shock(pp,0xffffff,2.2,.6);SE.bell(990,.12);setGlow([att]);log(`<b>女神の盾</b>が${PNAME[att.type]}の攻撃を防いだ`);await sleep(700);setGlow([]);}}
   let res=null, movedAny=false;
   for(let i=0;i<count;i++){
     const choice=chooseEnemyMove();
     if(!choice)break;
     const [e,[r,c]]=choice;
-    const v=await animMove(e,r,c); movedAny=true;
+    const from=cellPos(e.r,e.c), P=player, d0=cheb(e.r,e.c,P.r,P.c);
+    setGlow([e]); await sleep(260);
+    const v=await animMove(e,r,c); movedAny=true; trail(from,cellPos(r,c));
     hud();
-    if(v===player){res='dead';break;}   // 取ったらその時点で敵手番終了
-    if(i<count-1)await sleep(220);
+    if(v===player){lastKiller=e.type;log(`<b>${PNAME[e.type]}</b>に取られた`);setGlow([e]);await sleep(500);setGlow([]);res='dead';break;}
+    const d1=cheb(r,c,P.r,P.c);
+    log(e.type==='OU'?(d1>d0?'<b>王</b>が逃げた':'<b>王</b>が動いた'):d1<d0?`<b>${PNAME[e.type]}</b>が歩に迫る`:`<b>${PNAME[e.type]}</b>が動いた`);
+    await sleep(380); setGlow([]);
   }
   if(kingStun>0)kingStun--;
-  if(!movedAny){msg('敵は様子を見ている');await sleep(400);}
-  hud(); return res;
+  if(!movedAny){msg('敵は様子を見ている');log('敵は様子を見ている');await sleep(400);}
+  hud(); await sleep(450); return res; // ルーレット前に一拍
 }
 
 /* ================= DEATH / RESPAWN ================= */
 async function onDeath(){
   deaths++; SE.drop(); timeScale=.35; await sleep(900); timeScale=1;
-  if(lives<=0){return 'over';}
+  if(lives<=0){lastDeath=PNAME[lastKiller]||'敵';return 'over';}
   lives--; hud();
-  await banner(`残り転生 ${lives}回`,'転 生',1300,'var(--gold)');
+  await banner(`${PNAME[lastKiller]||'敵'}に取られた ― 残り転生 ${lives}回`,'転 生',1500,'var(--gold)');
   // respawn on bottom rows, safe if possible
   let cands=[];
   if(D.respawn==='far'){ // 難：自陣3段の空きマスで、王から最も遠いマス（同点ランダム）
@@ -751,14 +796,15 @@ async function onDeath(){
     const att=attackedSet();
     for(let r=8;r>=6&&!cands.length;r--)for(let c=0;c<9;c++)if(!grid[r][c]&&!att.has(r*9+c))cands.push([r,c]);
   }
-  if(!cands.length)for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!grid[r][c])cands.push([r,c]);
+  let why=D.respawn==='far'?'王から一番遠い自陣のマスに転生':'敵の利きがない自陣のマスに転生';
+  if(!cands.length){why='空いているマスに転生';for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!grid[r][c])cands.push([r,c]);}
   const [r,c]=pick(cands);
   promoted=false;
   const np={type:'FU',side:'p',r,c,mesh:makeMesh('FU','p'),alive:true};
   np.mesh.position.copy(cellPos(r,c)).setY(6); scene.add(np.mesh); grid[r][c]=np; pieces.push(np); player=np;
   pillar(cellPos(r,c),GOLD,1.6); SE.bell(440,.2); SE.whoosh(1,false,.3);
   await tween(.7,k=>{np.mesh.position.y=6*(1-ease.out(k));np.mesh.rotation.y=(1-k)*Math.PI*4;});
-  SE.pachi(1.2); shock(cellPos(r,c)); invT=1; hud();
+  SE.pachi(1.2); shock(cellPos(r,c)); invT=1; hud(); log(`${why}（<b>女神の盾</b> 1手）`);
   return null;
 }
 
@@ -776,7 +822,7 @@ async function winSeq(){
 
 /* ================= MAIN LOOP ================= */
 async function game(){
-  playing=true; setup(); hud();
+  playing=true; setup(); logLines=[]; $('log').innerHTML=''; lastKiller=null; hud();
   $('hud').style.display='block';$('bottom').style.display='block';$('muteBtn').style.display='block';
   $('cheatName').textContent='―';$('cheatDesc').textContent='';
   setTint(false);
@@ -788,7 +834,7 @@ async function game(){
     if(turn>D.limit){reason=`${D.limit}手が尽き、女神の加護が切れた`;break;}
     const r=await playerTurn(); if(r==='win'){result='win';await winSeq();break;}
     const e=await enemyTurn(); if(invT>0){invT--;hud();}
-    if(e==='dead'){const d=await onDeath(); if(d==='over'){reason='転生の回数が尽きた';break;}}
+    if(e==='dead'){const d=await onDeath(); if(d==='over'){reason=`${lastDeath}に取られ、転生の回数が尽きた`;break;}}
   }
   showDanger(false);
   showResult(result,reason);
@@ -796,6 +842,12 @@ async function game(){
 function rankOf(win){
   const [t,s]=rankBase(win);
   return [(win&&D.key==='hard'?'難・':'')+t,s];
+}
+function nextTitle(win){
+  const L=[[5,'神速の歩',1],[9,'王殺しの歩兵',1],[14,'成り上がりの歩',0],[22,'しぶとい歩',0]];
+  const cur=win?rankBase(true)[0]:null; const idx=cur?L.findIndex(x=>x[1]===cur):L.length;
+  const i=idx<0?L.length:idx; if(i===0)return '';
+  const [t,n,nd]=L[i-1]; return `次の称号：${t}手以内${nd?'・討死0':''}で「${(D.key==='hard'?'難・':'')+n}」`;
 }
 function rankBase(win){
   if(!win)return ['歩のまま散った','女神「……次の人生に期待しましょう」'];
@@ -811,11 +863,18 @@ function showResult(win,reason){
   $('rHead').textContent=w?'王を討ち取った':'GAME OVER';
   selectDiff(D.key); $('rTitle').textContent=t; $('rSub').innerHTML=`難易度：${D.name}<br>`+(w?'':reason+'<br>')+s;
   $('sTurn').textContent=Math.min(turn,D.limit);$('sKill').textContent=kills;$('sDeath').textContent=deaths;
-  const uniq=[...new Set(history)];
-  const good=uniq.filter(n=>CHEATS.find(c=>c.name===n).cat==='pure');
-  const curses=[...new Set(curseLog)];
+  const cnt={}; history.forEach(n=>cnt[n]=(cnt[n]||0)+1);
+  const fmt=n=>cnt[n]>1?`${n}×${cnt[n]}`:n;
+  const good=Object.keys(cnt).filter(n=>CHEATS.find(c=>c.name===n).cat==='pure').map(fmt);
+  const curses=Object.keys(cnt).filter(n=>CHEATS.find(c=>c.name===n).curse).map(fmt);
   $('rCheats').innerHTML=(good.length?'授かったチート：'+good.join('・'):'')+(curses.length?'<br>受けた呪い：'+curses.join('・'):'');
-  lastShare=w?`歩に転生して、難易度：${D.name}で${Math.min(turn,D.limit)}手で王を討ち取った。称号「${t}」（撃破${kills}・転生${deaths}回）\n決め手のチート：${history[history.length-1]||'なし'}`
+  // 自己ベスト（難易度ごとの最短手数）
+  const T=Math.min(turn,D.limit), key='fu_best_'+D.key; let best=null, isNew=false;
+  try{best=parseInt(localStorage.getItem(key))||null;}catch(e){}
+  if(w&&(!best||T<best)){isNew=true;try{localStorage.setItem(key,T);}catch(e){} best=T;}
+  const nextT=nextTitle(w);
+  $('rBest').innerHTML=(w&&isNew?'<b>自己ベスト更新！</b> ':'')+(best?`自己ベスト（${D.name}）：<b>${best}手</b>`:`自己ベスト（${D.name}）：まだなし`)+(nextT?`<br>${nextT}`:'');
+  lastShare=w?`歩に転生して、難易度：${D.name}で${Math.min(turn,D.limit)}手で王を討ち取った${isNew?'（自己ベスト更新）':''}。称号「${t}」（撃破${kills}・転生${deaths}回）\n決め手のチート：${history[history.length-1]||'なし'}`
              :`歩に転生したけど、難易度：${D.name}で王に届かなかった……称号「${t}」（撃破${kills}・転生${deaths}回）`;
   $('hud').style.display='none';$('bottom').style.display='none';
   setShare(); showOv('result'); playing=false;
@@ -858,6 +917,8 @@ function loop(now){
   for(let i=debris.length-1;i>=0;i--){const d=debris[i];d.life-=dt;d.v.y-=14*dt;d.m.position.addScaledVector(d.v,dt);d.m.rotation.x+=d.av.x*dt;d.m.rotation.y+=d.av.y*dt;d.m.rotation.z+=d.av.z*dt;if(d.life<=0){scene.remove(d.m);debris.splice(i,1);}}
   const pulse=.62+.18*Math.sin(now*.006);
   moveHL.forEach(m=>{if(m.visible)m.material.opacity=pulse;});
+  dotMat.opacity=.75+.25*Math.sin(now*.008); capMat.opacity=.8+.2*Math.sin(now*.008);
+  const gi=.45+.25*Math.sin(now*.008); glowPieces.forEach(p=>{p.mesh.userData.top.emissiveIntensity=gi;});
   if(player&&player.alive){const pp=player.mesh.position;ring.visible=true;ring.position.set(pp.x,.04,pp.z);ring.scale.setScalar(1+.06*Math.sin(now*.005));fuLight.position.set(pp.x,1.2,pp.z);fuLight.intensity=invT>0?2.4:1.1;ring.material.color.set(invT>0?0xffffff:GOLD);}else ring.visible=false;
   // camera
   const dist=baseDist();
