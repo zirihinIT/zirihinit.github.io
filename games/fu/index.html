@@ -65,12 +65,11 @@ button:active{transform:scale(.96)}
 #diffInfo,.dinfo{margin-top:10px;font-size:12px;color:#cfc8ba;letter-spacing:.06em;min-height:18px}
 .tiny{margin-top:18px;font-size:10px;color:var(--dim);line-height:1.9;letter-spacing:.08em}
 #roul{background:rgba(8,9,11,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
-#goddess{font-size:14px;min-height:44px;line-height:1.6;color:#e9e2d2;max-width:320px}
+#goddess{font-size:15px;min-height:44px;line-height:1.6;color:#e9e2d2;max-width:320px}
 #goddess b{color:var(--gold);font-weight:800}
 #wheelBox{position:relative;width:min(78vw,330px);height:min(78vw,330px);margin:16px 0 6px}
 #wheel{width:100%;height:100%}
 #pointer{position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--gold);filter:drop-shadow(0 0 6px var(--gold))}
-#spinBtn{font-size:16px;padding:13px 40px;margin-top:14px}
 #resCard{display:none;margin-top:10px}
 #resCard .n{font-size:34px;font-weight:800;color:var(--gold);letter-spacing:.06em;text-shadow:0 0 24px rgba(217,178,92,.55)}
 #resCard .d{font-size:13px;margin-top:6px;color:#d9d2c3}
@@ -131,7 +130,6 @@ button:active{transform:scale(.96)}
 <div id="roul" class="ov">
   <div id="goddess"></div>
   <div id="wheelBox"><canvas id="wheel" width="660" height="660"></canvas><div id="pointer"></div></div>
-  <button id="spinBtn">ルーレットを回す</button>
   <div id="resCard"><div class="r" id="resKind">CHEAT GRANTED</div><div class="n" id="resName"></div><div class="d" id="resDesc"></div></div>
 </div>
 
@@ -166,7 +164,7 @@ const $=id=>document.getElementById(id);
 const GOLD=0xd9b25c;
 /* 難易度パラメータ */
 const DIFFS={
-  easy:  {key:'easy',  name:'易',limit:50,lives:4,enemyMoves:1,respawn:'safe',slots:{pure:8,bad:0},maxAdv:0},
+  easy:  {key:'easy',  name:'易',limit:50,lives:3,enemyMoves:1,respawn:'safe',slots:{pure:8,bad:0},maxAdv:0},
   normal:{key:'normal',name:'普',limit:40,lives:2,enemyMoves:1,respawn:'safe',slots:{pure:7,bad:1},maxAdv:1},
   hard:  {key:'hard',  name:'難',limit:30,lives:1,enemyMoves:2,respawn:'far', slots:{pure:5,bad:3},maxAdv:99},
 };
@@ -440,8 +438,18 @@ const CHEATS=[
   {id:'c_kasoku',cat:'bad',curse:1,name:'敵の加速',desc:'次の敵の手番、敵がもう1駒多く動く',move:'base',fx:'kasoku'},
   {id:'c_chabu',cat:'bad',curse:1,name:'ちゃぶ台返し',desc:'盤をひっくり返され、自陣の最下段のどこかへ飛ばされる',move:'none',fx:'chabu'},
 ];
-const GODDESS_PRE=['女神「さあ、運命の輪を回しなさい」','女神「今日のチートは何かしら」','女神「歩でも王は取れるのよ」','女神「ルーレットは裏切らないわ。たぶん」','女神「次こそ当たりよ、きっと」','女神「あなたならできる。歩だけど」'];
-const GODDESS_POST={hazure:'女神「……あ、ごめん」',baku:'女神「吹き飛びなさい！」',rai:'女神「天罰よ」',queen:'女神「異世界の力、借りてきたわ」',nari:'女神「おめでとう、出世よ」',yobi2:'女神「王様、ちょっと来なさい」',tele2:'女神「どこへでも、誰のところへでも」',baku2:'女神「全部まとめて吹き飛びなさい！」',rai2:'女神「天罰、大盤振る舞いよ」',stop2:'女神「しばらく、世界ごと止めておくわ」',c_back:'女神「……あ、逆に回しちゃった」',c_nemu:'女神「……すぅ……すぅ……」',c_chidori:'女神「ちょっと飲ませすぎたかしら」',c_zoen:'女神「あら、敵にも女神がいたみたい」',c_nari:'女神「敵の歩も、頑張ってたのね」',c_kasoku:'女神「敵のほうがやる気みたい」',c_chabu:'女神「ごめん、手がすべったの」',stop:'女神「ザ・ワールド……じゃなくて、時よ止まれ」',tele:'女神「どこへでも行きなさい」'};
+/* 女神のセリフ：回す時／チート＝得意げ／呪い・ハズレ＝申し訳なさそう */
+const GODDESS_SPIN=['女神「さあ、回すわよ！」','女神「今日のチートは何かしら」','女神「任せなさい、いいの出すから」','女神「えいっ！」','女神「運命の輪よ、回りなさい」','女神「次こそ当たりよ、たぶん」'];
+const GODDESS_POST={
+  hisha:'女神「ふふん、縦横無尽よ。感謝なさい」',kaku:'女神「斜めは私の得意分野なの」',ryu:'女神「竜王の力よ。どう？ すごいでしょ」',uma:'女神「竜馬覚醒。我ながら完璧ね」',
+  queen:'女神「異世界から借りてきたの。私ってば有能」',kei:'女神「天馬の脚よ。跳んで跳んで跳びまくりなさい」',tele:'女神「どこへでも行きなさい。ふふん」',tele2:'女神「敵の懐まで一瞬よ。私の加護、最強でしょ」',
+  kyo:'女神「一直線に突き進みなさい！」',stop:'女神「時よ止まれ……決まったわ」',stop2:'女神「しばらく世界ごと止めておいたわ。えっへん」',tate:'女神「私が守ってあげる。光栄に思いなさい」',
+  baku:'女神「吹き飛びなさい！ ……決まったわね」',baku2:'女神「全部まとめて吹き飛ばしてあげる！」',rai:'女神「天罰の時間よ。好きなのを選びなさい」',rai2:'女神「天罰、大盤振る舞いよ！」',
+  nari:'女神「おめでとう、出世よ。私のおかげね」',nikai:'女神「二回動けるなんて、贅沢でしょ？」',yobi2:'女神「王様、ちょっとこっち来なさい」',
+  hazure:'女神「……あ、ごめん。何も出なかったわ」',
+  c_back:'女神「ご、ごめんなさい……逆に回しちゃった」',c_nemu:'女神「ごめんなさい、うとうとしてたの……」',c_chidori:'女神「ごめん、ちょっと飲ませすぎたかも……」',
+  c_zoen:'女神「ごめんなさい……敵にも女神がいたみたい」',c_nari:'女神「ごめん……敵の歩まで出世させちゃった」',c_kasoku:'女神「ごめんなさい、敵を応援しちゃった……」',c_chabu:'女神「ごめん！ 手がすべったの……」'
+};
 
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
 function drawPool(){
@@ -473,19 +481,21 @@ function drawWheel(pool,ang,hi=-1){
   g.restore();
 }
 function runRoulette(){
+  // 女神が回して女神が止める（プレイヤーの操作なし。結果の画面はタップで早送りできる）
   return new Promise(resolve=>{
-    const pool=drawPool();  const idx=weightedPick(pool), n=pool.length, seg=Math.PI*2/n;
-    $('goddess').innerHTML=pick(GODDESS_PRE).replace('女神','<b>女神</b>');
-    $('resCard').style.display='none';$('spinBtn').style.display='';
+    const pool=drawPool(), idx=weightedPick(pool), n=pool.length, seg=Math.PI*2/n;
+    const say=t=>{$('goddess').innerHTML=t.replace('女神','<b>女神</b>');};
+    say(pick(GODDESS_SPIN));
+    $('resCard').style.display='none';
     let ang=rand(0,Math.PI*2); drawWheel(pool,ang);
     showOv('roul');
-    $('spinBtn').onclick=()=>{
-      initAudio(); $('spinBtn').style.display='none'; SE.whoosh(.5,true,.35);
+    setTimeout(()=>{
+      SE.whoosh(.5,true,.35);
       const start=ang, target=-idx*seg+rand(-seg*.35,seg*.35);
-      let end=target; while(end<start+Math.PI*2*5)end+=Math.PI*2;
-      const dur=2.6+Math.random()*.6, t0=performance.now(); let lastSeg=null;
+      let end=target; while(end<start+Math.PI*2*3)end+=Math.PI*2;
+      const dur=rand(1.5,2), t0=performance.now(); let lastSeg=null;
       const step=now=>{
-        const k=Math.min(1,(now-t0)/1000/dur), e=1-Math.pow(1-k,4);
+        const k=Math.min(1,(now-t0)/1000/dur), e=1-Math.pow(1-k,3);
         ang=start+(end-start)*e;
         const cur=((Math.round(-ang/seg)%n)+n)%n; if(cur!==lastSeg){lastSeg=cur;SE.tick();}
         drawWheel(pool,ang);
@@ -493,13 +503,14 @@ function runRoulette(){
           drawWheel(pool,ang,idx); const ch=pool[idx];
           $('resName').textContent=ch.name;$('resDesc').textContent=ch.desc;$('resCard').style.display='block';
           $('resKind').textContent=ch.curse?'CURSED':ch.cat==='bad'?'MISS':'CHEAT GRANTED';$('resName').style.color=ch.cat==='bad'?'var(--ink)':'';
-          $('goddess').innerHTML=(GODDESS_POST[ch.id]||'女神「授けましょう、この力を」').replace('女神','<b>女神</b>');
+          say(GODDESS_POST[ch.id]||(ch.cat==='bad'?'女神「ごめんなさい……」':'女神「ふふん、授けてあげるわ」'));
+          $('goddess').animate([{transform:'scale(1.12)'},{transform:'scale(1)'}],{duration:350,easing:'ease-out'});
           if(ch.cat==='bad'){SE.drop();if(ch.curse)SE.boom(1.2,.35);} else SE.bell(rand(560,700));
           let done=false; const fin=()=>{if(done)return;done=true;$('roul').onclick=null;hideOv('roul');resolve(ch);};
-          setTimeout(()=>{$('roul').onclick=fin;},300); setTimeout(fin,1900);
+          setTimeout(()=>{$('roul').onclick=fin;},300); setTimeout(fin,2200);
         }
       }; requestAnimationFrame(step);
-    };
+    },350);
   });
 }
 
@@ -876,7 +887,7 @@ function showResult(win,reason){
   $('rBest').innerHTML=(w&&isNew?'<b>自己ベスト更新！</b> ':'')+(best?`自己ベスト（${D.name}）：<b>${best}手</b>`:`自己ベスト（${D.name}）：まだなし`)+(nextT?`<br>${nextT}`:'');
   lastShare=w?`歩に転生して、難易度：${D.name}で${Math.min(turn,D.limit)}手で王を討ち取った${isNew?'（自己ベスト更新）':''}。称号「${t}」（撃破${kills}・転生${deaths}回）\n決め手のチート：${history[history.length-1]||'なし'}`
              :`歩に転生したけど、難易度：${D.name}で王に届かなかった……称号「${t}」（撃破${kills}・転生${deaths}回）`;
-  $('hud').style.display='none';$('bottom').style.display='none';
+  $('hud').style.display='none';$('bottom').style.display='none';$('muteBtn').style.display='none';
   setShare(); showOv('result'); playing=false;
 }
 function setShare(){
