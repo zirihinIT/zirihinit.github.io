@@ -43,7 +43,11 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .cell label{display:block;font-size:7.5px;line-height:9px;color:#d9b770;letter-spacing:.03em;white-space:nowrap}
 .cell b{display:block;font:700 13px/16px "Courier New",monospace;color:#ff6b3d;text-shadow:0 0 6px #ff3a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cell b.mode{font:900 11.5px/16px var(--fB);color:#ffe9a8;text-shadow:0 0 6px #ffb02a}
-#muteBtn{border-radius:5px;border:1px solid #8a6a2a;background:#1a0306;color:var(--gold2);font-size:13px;padding:0}
+#muteBtn{border-radius:5px;border:1px solid #8a6a2a;background:#1a0306;color:var(--gold2);padding:2px}
+#muteBtn svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#muteBtn .sp{fill:currentColor}#muteBtn .x{display:none}
+#muteBtn.off{background:#8a0f1c;border-color:#ff8a8a;color:#fff}
+#muteBtn.off .wv{display:none}#muteBtn.off .x{display:inline}
 
 /* ===== 中央 68%：盤面 ===== */
 #boardWrap{position:absolute;left:0;top:62px;width:360px;height:454px}
@@ -247,15 +251,15 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 /* 日常系リーチ（盤面上部の大パネル） */
 .daily{position:absolute;left:17px;width:307px;top:38px;height:316px;border-radius:12px;padding:5px;background:linear-gradient(#f6d77e,#8a5a1a);box-shadow:0 8px 20px rgba(0,0,0,.6);animation:cutZoom .35s cubic-bezier(.2,1.3,.4,1)}
 .dstage{position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden}
-.dstage .actor{position:absolute;bottom:70px;width:200px;height:228px;display:flex;align-items:flex-end;justify-content:center}
-.dstage.two .actor{width:150px;height:205px}
-.dstage .cam{position:absolute;inset:0;transform-origin:50% 58%;animation:camPush 7.5s cubic-bezier(.25,.1,.3,1) forwards}
+.dstage .actor{position:absolute;bottom:68px;width:200px;height:226px;display:flex;align-items:flex-end;justify-content:center}
+.dstage.two .actor{width:156px;height:214px}
+.dstage .cam{position:absolute;inset:0;transform-origin:50% 12%;animation:camPush 7.5s cubic-bezier(.25,.1,.3,1) forwards}
 @keyframes camPush{from{transform:scale(1)}to{transform:scale(1.12)}}
 .dstage .actor img{width:100%;height:100%;object-fit:contain;object-position:center bottom}
 .dstage .actor svg{height:100%;width:auto}
 .dstage .prop{position:absolute;filter:drop-shadow(2px 3px 0 rgba(0,0,0,.4))}
 .dstage.hasimg .prop,.dstage.hasimg .actor{display:none}
-.dttl{position:absolute;left:8px;right:8px;top:8px;padding:4px 8px;border-radius:5px;background:rgba(20,4,6,.82);border:1px solid var(--gold2);text-align:center;font:900 13px var(--fB);color:#fff35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dttl{position:absolute;z-index:3;left:10px;right:10px;top:5px;padding:2px 8px;border-radius:4px;background:rgba(20,4,6,.78);border:1px solid rgba(246,215,126,.7);text-align:center;font:900 12px/16px var(--fB);color:#fff35a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dcap{position:absolute;left:5px;right:5px;bottom:5px;min-height:66px;padding:7px 9px;border-radius:6px;background:rgba(20,4,6,.88);font:900 15.5px/1.38 var(--fB);color:#fff;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .dcap b{color:var(--gold2);font-size:12px;line-height:1.2}
 .daily .res{position:absolute;left:0;right:0;top:110px;text-align:center;font:400 44px var(--fT);color:#fff35a;-webkit-text-stroke:1.5px #8a0f1c;text-shadow:4px 4px 0 #3a0710,0 0 20px #fff35a;animation:bannerIn .4s cubic-bezier(.2,1.6,.4,1)}
@@ -297,7 +301,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .sub i{font-style:normal;opacity:0}.sub i.on{opacity:1}
 .mtitle{position:absolute;left:8px;top:6px;right:8px;font:800 12px var(--fM);color:#fff;text-shadow:1px 1px 0 #000,0 0 6px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card.closing .sub{font-size:18px;text-align:center;background:rgba(40,8,14,.82);border:1px solid var(--gold2)}
-.rnd{position:absolute;left:40px;right:40px;top:9px;display:flex;justify-content:space-between;align-items:center;padding:3px 10px;border-radius:14px;background:rgba(20,3,6,.88);border:2px solid var(--gold2);font:400 13px var(--fT);color:#fff}
+.rnd{position:absolute;left:62px;right:18px;top:9px;display:flex;justify-content:space-between;align-items:center;padding:3px 10px;border-radius:14px;background:rgba(20,3,6,.88);border:2px solid var(--gold2);font:400 13px var(--fT);color:#fff}
 .rnd em{font-style:normal;color:#ffe27a}
 .rightArrow{position:absolute;right:42px;top:392px;padding:3px 8px;border-radius:12px;background:rgba(138,15,28,.9);border:1px solid #fff35a;font:400 14px var(--fT);color:#fff35a;animation:blinkR .5s steps(2) infinite}
 @keyframes blinkR{50%{opacity:.25}}
@@ -321,8 +325,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 @keyframes rbHue{to{filter:drop-shadow(0 4px 0 #1a0604) drop-shadow(0 0 14px #ff5af0) hue-rotate(40deg)}}
 #redBtn.rbg{box-shadow:0 0 0 3px #fff,0 0 0 6px #8a5a1a,0 0 0 8px #fff,0 6px 0 8px #1a0604,0 0 28px 12px #ff5af0}
 #btnLabel{font:700 11px var(--fM);color:var(--gold2);letter-spacing:.1em;white-space:nowrap;margin-top:4px}
-#centerMsg{text-align:center;font:900 11px/1.35 var(--fB);word-break:keep-all;white-space:pre-line;color:#fff35a;text-shadow:0 0 8px #ff8a00;padding:0 2px;overflow-wrap:anywhere}
-#centerMsg button{margin-top:4px;font:900 11px var(--fB);padding:6px 8px;border-radius:14px;border:2px solid var(--gold2);background:#8a0f1c;color:#fff}
+#centerMsg{text-align:center;font:900 14px/1.35 var(--fB);word-break:keep-all;white-space:nowrap;color:#fff35a;text-shadow:0 0 8px #ff8a00;padding:0 2px;overflow-wrap:anywhere}
+#centerMsg button{margin-top:4px;font:900 13px var(--fB);white-space:nowrap;padding:7px 10px;border-radius:14px;border:2px solid var(--gold2);background:#8a0f1c;color:#fff}
 #handleArea{display:flex;flex-direction:column;align-items:center;gap:4px}
 #modeSw{display:flex;border-radius:6px;overflow:hidden;border:1.5px solid var(--gold);box-shadow:0 2px 0 #000}
 #modeSw button{border:none;width:58px;padding:6px 0;white-space:nowrap;font:900 13px var(--fB);background:#2a1206;color:#d9b770;border-right:1px solid #6b4a1a}
@@ -495,7 +499,7 @@ img.stand{height:100%;width:auto;max-width:100%;object-fit:contain;object-positi
       <div class="cell"><label>回転数</label><b id="dSpins">0</b></div>
       <div class="cell"><label>大当たり</label><b id="dHits">0</b></div>
       <div class="cell"><label>現在の状態</label><b id="dMode" class="mode">通常</b></div>
-      <button id="muteBtn" aria-label="音のオンオフ">♪</button>
+      <button id="muteBtn" aria-label="音を消す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" class="sp"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" class="wv"/><path d="M15.5 9l6 6M21.5 9l-6 6" class="x"/></svg></button>
     </div>
   </header>
   <main id="boardWrap">
@@ -1119,8 +1123,9 @@ const BOARD = (() => {
   const ROUTE_X = 322;                // 右打ちルートの仕切り
   const FRAME = { x: 19, y: 40, w: 303, h: 312, r: 12 };          // モニターの外枠（役物）
   const LCD = { x: 23, y: 44, w: 296, h: 286 };                    // モニター（DOM）
-  let STAGE_IN = 0.15;
-  const STAGE = { x1: 40, x2: 302, cx: 171, yc: 346, rise: 8 };    // モニター下のステージ床
+  let STAGE_IN = 0.2;
+  let STAGE_CENTER = 0.6;   // ステージ中央を通るときにヘソ側へ落ちる確率
+  const STAGE = { x1: 40, x2: 302, cx: 171, yc: 346, rise: 11 };    // モニター下のステージ床
   const ENTER = [{ x: 19, y: 200, side: -1 }];                     // ステージ入口（左通路）
   const HESO = { x: 171, y: 386 };
   const TRAY = { x: 198, y: 364, w: 92, h: 22, r: 8 };             // 保留トレイ
@@ -1230,7 +1235,7 @@ const BOARD = (() => {
     b.y = stageY(b.x) - BR;
     b.st += dt;
     const crossed = (px - STAGE.cx) * (b.x - STAGE.cx) <= 0;
-    if (crossed && Math.random() < 0.3) return dropStage(b, STAGE.cx + (Math.random() - 0.5) * 5);
+    if (crossed && Math.random() < STAGE_CENTER) return dropStage(b, STAGE.cx + (Math.random() - 0.5) * 5);
     if (Math.abs(b.vx) < 12 && Math.abs(b.x - STAGE.cx) > 20 && Math.random() < 0.02) return dropStage(b, b.x);
     if (b.st > 3.5) return dropStage(b, b.x);
   }
@@ -1655,12 +1660,6 @@ function drawStatic() {
   g.strokeStyle = '#f6d77e'; g.lineWidth = 1.2; g.stroke();
   // ---- 釘（大きめ・金属の光） ----
   B.pins.forEach(p => drawPin(g, p.x, p.y));
-  // ---- 案内 ----
-  g.font = `900 7px ${FONT_B}`; g.textAlign = 'center';
-  g.save(); g.translate(331, 170); g.rotate(Math.PI / 2);
-  g.fillStyle = 'rgba(30,4,8,.85)'; rr(g, -34, -7, 68, 13, 6); g.fill();
-  g.fillStyle = '#fff35a'; g.fillText('右打ちルート ▶', 0, 2.5); g.restore();
-  g.save(); g.translate(347, 260); g.rotate(-Math.PI / 2); g.fillStyle = 'rgba(246,215,126,.75)'; g.font = `800 6.5px ${FONT_B}`; g.fillText('▲ 発射レール ▲', 0, 2); g.restore();
 
   // 玉スプライト
   ballSpr = document.createElement('canvas'); const bs = Math.ceil(B.BR * 2 * k + 4); ballSpr.width = ballSpr.height = bs;
@@ -1768,7 +1767,6 @@ function drawFrame() {
   const wing = s => { ctx.save(); ctx.scale(s, 1); ctx.translate(-4, 0); ctx.rotate(open ? -0.85 : 0.15); ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-10, -2, -12, -10); ctx.quadraticCurveTo(-6, -5, 0, -4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); };
   wing(1); wing(-1); ctx.restore();
   ctx.fillStyle = open ? '#ffe27a' : '#3a0710'; rr(ctx, D.x - 7, D.y - 1, 14, 8, 2); ctx.fill(); ctx.strokeStyle = '#f6d77e'; ctx.lineWidth = 1; ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = `900 6px ${FONT_B}`; ctx.textAlign = 'center'; ctx.fillText('電チュー', D.x, D.y + 15);
   // アタッカー（盤面幅28%）
   drawAttacker(st.attOpen);
   // 風車
@@ -1878,15 +1876,14 @@ function updateHUD() {
   $('#lcd').classList.toggle('kakuhen', S.mode === 'kakuhen');
   const cm = $('#centerMsg');
   if (S.balls <= 0 && !B.balls.length) {
-    if (!cm.querySelector('button')) { cm.innerHTML = '玉切れだよ！<br>'; const b = el('button', '', '無料で補給'); b.onclick = () => { S.balls += CFG.REFILL; SND.heso(); cm.innerHTML = ''; cm.dataset.m = ''; updateHUD(); save(); }; cm.appendChild(b); }
+    if (!cm.querySelector('button')) { cm.innerHTML = '玉切れ<br>'; const b = el('button', '', '補給する'); b.onclick = () => { S.balls += CFG.REFILL; SND.heso(); cm.innerHTML = ''; cm.dataset.m = ''; updateHUD(); save(); }; cm.appendChild(b); }
     return;
   }
   const needRight = !!S.bonus || S.mode !== 'normal';
   const aimRight = S.power < (CFG.P_LEFT + CFG.P_RIGHT) / 2;
   let msg = '';
-  if (S.fxBusy) msg = '演出中は\n発射停止';
-  else if (needRight && !aimRight) msg = '右打ち\nしてね →';
-  else if (!needRight && aimRight) msg = '← 左打ちに\n戻してね';
+  if (needRight && !aimRight) msg = '右打ち ▶';
+  else if (!needRight && aimRight) msg = '◀ 左打ち';
   if (cm.dataset.m !== msg) { cm.dataset.m = msg; cm.textContent = msg; }
 }
 function holdHTML(h, cur) {
@@ -2051,11 +2048,14 @@ async function pressPhase(box, tier, ms = 5000) {
 /* ---- 通常リーチ＝キャラ日常イベント（約5〜8秒） ---- */
 // outcome: 'win' 成功で当たり / 'lose' 失敗でハズレ / 'next' 失敗して対決へ発展 / 'open' 成功してさらに発展（花子→全回転）
 const mk = (cls, html, css) => { const e = el('div', cls, html); if (css) e.style.cssText = css; return e; };
+// 日常リーチの中の待ち時間（VSへ発展しないときは dScale を小さくして短く終わらせる）
+let dScale = 1;
+const dw = ms => wait(ms * dScale);
 const DAILY_ANIM = {
   phone: {
     setup(c) { c.actor.style.left = '16px'; c.prop.style.cssText = 'left:180px;bottom:70px;font-size:44px'; },
-    async pre(c) { c.prop.style.animation = 'ring .12s linear infinite'; for (let i = 0; i < 3; i++) { SND.ring(); await wait(260); } c.prop.style.animation = 'none'; },
-    async act(c) { c.actor.style.animation = 'shake .1s linear 6'; await wait(1600); if (c.won) { c.prop.style.animation = 'hangup .4s ease-in forwards'; SND.hit(); } }
+    async pre(c) { c.prop.style.animation = 'ring .12s linear infinite'; for (let i = 0; i < 3; i++) { SND.ring(); await dw(260); } c.prop.style.animation = 'none'; },
+    async act(c) { c.actor.style.animation = 'shake .1s linear 6'; await dw(1600); if (c.won) { c.prop.style.animation = 'hangup .4s ease-in forwards'; SND.hit(); } }
   },
   table: {
     setup(c) {
@@ -2065,10 +2065,10 @@ const DAILY_ANIM = {
       c.stg.append(c.tbl);
     },
     async act(c) {
-      c.tbl.style.animation = 'shake .1s linear 12'; c.prop.style.animation = 'shake .1s linear 12'; await wait(1300);
+      c.tbl.style.animation = 'shake .1s linear 12'; c.prop.style.animation = 'shake .1s linear 12'; await dw(1300);
       if (c.won) { SND.button(); c.tbl.style.animation = c.prop.style.animation = 'none'; }
       else { SND.hit(); c.tbl.style.transform = 'translate(-40px,-90px) rotate(-160deg)'; c.prop.style.transform = 'translate(-90px,-140px) rotate(-200deg)'; }
-      await wait(500);
+      await dw(500);
     }
   },
   tea: {
@@ -2080,11 +2080,11 @@ const DAILY_ANIM = {
     },
     async act(c) {
       c.prop.style.animation = 'whisk .14s ease-in-out infinite';
-      for (let i = 0; i < 8; i++) { SND.tick(); await wait(160); }
+      for (let i = 0; i < 8; i++) { SND.tick(); await dw(160); }
       c.prop.style.animation = 'none';
       c.foam.style.transform = c.won ? 'scale(1.15)' : 'scale(.25)';
       if (c.won) SND.hit();
-      await wait(500);
+      await dw(500);
     }
   },
   pushup: {
@@ -2092,7 +2092,7 @@ const DAILY_ANIM = {
       c.actor.style.cssText = 'left:4px;animation:bob .3s ease-in-out infinite';
       c.prop.style.display = 'none';
       c.me = mk('prop actor', standHTML('me'), 'right:4px;animation:bob .3s ease-in-out infinite .15s'); c.stg.append(c.me);
-      c.cnt = mk('info', '', 'left:0;right:0;top:46px;text-align:center;font:400 18px var(--fT);color:#fff;text-shadow:2px 2px 0 #000'); c.stg.append(c.cnt);
+      c.cnt = mk('info', '', 'left:0;right:0;bottom:78px;text-align:center;font:400 18px var(--fT);color:#fff;text-shadow:2px 2px 0 #000'); c.stg.append(c.cnt);
     },
     async act(c) {
       let a = 0, b = 0;
@@ -2100,11 +2100,11 @@ const DAILY_ANIM = {
       for (let i = 0; i < 22; i++) {
         if (c.won ? true : i < 17) a++;
         if (c.won ? i < 18 : true) b++;
-        show(); SND.tick(); await wait(85);
+        show(); SND.tick(); await dw(85);
       }
       if (c.won) c.actor.style.animation = 'none'; else c.me.style.animation = 'none';
       if (c.won) SND.hit();
-      await wait(400);
+      await dw(400);
     }
   },
   gateball: {
@@ -2114,28 +2114,28 @@ const DAILY_ANIM = {
       c.stg.append(mk('prop', '⛩', 'right:30px;bottom:54px;font-size:42px'));
     },
     async act(c) {
-      await wait(600); SND.tick(); SND.swoosh();
+      await dw(600); SND.tick(); SND.swoosh();
       c.prop.style.transition = 'transform 1.6s cubic-bezier(.2,.7,.4,1)';
       c.prop.style.transform = `translateX(${c.won ? 168 : 128}px)`;
-      await wait(1700); if (c.won) SND.hit();
+      await dw(1700); if (c.won) SND.hit();
     }
   },
   coins: {
     setup(c) {
       c.actor.style.left = '6px';
       c.prop.style.cssText = 'left:180px;bottom:70px;font-size:48px';
-      c.cnt = mk('info', '0円', 'left:150px;right:10px;top:50px;text-align:center;font:400 30px var(--fT);color:#fff35a;-webkit-text-stroke:1px #5a3a08;text-shadow:2px 2px 0 #000'); c.stg.append(c.cnt);
+      c.cnt = mk('info', '0円', 'left:0;right:0;bottom:78px;text-align:center;font:400 30px var(--fT);color:#fff35a;-webkit-text-stroke:1px #5a3a08;text-shadow:2px 2px 0 #000'); c.stg.append(c.cnt);
     },
     async act(c) {
       const goal = c.won ? 1000 : 999;
       for (let i = 1; i <= 16; i++) {
         c.cnt.textContent = Math.round(goal * (i / 16) ** 1.4) + '円'; SND.tick();
         const coin = mk('prop', '🪙', `left:${190 + Math.random() * 60}px;bottom:${110 + Math.random() * 30}px;font-size:18px;animation:fadeIn .2s`); c.stg.append(coin); setTimeout(() => coin.remove(), 500);
-        await wait(110);
+        await dw(110);
       }
       c.cnt.textContent = goal.toLocaleString() + '円'; c.cnt.style.color = c.won ? '#fff35a' : '#ff8a8a';
       if (c.won) SND.hit();
-      await wait(400);
+      await dw(400);
     }
   },
   bell: {
@@ -2148,10 +2148,10 @@ const DAILY_ANIM = {
     },
     async act(c) {
       c.prop.style.animation = 'swing .3s ease-in-out 4';
-      SND.music(); await wait(1300);
-      if (c.won) { c.door.style.transform = 'perspective(400px) rotateY(-80deg)'; await wait(500); c.actor.style.opacity = 1; }
+      SND.music(); await dw(1300);
+      if (c.won) { c.door.style.transform = 'perspective(400px) rotateY(-80deg)'; await dw(500); c.actor.style.opacity = 1; }
       else c.door.appendChild(mk('', '本日定休日', 'position:absolute;left:10px;right:10px;top:132px;padding:4px 0;background:#fff4d6;color:#3a0710;font:900 12px var(--fB);text-align:center;transform:rotate(-4deg)'));
-      await wait(500);
+      await dw(500);
     }
   },
   shogi: {
@@ -2165,10 +2165,10 @@ const DAILY_ANIM = {
       const spots = [[0, 0], [1, 1], [2, 0]];
       for (const [x, y] of spots) {
         c.board.appendChild(mk('', '☗', `position:absolute;left:${x * 50 + 10}px;top:${y * 50 + 6}px;font-size:32px;color:#3a1c0c;animation:bannerIn .25s`));
-        SND.tick(); await wait(420);
+        SND.tick(); await dw(420);
       }
       if (c.won) { c.board.appendChild(mk('', '詰', 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:400 70px var(--fT);color:#c8243a;-webkit-text-stroke:2px #fff;animation:bannerIn .4s')); SND.hit(); }
-      await wait(400);
+      await dw(400);
     }
   },
   bento: {
@@ -2177,7 +2177,7 @@ const DAILY_ANIM = {
       c.prop.style.cssText = 'left:120px;bottom:70px;font-size:38px;transition:transform 1s ease';
       c.you = mk('prop actor', standHTML('me'), 'right:10px'); c.stg.append(c.you);
     },
-    async act(c) { c.prop.style.transform = 'translateX(80px)'; SND.swoosh(); await wait(1500); }
+    async act(c) { c.prop.style.transform = 'translateX(80px)'; SND.swoosh(); await dw(1500); }
   }
 };
 async function dailyScene(n, outcome) {
@@ -2212,8 +2212,10 @@ async function dailyScene(n, outcome) {
   if (actors.length > 1) stg.classList.add('two');
   else { const s = ctx.actor.style; s.left = '50%'; s.right = 'auto'; s.marginLeft = '-100px'; }
   recordZ(z => { z.met[n] = 1; });
+  // VSへ発展しない（成功で当たり／失敗でハズレ）ときは約8〜9秒で終わるように短縮
+  dScale = (outcome === 'win' || outcome === 'lose') ? 0.62 : 1;
   if (A.pre) await A.pre(ctx);
-  say(...d.steps[0]); await wait(1900);
+  say(...d.steps[0]); await dw(1900);
   say(d.steps[1][0], d.steps[1][1], 3);
   await A.act(ctx);
   if (outcome === 'next') {
@@ -2233,7 +2235,7 @@ async function dailyScene(n, outcome) {
   pn.appendChild(el('div', 'res' + (won ? '' : ' ng'), r.res));
   say(r.who, r.text, won ? 4 : 0);
   won ? SND.win() : SND.lose();
-  await wait(1900);
+  await dw(1900); dScale = 1;
   pn.classList.add('out'); await wait(300); pn.remove(); talkIdle();
   if (outcome === 'open') await banner('発展!!', '運命の再会へ……', 1000);
 }
@@ -2393,7 +2395,8 @@ function plan(e) {
     if (Math.random() < 0.55) p.cutin = wpick([1, 2, 3, 4, 5], [10, 18, 30, 30, 12]);
     if (Math.random() < 0.5) p.talk = wpick([0, 3, 4], [30, 40, 30]);
   } else {
-    const reachP = { 0: 0.16, 1: 0.5, 2: 0.75, 3: 1 }[e.tier];
+    // ハズレ時のリーチ率：全体で約12％（保留が青・緑・赤のときは従来どおり高め）
+    const reachP = { 0: 0.069, 1: 0.5, 2: 0.75, 3: 1 }[e.tier];
     if (Math.random() < reachP) {
       p.reach = true; p.reachSym = 1 + Math.floor(Math.random() * 9);
       p.level = ODD_HERO.includes(p.reachSym) ? wpick([3, 1], [30, 70]) : 1;
@@ -2401,6 +2404,7 @@ function plan(e) {
       if (Math.random() < 0.08) p.cutin = wpick([1, 2, 3, 4], [50, 30, 15, 5]);
     }
     if (Math.random() < 0.16) p.talk = wpick([0, 3, 4], [80, 17, 3]);
+    if (e.forceReachSym) { p.reach = true; p.reachSym = e.forceReachSym; p.level = e.forceLevel || 1; p.cutin = -1; p.album = false; }   // 確認用
   }
   if (p.hit) { p.L = p.R = p.C = p.sym; }
   else if (p.reach) {
@@ -2442,37 +2446,64 @@ async function nextSpin() {
 }
 
 // 最後の図柄：ゆっくり回し、止まる直前で一瞬止めてから決まる
-async function slowStop(sym) {
+async function slowStop(sym, quick) {
   const r = reels[1];
-  r.spin(1.1); await wait(700);
-  await r.stopAt(((sym + 7) % 9) + 1, .55, 1);   // ひとつ手前で止める
-  await wait(320);                                 // 一瞬の静止
+  r.spin(1.1); await wait(quick ? 250 : 700);
+  await r.stopAt(((sym + 7) % 9) + 1, quick ? .45 : .55, 1);   // ひとつ手前で止める
+  await wait(quick ? 260 : 320);                               // 一瞬の静止
   SND.tick(); await r.nudge(1, .38);
 }
+// 変動時間（秒）。合計＝w0＋d×3＋g1＋g2＋g3＋次の変動までの間（0.18秒）
+const SPIN_T = {
+  h2: { w0: 0.65, d: 0.22, g1: 0.14, g2: 0.20, g3: 0.20 },   // 保留2個：約2秒
+  h3: { w0: 0.55, d: 0.20, g1: 0.10, g2: 0.15, g3: 0.22 },   // 保留3〜4個：約1.8秒
+  fast: { w0: 0.65, d: 0.28, g1: 0.12, g2: 0.15, g3: 0.25 }  // 電サポ中（保留0〜1個）：従来どおり
+};
 async function runSpin(e) {
   const p = plan(e);
   clearLayer(); setStageMsg('');
   reels.forEach(r => r.node.classList.remove('lose', 'win', 'hold'));
-  const fast = (S.holds.length >= 3 || S.mode !== 'normal') && !p.reach && !e.tier;
+  // 保留消化の高速化：リーチなし・赤／虹保留でない変動だけ、保留数に応じて短縮する
+  //  保留2個：約2秒／保留3〜4個：約1.8秒（保留0〜1個は従来どおり）
+  const nh = S.holds.length, plain = !p.reach && e.tier < 3 && e.shown < 3;
+  const T = plain && nh >= 3 ? SPIN_T.h3 : plain && nh >= 2 ? SPIN_T.h2
+    : (S.mode !== 'normal' && plain && !e.tier) ? SPIN_T.fast : null;
   reels.forEach(r => r.spin(16));
   SND.tick();
   if (e.tier > e.shown) holdUpgrade(e);
-  if (p.talk >= 0) {
+  if (p.talk >= 0 && T) {
+    // 短縮変動でも予告のセリフは出す（待ち時間は増やさない）
+    const base = p.reach && Math.random() < .7 ? p.reachSym : 1 + Math.floor(Math.random() * 9);
+    const [sp, txt] = pick(PRELUDES[PAIR_OF[base]]);
+    showTalk(sp, txt, p.talk, 2600);
+  } else if (p.talk >= 0) {
     await wait(350);
     // ペアの関係と揉め事の前置き（リーチするペアを匂わせることが多い）
     const base = p.reach && Math.random() < .7 ? p.reachSym : 1 + Math.floor(Math.random() * 9);
     const [sp, txt] = pick(PRELUDES[PAIR_OF[base]]);
     showTalk(sp, txt, p.talk, 2600);
   }
-  await wait(fast ? 650 : (p.talk >= 0 ? 1100 : 1250));
+  if (T) {
+    // 短縮変動（リーチにならないことが決まっている変動だけ）
+    await wait(T.w0 * 1000);
+    await reels[0].stopAt(p.L, T.d, 2);
+    await wait(T.g1 * 1000);
+    await reels[2].stopAt(p.R, T.d, 2);
+    await wait(T.g2 * 1000);
+    await reels[1].stopAt(p.C, T.d, 2);
+    reels.forEach(r => r.node.classList.add('lose'));
+    await wait(T.g3 * 1000);
+    return;
+  }
+  await wait(p.talk >= 0 ? 1100 : 1250);
   await reels[0].stopAt(p.L, .28, 2);
-  await wait(fast ? 120 : 260);
+  await wait(260);
   await reels[2].stopAt(p.R, .28, 2);
   if (!p.reach) {
-    await wait(fast ? 150 : 380);
+    await wait(380);
     await reels[1].stopAt(p.C, .3, 2);
     reels.forEach(r => r.node.classList.add('lose'));
-    await wait(fast ? 250 : 500);
+    await wait(500);
     return;
   }
   /* ---- リーチ ---- */
@@ -2495,7 +2526,7 @@ async function runSpin(e) {
   reels[1].spin(1.6);
   const outcome = p.level === 1 ? (p.hit ? 'win' : 'lose') : p.level === 4 ? 'open' : 'next';
   await dailyScene(p.reachSym, outcome);
-  if (p.level === 1) { decided = true; await slowStop(p.C); }
+  if (p.level === 1) { decided = true; await slowStop(p.C, true); }
   // ③ ライバル対決リーチ
   if (p.level === 3) {
     const tierB = p.hit ? wpick([3, 4, 5], [45, 35, 20]) : wpick([1, 2, 3, 4], [30, 35, 28, 7]);
@@ -2639,6 +2670,9 @@ B.setHooks({
    ハンドル・打ち方切替
    ========================================================= */
 const handle = $('#handle'), knob = $('#knob');
+const AUTO_INFLIGHT = 7;   // 保留満タン時、ヘソへ向かっている玉がこの数以上あればオート発射を休む
+// ヘソへ向かっている玉：発射レール上か、ヘソより上の左側（右打ちルート以外）にある玉
+const inflight = () => { let n = 0; for (const b of B.balls) if (b.mode === 'rail' || b.mode === 'stage' || (b.y < B.HESO.y && b.x < B.ROUTE_X)) n++; return n; };
 function setPower(p) {
   S.power = Math.max(0, Math.min(1, p));
   knob.style.setProperty('--a', (-135 + S.power * 270) + 'deg');
@@ -2696,11 +2730,16 @@ function loop(t) {
   }
   if (started) {
     if (S.auto) {
-      const want = (S.bonus || S.mode !== 'normal') ? CFG.P_RIGHT : CFG.P_LEFT;
+      const side = (S.bonus || S.mode !== 'normal') ? 'R' : 'L', want = side === 'R' ? CFG.P_RIGHT : CFG.P_LEFT;
       if (!drag && Math.abs(S.power - want) > 0.15) setPower(want);
+      // オート中は、実際に打っている側（左打ち／右打ち）のボタンを光らせる
+      if (S.aim !== side) { S.aim = side; document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.m === 'A' ? S.auto : b.dataset.m === side)); }
       handle.classList.add('firing');
     } else if (!S.holding) handle.classList.remove('firing');
-    const firing = (S.holding || S.auto) && S.balls > 0 && !S.fxBusy && !S.dialog;   // 全画面演出中は発射しない（玉も減らない）
+    // オートは保留が4個満タンで、盤面の玉（ヘソへ向かっている玉）が十分あるときだけ発射を止める。
+    // 玉が少ないうちは打ち続け、保留4個を保ちやすくする（大当たり中は止めない）
+    const autoWait = S.auto && !S.holding && !S.bonus && S.holds.length >= 4 && inflight() >= AUTO_INFLIGHT;
+    const firing = (S.holding || (S.auto && !autoWait)) && S.balls > 0 && !S.fxBusy && !S.dialog;   // 全画面演出中は発射しない（玉も減らない）
     S.fireT += dt;
     if (firing && S.fireT >= CFG.FIRE_INTERVAL && B.balls.length < 60) {
       S.fireT = 0; S.balls--; B.launch(S.power + (Math.random() - 0.5) * 0.025); SND.shoot();
@@ -2721,7 +2760,12 @@ function loop(t) {
 /* =========================================================
    起動
    ========================================================= */
-$('#muteBtn').addEventListener('click', () => { SND.init(); SND.setMute(!SND.muted); $('#muteBtn').textContent = SND.muted ? '×' : '♪'; });
+// 音のオン／オフ（ミュート中は赤地に斜線のスピーカー）
+let muted = false;
+$('#muteBtn').addEventListener('click', () => {
+  SND.init(); muted = !muted; SND.setMute(muted);
+  const b = $('#muteBtn'); b.classList.toggle('off', muted); b.setAttribute('aria-pressed', muted); b.setAttribute('aria-label', muted ? '音を出す' : '音を消す');
+});
 // ホーム：発射と演出を止めて開始画面へ（持ち玉・回転数・履歴・図鑑は保存してから戻る）
 // 大当たり中・リーチ中・保留ありのときだけ確認を出す（何もない通常時は確認なし）
 function goHome() {
@@ -2796,7 +2840,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 loadImages();
 layout(); setPower(CFG.P_LEFT); renderHolds(); updateHUD(); setStageChar(7, true); talkIdle();
 requestAnimationFrame(loop);
-window.BBA = { S, B, CFG, test(sym, lv, album) { loadLateImages(); S.holds.unshift({ hit: true, sym, tier: 3, shown: 0, forceLevel: lv, forceAlbum: album }); nextSpin(); } };
+window.BBA = { S, B, CFG, fill(n = 4) { while (S.holds.length < n) S.holds.push(makeEntry()); if (!S.spinning && !S.bonus) nextSpin(); }, test(sym, lv, album) { loadLateImages(); S.holds.unshift({ hit: true, sym, tier: 3, shown: 0, forceLevel: lv, forceAlbum: album }); nextSpin(); } };
 })();
 
 </script>
