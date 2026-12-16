@@ -264,6 +264,7 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 .daily{position:absolute;left:17px;width:307px;top:38px;height:316px;border-radius:12px;padding:5px;background:linear-gradient(#f6d77e,#8a5a1a);box-shadow:0 8px 20px rgba(0,0,0,.6);animation:cutZoom .35s cubic-bezier(.2,1.3,.4,1)}
 .dstage{position:relative;width:100%;height:100%;border-radius:8px;overflow:hidden}
 .dstage .actor{position:absolute;bottom:68px;width:200px;height:226px;display:flex;align-items:flex-end;justify-content:center}
+.dstage.hasimg .actor,.dstage.hasimg .prop{display:none}
 .dstage.two .actor{width:156px;height:214px}
 .dstage .cam{position:absolute;inset:0;transform-origin:50% 12%;animation:camPush 7.5s cubic-bezier(.25,.1,.3,1) forwards}
 @keyframes camPush{from{transform:scale(1)}to{transform:scale(1.12)}}
@@ -301,6 +302,8 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 @keyframes cardOut{to{opacity:0;transform:scale(.97)}}
 .card .pic{position:absolute;inset:-6%;animation:kb 5s ease-out forwards}
 .card .pic img{width:100%;height:100%;object-fit:cover}
+.card .pic.still{inset:0;animation:kbStill 5s ease-out forwards}
+@keyframes kbStill{from{transform:scale(1)}to{transform:scale(1.05)}}
 @keyframes kb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.14) translate(var(--kx,-2%),var(--ky,-2%))}}
 .card .figs{position:absolute;left:-10px;right:-10px;bottom:62px;height:236px;display:flex;align-items:flex-end;justify-content:center;gap:0}
 .card .figs svg{height:100%;width:auto}
@@ -356,8 +359,9 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 
 /* スタート画面（title.webp を全面表示。画像上部のUI帯は隠す） */
 #start{position:absolute;inset:0;z-index:20;overflow:hidden;cursor:pointer;background:radial-gradient(ellipse at 50% 30%,rgba(255,180,90,.25),transparent 60%),linear-gradient(#6b0f1a,#2a0408)}
-#titleImg{position:absolute;left:50%;top:-41px;height:681px;width:auto;transform:translateX(-50%);animation:titleZ 14s ease-out forwards}
-@keyframes titleZ{to{transform:translateX(-50%) scale(1.07)}}
+/* 画像は枠いっぱいに敷き、中央で切り抜く（位置を transform に頼らない。上端のUI帯は隠す） */
+#titleImg{position:absolute;left:0;top:-41px;width:100%;height:681px;object-fit:cover;object-position:50% 50%;transform-origin:50% 50%;animation:titleZ 14s ease-out forwards}
+@keyframes titleZ{from{transform:scale(1)}to{transform:scale(1.07)}}
 #start .shade{position:absolute;inset:0;background:linear-gradient(rgba(20,2,6,.5),rgba(20,2,6,0) 26%,rgba(20,2,6,0) 52%,rgba(20,2,6,.55) 64%,rgba(20,2,6,.9) 80%,rgba(14,1,4,.96))}
 #start .logo{position:absolute;left:0;right:0;top:22px;text-align:center;font:400 64px/1 var(--fT);color:#fff4d6;-webkit-text-stroke:2px #8a0f1c;text-shadow:4px 4px 0 #f6d77e,7px 7px 0 #2a0408,0 0 30px rgba(0,0,0,.6)}
 #start .logo small{display:block;font:800 23px var(--fM);-webkit-text-stroke:0;color:var(--gold2);text-shadow:2px 2px 0 #2a0408,0 0 10px #000;margin-top:10px;letter-spacing:.1em}
@@ -368,6 +372,31 @@ button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparen
 #start .story span+span{margin-top:6px;color:#ffe9a8}
 #start .note{position:absolute;left:0;right:0;bottom:118px;text-align:center;font:700 12px var(--fB);color:#f6ecd2;text-shadow:1px 1px 0 #000}
 .hide{display:none!important}
+#testBtn{position:absolute;z-index:12;right:6px;bottom:4px;height:24px;padding:0 9px;border-radius:12px;border:1.5px solid #ffd84a;background:#8a0f1c;color:#fff35a;font:900 12px/21px var(--fB);white-space:nowrap}
+/* 演出確認メニュー */
+.tnote{font-size:12px;line-height:1.5;color:#d9b770;margin-bottom:10px}
+.tchips{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tc{padding:8px 2px;border-radius:8px;border:1.5px solid #8a6a2a;background:#1a0306;color:#fff4d6;font:800 13px var(--fB)}
+.tc.on{background:#8a0f1c;border-color:#ffd84a;color:#fff35a}
+.tlist{display:grid;gap:6px}
+.tl{width:100%;margin-top:12px;padding:10px;border-radius:9px;border:1.5px dashed var(--gold2);background:#1a0306;color:#fff35a;font:800 14px var(--fB)}
+.lines{margin-top:8px}
+.lsec{margin-bottom:12px;padding:8px 10px;border-radius:9px;background:#1a0306;border:1px solid #8a6a2a}
+.lh{font:900 13px var(--fB);color:var(--gold2);margin-bottom:4px}
+.ln2{display:grid;grid-template-columns:64px 1fr;gap:6px;padding:4px 0;border-top:1px dashed rgba(246,215,126,.2);font-size:13px;line-height:1.5}
+.ln2 b{color:#ffb7c8;font-size:12px}
+.lr{margin-top:6px;font-size:12px;color:#fff35a}.lr.ng{color:#9ab4ff}
+.ti{padding:11px 10px;border-radius:9px;border:1.5px solid var(--gold2);background:linear-gradient(#4a0a14,#2a0408);color:#fff4d6;font:800 14px var(--fB);text-align:left}
+.ti:active{transform:translateY(1px)}
+#start .logo{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* 青春プレイバック予告（液晶いっぱいにセピアの思い出） */
+.pback{position:absolute;inset:0;z-index:6;overflow:hidden;background:#2a1a0e;animation:pbIn .35s ease-out}
+.pback img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:sepia(.9) contrast(1.05) brightness(.95)}
+.pback::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(40,20,6,.6))}
+.pback .pcap{position:absolute;z-index:1;left:4px;right:4px;bottom:6px;padding:10px 8px;border-radius:7px;background:rgba(20,10,4,.72);text-align:center;font:800 16px/1.4 var(--fM);color:#fff4d6;text-shadow:1px 1px 0 #000}
+.pback.out{animation:pbOut .3s ease-in forwards}
+@keyframes pbIn{from{opacity:0;filter:brightness(2)}}
+@keyframes pbOut{to{opacity:0}}
 /* ホームのメニュー */
 #start .menu{position:absolute;left:12px;right:12px;bottom:22px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #start .menu>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:70px;border-radius:12px;border:1.5px solid rgba(246,215,126,.75);background:rgba(26,4,8,.78);color:#fff4d6;font:900 12.5px var(--fB);text-decoration:none;box-shadow:0 3px 0 rgba(0,0,0,.5)}
@@ -603,7 +632,17 @@ const ASSET_CONFIG = {
     '5_2': 'assets/reach_rival_5_2.webp', '9_8': 'assets/reach_rival_9_8.webp'
   },
   // 対決の開幕でズームする位置（画像内のジジイの位置。0〜100%）
-  rivalFocus: { '1_4': [72, 52], '3_6': [52, 40], '5_2': [22, 56], '9_8': [80, 58] },
+  rivalFocus: { '1_4': [72, 52], '3_6': [54, 24], '5_2': [22, 56], '9_8': [80, 58] },
+  // 日常リーチ専用画像（キャラが写っているので、切り抜きは重ねない）
+  reachDaily: {
+    1: 'assets/reach_daily_1.webp', 3: 'assets/reach_daily_3.webp',
+    5: 'assets/reach_daily_5.webp', 9: 'assets/reach_daily_9.webp'
+  },
+  // 日常リーチ画像の表示位置（顔が見切れないように）
+  dailyPos: { 1: '50% 30%', 3: '50% 45%', 5: '50% 20%', 9: '50% 30%' },
+  // 大当たり画像の表示位置と動き（still：上へずらすパンをやめ、ズームは1.05倍まで）
+  winPos: { 2: '50% 40%', 3: '50% 42%', 5: '50% 25%', 6: '50% 10%', 7: '50% 20%', 8: '50% 40%', 9: '50% 40%' },
+  winStill: { 6: true, 7: true },
   // 大当たりエピソード（図柄ごと）
   wins: {
     1: 'assets/win_1.webp', 2: 'assets/win_2.webp', 3: 'assets/win_3.webp',
@@ -683,16 +722,17 @@ const CHARS = {
     daily: {
       title: 'トメのオレオレ詐欺撃退リーチ', anim: 'phone', prop: '☎️',
       bg: 'linear-gradient(#f3e2bf,#e2c68f 62%,#8a5a2b 63%,#5a3418)',
-      steps: [['電話の声', 'もしもし、オレだよオレ！ 事故っちゃってさ、今すぐお金が……'], [1, 'あぁん？ アタシの孫はそんな情けねぇ喋り方しないよ！']],
-      win: { who: 1, text: 'とっとと失せな、このバカタレがッ！！（ガチャン！）', res: '撃退!!' },
-      lose: { who: 1, text: '……え、ほんとにタケシかい？ ……あらま、切れちまったよ', res: '失敗……' }
+      steps: [[1, 'タケシ？　あんた、声が変だよ'], [1, '何言ってんだい、金なんか渡すかい！']],
+      win: { who: 1, text: 'よし、追い払った！　太郎、見てたかい', res: '撃退!!' },
+      next: { who: 1, text: '……おや、入口に誰か立ってるね' },   // VSジジイへ発展するとき（成功セリフの後）
+      lose: { who: 1, text: '切れちまった。ったく、物騒な世の中だねぇ', res: '失敗……' }
     },
     win: {
       title: '銭湯「松の湯」、番台の向こう側', bgm: 'heroine',
       scenes: [
-        { bg: 'linear-gradient(#ffb36b,#ff7a59 45%,#4b2a3a)', icons: ['♨️', '🏮', '👵'], text: 'ほら、湯上がりのコーヒー牛乳。……あんた、ジョージに勝ったんだってね' },
-        { bg: 'linear-gradient(#f9d29d,#c96d4a)', icons: ['🥛', '♨️', '🌆'], text: '町内会の連中にも言っといたよ。今度は逃げなかったってね' },
-        { bg: 'linear-gradient(#6b3a5b,#c96d4a)', icons: ['🏮', '👵', '🌙'], text: 'あぁん？ アタシにも礼を言いたい？ ……べ、別にいいよ、そんなの' },
+        { bg: 'linear-gradient(#ffb36b,#ff7a59 45%,#4b2a3a)', icons: ['♨️', '🏮', '👵'], text: 'ほら、コーヒー牛乳。風呂上がりはこれだよ' },
+        { bg: 'linear-gradient(#f9d29d,#c96d4a)', icons: ['🥛', '♨️', '🌆'], text: 'あんたが帰ってくるなんて、思わなかったよ' },
+        { bg: 'linear-gradient(#6b3a5b,#c96d4a)', icons: ['🏮', '👵', '🌙'], text: '今日はゆっくりしていきな。話はそれからだ' },
         { bg: 'linear-gradient(#2c1e4a,#7a3b5b)', icons: ['🌙', '👵', '❤️'], text: 'アンタみたいな老いぼれにはアタシで充分だよ。', closing: true }
       ]
     }
@@ -730,16 +770,17 @@ const CHARS = {
     daily: {
       title: '麗子のお点前リーチ', anim: 'tea', prop: '🍵',
       bg: 'linear-gradient(#f4e3c3,#d8b98a 60%,#7a5a3a)',
-      steps: [[3, 'では、一服差し上げますわ。とくとご覧あそばせ'], ['――', '（しゃか、しゃか、しゃか……茶筅が走る）']],
-      win: { who: 3, text: '見事な泡立ち。結構なお点前でしたこと、おほほ', res: '泡立った!!' },
-      lose: { who: 3, text: 'あら……今日は泡が立ちませんわね', res: '失敗……' }
+      steps: [[3, '今日は良いお茶が入りましたの'], [3, '泡が立つまで、もう少しですわ']],
+      win: { who: 3, text: '綺麗に点ちました。どうぞ召し上がれ', res: '泡立った!!' },
+      next: { who: 3, text: '……あら、どなたかしら' },
+      lose: { who: 3, text: 'あら、泡が消えてしまいましたわ', res: '失敗……' }
     },
     win: {
       title: '公民館のお茶会、ふたたび', bgm: 'heroine',
       scenes: [
-        { bg: 'radial-gradient(circle at 50% 30%,#ffe08a,#9a2c6a 55%,#2a0a22)', icons: ['🌸', '👘', '🍵'], text: 'おかげさまで、お茶会は予定どおり開けましたわ。おほほ……' },
-        { bg: 'linear-gradient(#f4e3c3,#c9a06a)', icons: ['🍡', '👴', '🧒'], text: '町長さんったら、お孫さんの隣で一番お菓子を召し上がって' },
-        { bg: 'linear-gradient(#e8d3b0,#a2347a)', icons: ['🍵', '🎋', '👘'], text: 'わたくしの本気、とくとご覧あそばせ。……お点前、いかがでしたかしら？' },
+        { bg: 'radial-gradient(circle at 50% 30%,#ffe08a,#9a2c6a 55%,#2a0a22)', icons: ['🌸', '👘', '🍵'], text: '今日は二人だけでお茶にしましょう' },
+        { bg: 'linear-gradient(#f4e3c3,#c9a06a)', icons: ['🍡', '👴', '🧒'], text: '昔みたいに、慌てなくていいんですよ' },
+        { bg: 'linear-gradient(#e8d3b0,#a2347a)', icons: ['🍵', '🎋', '👘'], text: '太郎さんと過ごす時間は、静かで好きですわ' },
         { bg: 'linear-gradient(#3a0d2c,#a2347a)', icons: ['🍵', '👘', '💕'], text: '良い茶葉が手に入りました。ご一緒に如何です？', closing: true }
       ]
     }
@@ -777,16 +818,17 @@ const CHARS = {
     daily: {
       title: 'サチコのゲートボール大会優勝リーチ', anim: 'gateball', prop: '🔴',
       bg: 'linear-gradient(#8fd3ff,#cfeeff 45%,#6dbb4f 46%,#4c9a37)',
-      steps: [['実況', 'さあ決勝、最後の一打！ 通せば逆転優勝だ！'], [5, '年齢なんてただの数字さね！ いくよっ……そりゃあ！']],
-      win: { who: 5, text: 'カコーン！ ゲート通過！ 優勝だよっ！！', res: '優勝!!' },
-      lose: { who: 5, text: 'あちゃ〜……あとひと転がりだったねぇ', res: '失敗……' }
+      steps: [[5, '最後の一打、見ててよ太郎さん'], [5, '狙うはあのゲート、集中集中']],
+      win: { who: 5, text: '入った！　今日のあたし、冴えてるね', res: '優勝!!' },
+      next: { who: 5, text: '……あれ、誰か呼んでる？' },
+      lose: { who: 5, text: 'あー、外れた。次こそ決めるよ', res: '失敗……' }
     },
     win: {
       title: '夕日の岬、ふたりのランデブー', bgm: 'heroine',
       scenes: [
-        { bg: 'linear-gradient(#7fd2ff,#2f8ccf 55%,#f1d38e 56%)', icons: ['🚗', '🕶️', '💨'], text: 'ほらほら、着いたよ！ さすがの兄貴も、ここまでは追ってこれないね' },
-        { bg: 'linear-gradient(#ffb56b,#ff6f61 50%,#2d4a7a)', icons: ['🌅', '🌊', '🚗'], text: '見てごらん、夕日が海に沈んでいくよ' },
-        { bg: 'linear-gradient(#ff8a5b,#7a2d4a)', icons: ['🕶️', '🌅', '❤️'], text: '年齢なんてただの数字さね！ 次はどこまで走ろうか？' },
+        { bg: 'linear-gradient(#7fd2ff,#2f8ccf 55%,#f1d38e 56%)', icons: ['🚗', '🕶️', '💨'], text: 'ほら、助手席空いてるよ' },
+        { bg: 'linear-gradient(#ffb56b,#ff6f61 50%,#2d4a7a)', icons: ['🌅', '🌊', '🚗'], text: '夕日が綺麗だねぇ。遠回りして帰ろうか' },
+        { bg: 'linear-gradient(#ff8a5b,#7a2d4a)', icons: ['🕶️', '🌅', '❤️'], text: 'あんたと走ると、まだ若い気分になるよ' },
         { bg: 'linear-gradient(#2d1b4a,#ff6f61)', icons: ['🕶️', '❤️', '🚗'], text: '死ぬまで現役さァ！そうだろう？', closing: true }
       ]
     }
@@ -831,10 +873,10 @@ const CHARS = {
     win: {
       title: '純喫茶「BBA」、五十年目の再会', bgm: 'hanako',
       scenes: [
-        { bg: 'linear-gradient(#6b3a1a,#2a1208)', icons: ['☕', '🌸', '🔔'], text: 'いらっしゃいませ……あら？ ……ふふ、お互い、色々あったねぇ……' },
-        { bg: 'linear-gradient(#ffd6e5,#f4a6c0 50%,#8a3b5c)', icons: ['🥤', '🌸', '🥤'], text: 'クリームソーダ、今でもストローは二本なの' },
-        { bg: 'linear-gradient(#0d1033,#2a1a5e 60%,#5a2a6e)', icons: ['🎆', '👘', '🎇'], text: 'あの夏の花火、覚えてる？ 私はね、一日も忘れたことなかったよ。' },
-        { bg: 'radial-gradient(circle at 50% 40%,#fff3c4,#f4a6c0 50%,#8a3b5c)', icons: ['👫', '🌸', '❤️'], text: '一緒の墓に入ってくれるか？', who: '太郎', closing: true }
+        { bg: 'linear-gradient(#6b3a1a,#2a1208)', icons: ['☕', '🌸', '🔔'], text: 'いらっしゃいませ……あら？' },
+        { bg: 'linear-gradient(#ffd6e5,#f4a6c0 50%,#8a3b5c)', icons: ['🥤', '🌸', '🥤'], text: '五十年も経ったのに、すぐ分かったわ' },
+        { bg: 'linear-gradient(#0d1033,#2a1a5e 60%,#5a2a6e)', icons: ['🎆', '👘', '🎇'], text: 'お互い、色々あったねぇ……今日は閉店まで、ゆっくりしていって' },
+        { bg: 'radial-gradient(circle at 50% 40%,#fff3c4,#f4a6c0 50%,#8a3b5c)', icons: ['👫', '🌸', '❤️'], text: 'もう一度、君に会いに来たよ', who: '太郎', closing: true }
       ]
     }
   },
@@ -871,17 +913,18 @@ const CHARS = {
     daily: {
       title: 'ミヨの手作りお弁当リーチ', anim: 'bento', prop: '🍱',
       bg: 'linear-gradient(#bfe8a8,#8cc76a 55%,#e9d6a6 56%)',
-      steps: [[9, '朝早く起きて、お弁当作ってきたの'], [9, '口に合うか分からないけど、よかったら食べて']],
-      win: { who: 9, text: 'ありがとうって言ってもらえて、作った甲斐があったわ', res: '成功!!' },
-      lose: { who: 9, text: 'あら、もう食べちゃったの。じゃあ、これは明日の分ね', res: '失敗……' }
+      steps: [[9, '今日のお弁当、太郎さんの好きな卵焼きを入れたの'], [9, '口に合うか分からないけど、食べてみて']],
+      win: { who: 9, text: '美味しいって言ってもらえて、作った甲斐があったわ', res: '成功!!' },
+      next: { who: 9, text: '……あら、お客さんかしら' },
+      lose: { who: 9, text: 'あら、もうお腹いっぱい？　じゃあ明日の分ね', res: '失敗……' }
     },
     win: {
       title: '縁側のお弁当、ふたりの午後', bgm: 'heroine',
       scenes: [
-        { bg: 'linear-gradient(#d8f3c4,#8cc76a 60%,#4f8a3a)', icons: ['🌸', '🍵', '🌸'], text: 'あら、来てくれたの。座って、お茶いれるから' },
-        { bg: 'linear-gradient(#fff4cf,#f0c36d)', icons: ['🍱', '🥚', '🐙'], text: '卵焼き、昔あなたが好きだった甘いのにしたの' },
-        { bg: 'linear-gradient(#f6e0c0,#c99a5a)', icons: ['🍱', '🍵', '☀️'], text: 'ちゃんと食べてってね' },
-        { bg: 'linear-gradient(#ffd1dc,#e6a23c)', icons: ['🍙', '😊', '☀️'], text: 'あなたの笑顔が見られて、私は幸せです', closing: true }
+        { bg: 'linear-gradient(#d8f3c4,#8cc76a 60%,#4f8a3a)', icons: ['🌸', '🍵', '🌸'], text: 'お弁当、全部食べてくれたのね' },
+        { bg: 'linear-gradient(#fff4cf,#f0c36d)', icons: ['🍱', '🥚', '🐙'], text: 'あなたの笑顔、昔と変わらないわ' },
+        { bg: 'linear-gradient(#f6e0c0,#c99a5a)', icons: ['🍱', '🍵', '☀️'], text: '明日も作ってくるから、待っててね' },
+        { bg: 'linear-gradient(#ffd1dc,#e6a23c)', icons: ['🍙', '😊', '☀️'], text: 'あなたの笑顔が見られて、私は幸せです。', closing: true }
       ]
     }
   },
@@ -1414,15 +1457,16 @@ const S = {
   mashing: false, mash: 0, lastPlayback: 0, stageChar: 7, fxBusy: 0, lamp: 'idle'
 };
 try { const sv = JSON.parse(localStorage.getItem('bba_save') || 'null'); if (sv) { S.balls = sv.balls; S.hits = sv.hits || 0; S.total = sv.total || 0; S.spins = sv.spins || 0; } } catch (e) {}
-const save = () => { try { localStorage.setItem('bba_save', JSON.stringify({ balls: S.balls, hits: S.hits, total: S.total, spins: S.spins })); } catch (e) {} };
+const save = () => { if (S.testMode) return; try { localStorage.setItem('bba_save', JSON.stringify({ balls: S.balls, hits: S.hits, total: S.total, spins: S.spins })); } catch (e) {} };
 /* ---- 履歴と図鑑（ホームから見られる。ホームへ戻っても消えない） ---- */
 const REC = (() => { try { return JSON.parse(localStorage.getItem('bba_rec') || 'null') || {}; } catch (e) { return {}; } })();
 REC.hist = REC.hist || [];                       // 大当たり履歴（新しい順・最大50件）
 REC.z = Object.assign({ met: {}, hits: {}, daily: {}, vs: {}, full: 0 }, REC.z || {});
 REC.best = REC.best || 0;                        // 1回の大当たりの最高獲得
-const saveRec = () => { try { localStorage.setItem('bba_rec', JSON.stringify(REC)); } catch (e) {} };
-const recordZ = f => { f(REC.z); saveRec(); };
+const saveRec = () => { if (S.testMode) return; try { localStorage.setItem('bba_rec', JSON.stringify(REC)); } catch (e) {} };
+const recordZ = f => { if (S.testMode) return; f(REC.z); saveRec(); };
 function recordHit(sym, rounds, got, spins, fromK) {
+  if (S.testMode) return;   // 演出確認中は記録しない
   REC.hist.unshift({ t: Date.now(), sym, rounds, got, spins, k: fromK ? 1 : 0 });
   REC.hist.length = Math.min(REC.hist.length, 50);
   REC.z.hits[sym] = (REC.z.hits[sym] || 0) + 1; REC.z.met[sym] = 1;
@@ -1460,9 +1504,11 @@ function keyOut(im, T = 32) {
   g.putImageData(d, 0, 0);
   return new Promise(res => c.toBlob(b => res(URL.createObjectURL(b)), 'image/png'));
 }
+const LOADP = {};
 function loadImg(key, src, opt = {}) {
+  if (LOADP[key]) return LOADP[key];
   if (!src || !ASSET_CONFIG.enabled) return Promise.resolve();
-  return new Promise(res => {
+  return LOADP[key] = new Promise(res => {
     const im = new Image();
     im.onload = async () => {
       let url = src, elx = im;
@@ -1474,6 +1520,15 @@ function loadImg(key, src, opt = {}) {
   });
 }
 const loadAll = list => Promise.all(list.map(a => loadImg(...a)));
+// 場面の画像を、演出を始める前に読み込み終える（読み込み中なら待つ。別の場面の画像で代用しない）
+function imgSrc(key) {
+  const A = ASSET_CONFIG, m = key.match(/^([a-z]+)_(.+)$/); if (!m) return null;
+  const t = { daily: A.reachDaily, rival: A.reachRival, win: A.wins, album: A.album, stand: A.stands, char: A.symbols, cutin: A.cutins }[m[1]];
+  return t ? t[m[2]] : null;
+}
+function imgReady(keys) {
+  return Promise.all(keys.map(k => LOADP[k] || (imgSrc(k) ? loadImg(k, imgSrc(k)) : Promise.resolve())));
+}
 // ① 起動時：タイトル・背景・ボタンだけ
 function loadImages() {
   const A = ASSET_CONFIG;
@@ -1488,6 +1543,7 @@ async function loadLateImages() {
   if (A.hero) L.push(['stand_me', A.hero.stand, { keyOut: A.hero.keyOut }]);
   await loadAll(L);
   const L2 = [];
+  Object.entries(A.reachDaily || {}).forEach(([k, v]) => L2.push(['daily_' + k, v]));
   Object.entries(A.reachRival || {}).forEach(([k, v]) => L2.push(['rival_' + k, v]));
   Object.entries(A.wins || {}).forEach(([k, v]) => L2.push(['win_' + k, v]));
   Object.entries(A.album || {}).forEach(([k, v]) => L2.push(['album_' + k, v]));
@@ -2031,12 +2087,7 @@ function pressButton() {
   SND.init();
   btn.classList.add('press'); setTimeout(() => btn.classList.remove('press'), 90);
   if (S.btnWait) { SND.button(); const f = S.btnWait; S.btnWait = null; f(true); return; }
-  const t = performance.now();
-  if (t - S.lastPlayback < 2600) { SND.mash(); return; }
-  S.lastPlayback = t; SND.button();
-  const n = S.bonus ? S.bonus.sym : pick(HERO);
-  lcd.classList.add('sepia'); setTimeout(() => lcd.classList.remove('sepia'), 1800);
-  showTalk(n, pick(CHARS[n].lines), 0, 2600);
+  // 青春ボタンはVSジジイの決着用。決着場面以外で押しても何も起きない
 }
 btn.addEventListener('pointerdown', e => { e.preventDefault(); pressButton(); });
 window.addEventListener('keydown', e => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); pressButton(); } });
@@ -2194,12 +2245,13 @@ const DAILY_ANIM = {
 };
 async function dailyScene(n, outcome) {
   const c = CHARS[n], d = c.daily;
-  const img = null;
+  const img = IMG['daily_' + n] || null;   // 日常リーチ専用画像（大当たり画像は使わない）
   const pn = el('div', 'daily');
   const stg = el('div', 'dstage' + (img ? ' hasimg' : ' pnl'));
   stg.setAttribute('style', colorVars(n));
-  // 専用画像は使わず、液晶背景＋キャラ切り抜き＋セリフで見せる
-  stg.style.background = IMG.lcdBg ? `linear-gradient(rgba(20,4,6,.1),rgba(20,4,6,.5)),url("${IMG.lcdBg}") center 62%/cover` : d.bg;
+  // 専用画像があるキャラ（トメ・麗子・サチコ・ミヨ）は画像だけ。ないキャラは液晶背景＋切り抜き＋セリフ
+  stg.style.background = img ? `url("${img}") ${(ASSET_CONFIG.dailyPos || {})[n] || '50% 30%'}/cover no-repeat`
+    : IMG.lcdBg ? `linear-gradient(rgba(20,4,6,.1),rgba(20,4,6,.5)),url("${IMG.lcdBg}") center 62%/cover` : d.bg;
   pn.appendChild(stg);
   pn.insertAdjacentHTML('beforeend', `<div class="dttl">${d.title}</div><div class="dcap"><b></b><span></span></div>`);
   fx.appendChild(pn); SND.cutin(1);
@@ -2231,9 +2283,14 @@ async function dailyScene(n, outcome) {
   say(d.steps[1][0], d.steps[1][1], 3);
   await A.act(ctx);
   if (outcome === 'next') {
-    // VSジジイへ発展：ジジイが乱入してくる
+    // VSジジイへ発展：①日常リーチの成功セリフ → ②VS発展セリフ → ③ジジイが乱入
     const rv = c.rival;
     recordZ(z => { z.daily[n] = Math.max(z.daily[n] || 0, 1); z.met[rv] = 1; });
+    const okRes = el('div', 'res', d.win.res); pn.appendChild(okRes);
+    say(d.win.who, d.win.text, 3); SND.win();
+    await dw(1700);
+    okRes.remove();
+    if (d.next) { say(d.next.who, d.next.text, 3); await dw(1500); }
     pn.appendChild(el('div', 'res', '乱入!?'));
     SND.cutin(3); flash();
     say(rv, CHARS[rv].interrupt, 3);
@@ -2281,6 +2338,15 @@ async function albumNotice() {
   a.remove(); lcd.classList.remove('sepia');
 }
 
+/* ---- 青春プレイバック予告（液晶をセピアにして album_7 を2.5秒） ---- */
+async function playback() {
+  const a = el('div', 'pback', `${IMG.album_7 ? `<img class="cover kb" src="${IMG.album_7}" alt="">` : ''}<div class="pcap">${phraseHTML('今日も、恋の予感……')}</div>`);
+  lcd.classList.add('sepia'); $('#lcdLayer').appendChild(a); SND.music();
+  await wait(2500);
+  a.classList.add('out'); lcd.classList.remove('sepia');
+  setTimeout(() => a.remove(), 300);
+}
+
 /* ---- ライバル対決リーチ（決着場面で青春ボタンを1回押す） ---- */
 async function battle(reachSym, hit, btnTier) {
   // 対決はすべて「主人公 VS ジジイ」。ヒロインは見守り役として脇に表示する
@@ -2295,7 +2361,6 @@ async function battle(reachSym, hit, btnTier) {
      <div class="side a"><div class="por"></div><div class="snm">太郎</div></div>
      <div class="vs">VS</div>
      <div class="side b"><div class="por"></div><div class="snm">${cr.name}</div></div>
-     <div class="watch"><div class="wf" style="background:${ch.c1}">${IMG['char_' + h] ? `<img src="${IMG['char_' + h]}" alt="${ch.name}">` : silSVG(h)}</div><span>${info.role === ch.name ? ch.name : `${info.role}<br>${ch.name}`}</span></div>
      <div class="bline"></div>`);
   if (!img) { bt.querySelector('.side.a .por').innerHTML = standHTML('me'); bt.querySelector('.side.b .por').innerHTML = standHTML(r); }
   bt.style.setProperty('--ac1', ch.c1); bt.style.setProperty('--bc1', cr.c2);
@@ -2381,7 +2446,7 @@ function makeEntry() {
   return { hit, sym, tier, shown };
 }
 function addHold() {
-  if (S.holds.length >= 4) return;
+  if (S.holds.length >= 4 || S.testMode) return;   // 演出確認中は保留を増やさない（選んだ演出だけを再生する）
   const e = makeEntry(); S.holds.push(e);
   renderHolds(S.holds.length);
   if (e.shown > 0) SND.holdUp(e.shown);
@@ -2418,6 +2483,11 @@ function plan(e) {
     if (Math.random() < 0.16) p.talk = wpick([0, 3, 4], [80, 17, 3]);
     if (e.forceReachSym) { p.reach = true; p.reachSym = e.forceReachSym; p.level = e.forceLevel || 1; p.cutin = -1; p.album = false; }   // 確認用
   }
+  // 演出確認メニューからの指定
+  if (e.forceTalk != null) p.talk = e.forceTalk;
+  if (e.forceCutin != null) p.cutin = e.forceCutin;
+  if (e.forceAlbum) p.album = true;
+  if (e.noExtra) { p.talk = -1; p.cutin = -1; if (!e.forceAlbum) p.album = false; }
   if (p.hit) { p.L = p.R = p.C = p.sym; }
   else if (p.reach) {
     p.L = p.R = p.reachSym;
@@ -2471,8 +2541,21 @@ const SPIN_T = {
   h3: { w0: 0.55, d: 0.20, g1: 0.10, g2: 0.15, g3: 0.22 },   // 保留3〜4個：約1.8秒
   fast: { w0: 0.65, d: 0.28, g1: 0.12, g2: 0.15, g3: 0.25 }  // 電サポ中（保留0〜1個）：従来どおり
 };
+// この変動で使う場面の画像（日常リーチ・VS・大当たり・回想）
+function sceneKeys(p) {
+  const k = [];
+  if (p.reach) {
+    const n = p.reachSym; k.push('daily_' + n, 'stand_' + n, 'char_' + n);
+    if (p.level >= 3) { const rv = CHARS[n].rival, h = isHero(n) ? n : rv, r = isHero(n) ? rv : n; if (h && r) k.push(`rival_${h}_${r}`, 'stand_' + r); }
+    if (p.level === 4) k.push('album_7');
+    if (p.album) k.push('album_7');
+  }
+  if (p.hit) k.push('win_' + p.sym);
+  return k;
+}
 async function runSpin(e) {
   const p = plan(e);
+  const ready = imgReady(sceneKeys(p));   // 変動中に読み込みを進め、演出の前に必ず待つ
   clearLayer(); setStageMsg('');
   reels.forEach(r => r.node.classList.remove('lose', 'win', 'hold'));
   // 保留消化の高速化：リーチなし・赤／虹保留でない変動だけ、保留数に応じて短縮する
@@ -2485,13 +2568,13 @@ async function runSpin(e) {
   if (e.tier > e.shown) holdUpgrade(e);
   if (p.talk >= 0 && T) {
     // 短縮変動でも予告のセリフは出す（待ち時間は増やさない）
-    const base = p.reach && Math.random() < .7 ? p.reachSym : 1 + Math.floor(Math.random() * 9);
+    const base = p.reach ? p.reachSym : 1 + Math.floor(Math.random() * 9);   // リーチ時は必ずそのペア
     const [sp, txt] = pick(PRELUDES[PAIR_OF[base]]);
     showTalk(sp, txt, p.talk, 2600);
   } else if (p.talk >= 0) {
     await wait(350);
     // ペアの関係と揉め事の前置き（リーチするペアを匂わせることが多い）
-    const base = p.reach && Math.random() < .7 ? p.reachSym : 1 + Math.floor(Math.random() * 9);
+    const base = p.reach ? p.reachSym : 1 + Math.floor(Math.random() * 9);   // リーチ時は必ずそのペア、ランダムはリーチなしのときだけ
     const [sp, txt] = pick(PRELUDES[PAIR_OF[base]]);
     showTalk(sp, txt, p.talk, 2600);
   }
@@ -2519,6 +2602,7 @@ async function runSpin(e) {
     return;
   }
   /* ---- リーチ ---- */
+  await ready;
   reels[0].node.classList.add('hold'); reels[2].node.classList.add('hold');
   setStageChar(p.reachSym);
   // リーチ成立：一瞬暗転 → キャラが大きく横切る → 外枠ランプが赤に
@@ -2532,7 +2616,8 @@ async function runSpin(e) {
     const who = Math.random() < 0.75 || !hasRival(p.reachSym) ? p.reachSym : CHARS[p.reachSym].rival;
     await cutin(who, p.cutin, CHARS[who].cutin);
   }
-  if (p.album) await albumNotice();
+  // 青春プレイバック：抽選に当たったら自動で再生（画像とセリフだけ。演出名は出さない）
+  if (p.album) await playback();
   let decided = false;
   // ① 通常リーチ＝キャラ日常イベント（成功で当たり／対決へ行くときは失敗して発展／花子は成功して全回転へ）
   reels[1].spin(1.6);
@@ -2582,9 +2667,14 @@ function makeMovie(sym) {
     const card = el('div', 'card' + (sc.closing ? ' closing' : ''));
     const pic = el('div', 'pic');
     if (IMG['win_' + sym]) {
-      pic.innerHTML = `<img src="${IMG['win_' + sym]}" alt="">`;
-      const pans = [['-4%', '-3%'], ['4%', '-2%'], ['0%', '4%'], ['-3%', '3%']][no % 4];
-      pic.style.setProperty('--kx', pans[0]); pic.style.setProperty('--ky', pans[1]);
+      const pos = (ASSET_CONFIG.winPos || {})[sym] || '50% 50%';
+      pic.innerHTML = `<img src="${IMG['win_' + sym]}" alt="" style="object-position:${pos}">`;
+      if ((ASSET_CONFIG.winStill || {})[sym]) pic.classList.add('still');   // 上へずらさず、ズームは1.05倍まで
+      else {
+        // 横方向と下方向だけに動かし、顔が上へ切れないようにする
+        const pans = [['-3%', '1%'], ['3%', '0%'], ['0%', '2%'], ['-2%', '1%']][no % 4];
+        pic.style.setProperty('--kx', pans[0]); pic.style.setProperty('--ky', pans[1]);
+      }
       card.appendChild(pic);
     } else {
       pic.style.background = sc.bg; card.appendChild(pic);
@@ -2612,6 +2702,7 @@ function makeMovie(sym) {
   };
 }
 async function bigHit(sym) {
+  await imgReady(['win_' + sym]);   // 大当たり画像の読み込みを終えてから始める
   S.hits++;
   const c = CHARS[sym];
   const rounds = GC.ROUNDS[sym] || 10;
@@ -2690,11 +2781,18 @@ function setPower(p) {
   knob.style.setProperty('--a', (-135 + S.power * 270) + 'deg');
   handle.style.setProperty('--p', S.power);
 }
+// 点灯は常に1つ：オート中は「オート」、それ以外は打ち出しの強さに応じて「左打ち」か「右打ち」
+const RIGHT_MAX = 0.11;   // これより弱く打つと右打ちルートへ入る
+function showSel() {
+  const sel = S.auto ? 'A' : (S.aim === 'R' || S.aim === 'L') ? S.aim : (S.power < RIGHT_MAX ? 'R' : 'L');
+  document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.m === sel));
+}
 function setAim(m) {
   if (m === 'A') { document.querySelector('#modeSw button[data-m="A"]').classList.remove('guide'); $('#guideTip').classList.add('hide'); }
-  if (m === 'A') { S.auto = !S.auto; }
-  else { S.aim = m; setPower(m === 'L' ? CFG.P_LEFT : CFG.P_RIGHT); }
-  document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.m === 'A' ? S.auto : b.dataset.m === S.aim));
+  // 左打ち／右打ち／オートは3つのうち1つだけを選ぶ（押した項目を点灯）
+  if (m === 'A') S.auto = true;
+  else { S.auto = false; S.aim = m; setPower(m === 'L' ? CFG.P_LEFT : CFG.P_RIGHT); }
+  showSel();
   updateHUD();
 }
 document.querySelectorAll('#modeSw button').forEach(b => b.addEventListener('click', () => { SND.init(); setAim(b.dataset.m); }));
@@ -2710,7 +2808,8 @@ handle.addEventListener('pointermove', e => {
   drag.a = a;
   if (Math.abs(d) > 0.001) {
     setPower(S.power + d / (Math.PI * 1.5));
-    S.aim = 'M'; document.querySelectorAll('#modeSw button').forEach(b => { if (b.dataset.m !== 'A') b.classList.remove('on'); });
+    // ハンドルを回したらオートを解除し、強さに応じて左打ち／右打ちを点灯
+    S.auto = false; S.aim = S.power < RIGHT_MAX ? 'R' : 'L'; showSel();
   }
 });
 const endDrag = () => { drag = null; S.holding = false; if (!S.auto) handle.classList.remove('firing'); };
@@ -2742,10 +2841,9 @@ function loop(t) {
   }
   if (started) {
     if (S.auto) {
+      // 大当たりのラウンド中・スーパーBBAタイム中・時短中は右打ち、通常モードは左打ち（モードが変わるたびに自動で切り替え）
       const side = (S.bonus || S.mode !== 'normal') ? 'R' : 'L', want = side === 'R' ? CFG.P_RIGHT : CFG.P_LEFT;
       if (!drag && Math.abs(S.power - want) > 0.15) setPower(want);
-      // オート中は、実際に打っている側（左打ち／右打ち）のボタンを光らせる
-      if (S.aim !== side) { S.aim = side; document.querySelectorAll('#modeSw button').forEach(b => b.classList.toggle('on', b.dataset.m === 'A' ? S.auto : b.dataset.m === side)); }
       handle.classList.add('firing');
     } else if (!S.holding) handle.classList.remove('firing');
     // オートは保留が4個満タンで、盤面の玉（ヘソへ向かっている玉）が十分あるときだけ発射を止める。
