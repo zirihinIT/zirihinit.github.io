@@ -181,8 +181,10 @@ function drawFig(g, c, X, Y, Z, o = {}) {
   figurePath(g, (lx, ly) => P(c, X + lx, Y + ly, Z), o);
   g.fillStyle = o.col || 'rgba(7,8,8,0.97)'; g.fill();
   // ごく弱い輪郭光（顔は見せない）
-  g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.05;
-  figurePath(g, (lx, ly) => P(c, X + lx, Y + ly + 0.012, Z), o); g.fillStyle = col(c, 200); g.fill();
+  g.shadowBlur = 0; g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.16;
+  figurePath(g, (lx, ly) => P(c, X + lx, Y + ly + 0.02, Z), o); g.fillStyle = col(c, 210); g.fill();
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  figurePath(g, (lx, ly) => P(c, X + lx, Y + ly, Z), o); g.fillStyle = 'rgba(2,3,3,1)'; g.fill();
   g.restore();
   return { x: f[0], y: P(c, X, Y + 0.9, Z)[1], r: Math.max(12, s * 0.55) };
 }
@@ -281,10 +283,10 @@ function buildHall(c, g) {
   c.props = [{ kind: 'chair', X: -1.0, Z: 5.0, ang: 0 }];
   c.geo.moved = [{ X: -1.0, Z: 5.0, ang: 0.95 }, { X: -0.9, Z: 5.0, ang: -Math.PI / 2 }, { X: -0.05, Z: 3.7, ang: -Math.PI / 2 }];
   c.geo.added = { X: 0.8, Y: 0, Z: 8.0, kind: 'box' };
-  c.geo.foot = { a: [0.35, 11], b: [-0.2, 1.6] };
-  c.geo.stand = () => { const X = rand(-0.7, 0.7); return [[X, 0, 10], [X * 0.8, 0, 7], [X * 0.5, 0, 4.2]]; };
-  c.geo.approach = { z0: 11, z1: 1.5 };
-  c.geo.shadow = (p) => { const Zc = lerp(10, 2.8, p); return (lx, ly) => P(c, -hw + 0.01, ly, Zc - lx * 1.1); };
+  c.geo.foot = { a: [0.3, 5.6], b: [-0.2, 1.5] };
+  c.geo.stand = () => { const X = rand(-0.7, 0.7); return [[X, 0, 7.2], [X * 0.8, 0, 5.4], [X * 0.5, 0, 3.8]]; };
+  c.geo.approach = { z0: 8, z1: 1.5 };
+  c.geo.shadow = (p) => { const Zc = lerp(6.5, 2.6, p); return (lx, ly) => P(c, -hw + 0.01, ly, Zc - lx * 1.1); };
 }
 function stairY(G, z) { if (z < G.z0) return 0; if (z >= G.zl) return G.yl; return (Math.floor((z - G.z0) / G.d) + 1) * G.r; }
 function buildStairs(c, g) {
@@ -338,10 +340,10 @@ function buildStairs(c, g) {
   c.props = [];
   const G = c.geo;
   c.geo.added = { X: 0.55, Y: yl, Z: 6.0, kind: 'box' };
-  c.geo.foot = { a: [0.3, 6.3], b: [-0.2, 1.2], stairs: true };
+  c.geo.foot = { a: [0.3, 4.6], b: [-0.2, 1.2], stairs: true };
   c.geo.stand = () => { const X = rand(-0.8, 0.6); const za = z0 + 6.5 * d, zb = z0 + 1.5 * d; return [[X, yl, 6.0], [X, stairY(G, za), za], [X * 0.6, stairY(G, zb), zb]]; };
   c.geo.approach = { z0: 6.2, z1: 1.5, stairs: true };
-  c.geo.shadow = (p) => { const Xc = lerp(-1.0, 0.9, p); return (lx, ly) => P(c, Xc + lx, yl + ly * 0.95, zw - 0.02); };
+  c.geo.shadow = (p) => { const Zc = lerp(3.4, 1.5, p); return (lx, ly) => P(c, -sw + 0.01, ly, Zc - lx * 1.1); };
 }
 function buildElev(c, g) {
   const hw = 2.2, ce = 2.8, f = 5.0;
@@ -372,7 +374,7 @@ function buildElev(c, g) {
   path3(g, c, mir); g.strokeStyle = col(c, 110); g.lineWidth = 1.5; g.stroke();
   c.geo.face = { pts: mir, c: [hw - 0.01, 1.55, 2.8], ww: 1.2, wh: 1.2 };
   c.geo.rain = [];
-  c.geo.clock = { X: -0.05, Y: 2.35, Z: f - 0.02, R: 0.27 };
+  c.geo.clock = { X: -0.05, Y: 2.33, Z: f - 0.02, R: 0.33 };
   grime(g, c, [[-hw, 0, 0.4], [-hw, ce, 0.4], [-hw, ce, f], [-hw, 0, f]], 40, { drips: 8 });
   grime(g, c, [[hw, 0, 0.4], [hw, ce, 0.4], [hw, ce, f], [hw, 0, f]], 40, { drips: 8 });
   grime(g, c, [[-hw, 0, f], [hw, 0, f], [hw, ce, f], [-hw, ce, f]], 30, { drips: 6 });
@@ -424,10 +426,10 @@ function buildPark(c, g) {
   c.props = [{ kind: 'cone', X: -2.25, Z: 6.4 }, { kind: 'cone', X: 2.2, Z: 12.2 }];
   c.geo.moved = [{ X: -2.25, Z: 6.4, tip: true, ang: 0.6 }, { X: -0.3, Z: 9, tip: false }, { X: 0.15, Z: 3.6, tip: false }];
   c.geo.added = { X: -0.3, Y: 0, Z: 11, kind: 'cone' };
-  c.geo.foot = { a: [0.6, 30], b: [0.05, 3] };
-  c.geo.stand = () => { const X = rand(-1.6, 1.6); return [[X, 0, 17], [X, 0, 11], [X * 0.7, 0, 6.5]]; };
-  c.geo.approach = { z0: 22, z1: 2.4 };
-  c.geo.shadow = (p) => { const Zc = lerp(20, 5, p); return (lx, ly) => P(c, 0.8 + lx * 1.2, 0.01, Zc - ly * 1.8); };
+  c.geo.foot = { a: [0.5, 5.6], b: [0.0, 1.7] };
+  c.geo.stand = () => { const X = rand(-1.6, 1.6); return [[X, 0, 11], [X, 0, 8], [X * 0.7, 0, 5.5]]; };
+  c.geo.approach = { z0: 14, z1: 2.4 };
+  c.geo.shadow = (p) => { const Zc = lerp(13, 4.5, p); return (lx, ly) => P(c, 0.8 + lx * 1.2, 0.01, Zc - ly * 1.8); };
 }
 
 /* ---------------- 共通テクスチャ ---------------- */
@@ -463,11 +465,11 @@ let dieT = 0, dieCam = 0, dieSteps = [], resultT = 0, dawnT = 0, bannerT = 0, de
 let logs = [], tapFx = [];
 let tutStep = -1, tutT = 0;
 const TUT_TEXT = [
-  'まずは普段の映像を見ておこう。4台のカメラに何が映っているかを覚えておくと、変化に気づける。',
-  '廊下に人が立っている。これが「異変」。映像のその場所を直接タップして報告しよう。',
-  '報告成功。異変はノイズとともに消える。次はどれかのカメラを長押ししてみよう。',
-  '長押ししている間はそのカメラが拡大される。指を離すと戻る。異変のない場所をタップすると誤報になり、しばらく報告できなくなる。',
-  '異変は放っておくと少しずつ進む。最後まで進むか、3つ同時に起きたら勤務終了。午前6時まで耐えよう。',
+  'まずは|普段の映像を|見ておこう。\n4台のカメラに|何が映っているかを|覚えておくと、|変化に気づける。',
+  '廊下に|人が立っている。|これが「異変」。\n映像の|その場所を|直接タップして|報告しよう。',
+  '報告成功。|異変は|ノイズとともに消える。\n次は|どれかのカメラを|長押ししてみよう。',
+  '長押ししている間は|そのカメラが|拡大される。|指を離すと戻る。\n異変のない場所を|タップすると|誤報になり、|しばらく|報告できなくなる。',
+  '異変は|放っておくと|少しずつ進む。\n最後まで進むか、|3つ同時に起きたら|勤務終了。\n午前6時まで|耐えよう。',
 ];
 let final = { nights: 0, night: 1, time: '00:00', reports: 0 };
 let best = { nights: 0, reports: 0 };
@@ -512,7 +514,7 @@ function spawnAnomaly(force) {
   }
   anomalies.push(makeAnomaly(ci, type, force));
   lastSpawnCam = ci;
-  if (anomalies.length >= CONFIG.MAX_ACTIVE) fail(ci);
+  if (anomalies.length >= CONFIG.MAX_ACTIVE) fail(ci, { kind: 'count', list: anomalies.slice() });
 }
 
 /* ---------------- 異変の描画 ---------------- */
@@ -531,10 +533,18 @@ function drawAnomaly(g, c, a, now) {
     }
     case 'door': {
       const D = G.door, th = [0.22, 0.6, 1.15][s], w = D.z1 - D.z0;
-      fill3(g, c, [[D.x, 0, D.z0], [D.x, D.h, D.z0], [D.x, D.h, D.z1], [D.x, 0, D.z1]], 'rgba(3,3,3,1)');
-      const fx = D.x - D.side * Math.sin(th) * w, fz = D.z1 - Math.cos(th) * w;
-      fill3(g, c, [[D.x, 0, D.z1], [D.x, D.h, D.z1], [fx, D.h, fz], [fx, 0, fz]], col(c, D.shade * 1.05));
-      line3(g, c, [fx, 0, fz], [fx, D.h, fz], col(c, D.shade * 1.6), 1);
+      const th0 = [0.42, 0.75, 1.2][s]; void th;
+      const fx = D.x - D.side * Math.sin(th0) * w, fz = D.z1 - Math.cos(th0) * w;
+      const zo = D.z1 - w * (1 - Math.cos(th0)) * 0 - w; // 開口の手前端
+      fill3(g, c, [[D.x, 0, D.z0], [D.x, D.h, D.z0], [D.x, D.h, D.z1], [D.x, 0, D.z1]], 'rgba(0,0,0,1)');
+      // 隙間から漏れる光（向こうの部屋の明かり）
+      g.save(); g.globalCompositeOperation = 'lighter';
+      const ga = [0.55, 0.68, 0.8][s];
+      fill3(g, c, [[D.x, 0.005, D.z0], [D.x, 0.005, fz], [D.x - D.side * 1.2, 0.005, fz - 0.9], [D.x - D.side * 1.0, 0.005, D.z0 - 0.5]], dgrad(g, c, [D.x, 0, D.z0], [D.x - D.side * 1.1, 0, D.z0 - 0.6], [[0, col(c, 230, ga)], [1, col(c, 230, 0)]]));
+      line3(g, c, [D.x, 0.02, D.z0 + 0.02], [D.x, D.h - 0.02, D.z0 + 0.02], col(c, 230, ga * 1.4), 1.2);
+      g.restore(); void zo;
+      fill3(g, c, [[D.x, 0, D.z1], [D.x, D.h, D.z1], [fx, D.h, fz], [fx, 0, fz]], col(c, D.shade * 0.8));
+      line3(g, c, [fx, 0, fz], [fx, D.h, fz], col(c, 200, 0.7), 1.2);
       const m = P(c, D.x, 1.05, (D.z0 + D.z1) / 2); a.hit = { x: m[0], y: m[1], r: Math.max(14, m[2] * 0.6) };
       break;
     }
@@ -565,11 +575,11 @@ function drawAnomaly(g, c, a, now) {
       break;
     }
     case 'face': {
-      const Fc = G.face, al = [0.32, 0.55, 0.82][s];
+      const Fc = G.face, al = [0.62, 0.78, 0.92][s];
       const [x0, y0, x1, y1] = projBox(c, Fc.pts);
       const m = P(c, Fc.c[0], Fc.c[1], Fc.c[2]);
       const qh = y1 - y0, qw = x1 - x0, squash = clamp((qw / qh) / (Fc.ww / Fc.wh), 0.25, 1);
-      const sz = qh * (0.32 + 0.08 * s);
+      const sz = qh * (0.38 + 0.07 * s);
       g.save(); path3(g, c, Fc.pts); g.clip();
       g.translate(m[0] + rand(-0.3, 0.3), m[1] + qh * 0.05); g.scale(squash, 1);
       const gr = g.createRadialGradient(0, 0, 0, 0, 0, sz); gr.addColorStop(0, `rgba(0,0,0,${al})`); gr.addColorStop(0.65, `rgba(0,0,0,${al * 0.8})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
@@ -605,16 +615,14 @@ function drawAnomaly(g, c, a, now) {
     case 'clock': { const K = G.clock, m = P(c, K.X, K.Y, K.Z); a.hit = { x: m[0], y: m[1], r: Math.max(16, K.R * m[2] * 1.6) }; break; }
     case 'foot': {
       const Fp = G.foot, dx = Fp.b[0] - Fp.a[0], dz = Fp.b[1] - Fp.a[1], dist = Math.hypot(dx, dz), K = Math.max(6, Math.ceil(dist / 0.38));
-      const n = Math.min(K, 2 + Math.floor(p * (K - 2)));
+      const n = Math.min(K, 4 + Math.floor(p * (K - 4)));
       const ux = dx / dist, uz = dz / dist, vx = -uz, vz = ux;
       let hx = 0, hy = 0, hc = 0, lastS = 10;
       for (let i = 0; i < n; i++) {
         const t = i / (K - 1), side = i % 2 ? 0.11 : -0.11;
         const X = Fp.a[0] + dx * t + vx * side, Z = Fp.a[1] + dz * t + vz * side;
         const Y = Fp.stairs ? stairY(G, Z) + 0.003 : 0.003;
-        const pts = [[X - vx * 0.05 - ux * 0.13, Y, Z - vz * 0.05 - uz * 0.13], [X + vx * 0.05 - ux * 0.13, Y, Z + vz * 0.05 - uz * 0.13], [X + vx * 0.055 + ux * 0.13, Y, Z + vz * 0.055 + uz * 0.13], [X - vx * 0.055 + ux * 0.13, Y, Z - vz * 0.055 + uz * 0.13]];
-        fill3(g, c, pts, 'rgba(4,7,7,0.6)');
-        g.save(); g.globalCompositeOperation = 'lighter'; path3(g, c, pts); g.strokeStyle = col(c, 200, 0.12); g.lineWidth = 0.6; g.stroke(); g.restore();
+        wetPrint(g, c, X, Y, Z, ux, uz, i % 2 ? 1 : -1);
         if (i >= n - 3) { const q = P(c, X, Y, Z); hx += q[0]; hy += q[1]; hc++; lastS = q[2]; }
       }
       a.hit = { x: hx / hc, y: hy / hc, r: Math.max(16, lastS * 0.5) };
@@ -637,7 +645,7 @@ function drawAnomaly(g, c, a, now) {
     case 'car': {
       const car = G.cars[a.d.car], sd = car.side, zc = car.zc;
       const on = s < 2 || Math.floor(now * 3) % 2 === 0;
-      const lv = s === 0 ? 0.25 : on ? 1 : 0.15;
+      const lv = s === 0 ? 0.55 : on ? 1 : 0.15;
       g.save(); g.globalCompositeOperation = 'lighter';
       if (s >= 1 && on) fill3(g, c, [[sd * 3.6, 0.01, zc - 0.85], [sd * 3.6, 0.01, zc + 0.85], [sd * 0.2, 0.01, zc + 1.8], [sd * 0.2, 0.01, zc - 1.8]], dgrad(g, c, [sd * 3.6, 0, zc], [sd * 0.2, 0, zc], [[0, 'rgba(210,205,190,0.35)'], [1, 'rgba(210,205,190,0)']]));
       for (const dz of [-0.62, 0.62]) { const q = P(c, sd * 3.64, 0.56, zc + dz); glow(g, q[0], q[1], q[2] * (0.1 + lv * 0.35), '225,220,205', 0.35 + lv * 0.6); }
@@ -646,14 +654,33 @@ function drawAnomaly(g, c, a, now) {
       break;
     }
     case 'shadow': {
-      const map = G.shadow(p), al = [0.3, 0.42, 0.58][s];
-      g.save(); g.shadowColor = `rgba(0,0,0,${al})`; g.shadowBlur = 10 * SC;
+      const map = G.shadow(p), al = [0.62, 0.72, 0.84][s];
+      g.save(); g.shadowColor = `rgba(0,0,0,${al})`; g.shadowBlur = 5 * SC;
       figurePath(g, map, {}); g.fillStyle = `rgba(0,0,0,${al})`; g.fill(); g.restore();
       const m = map(0, 0.9), top = map(0, 1.7), bot = map(0, 0);
       a.hit = { x: m[0], y: m[1], r: Math.max(16, Math.hypot(top[0] - bot[0], top[1] - bot[1]) * 0.5) };
       break;
     }
   }
+}
+const FOOT_SHAPE = (() => { const o = []; for (let k = 0; k < 20; k++) { const t = k / 20 * TAU, cu = Math.cos(t), sv = Math.sin(t);
+  const u = cu * 0.15, wv = (u > 0 ? 0.058 : 0.045) * (1 - 0.25 * Math.max(0, -sv) * (u > -0.02 && u < 0.06 ? 1 : 0)); o.push([u, sv * wv + (u > 0 ? 0.008 : 0)]); } return o; })();
+function wetPrint(g, c, X, Y, Z, ux, uz, side) {
+  const vx = -uz, vz = ux, K = 1.5;
+  const W = (u, v) => [X + (ux * u + vx * v * side) * K, Y, Z + (uz * u + vz * v * side) * K];
+  // 濡れた跡のにじみ
+  g.save(); path3(g, c, FOOT_SHAPE.map(([u, v]) => W(u * 1.15, v * 1.3))); g.fillStyle = c.key === 'park' ? col(c, 150, 0.18) : 'rgba(0,0,0,0.25)'; g.fill();
+  // 足裏の形
+  path3(g, c, FOOT_SHAPE.map(([u, v]) => W(u, v))); g.fillStyle = 'rgba(2,4,4,0.86)'; g.fill();
+  // つま先
+  for (const [tu, tv, tr] of [[0.175, 0.03, 0.022], [0.17, -0.005, 0.017], [0.16, -0.03, 0.015], [0.148, -0.05, 0.013]]) {
+    const q = P(c, ...W(tu, tv)); g.beginPath(); g.ellipse(q[0], q[1], Math.max(0.6, tr * q[2] * K), Math.max(0.4, tr * q[2] * K * 0.5), 0, 0, TAU); g.fill();
+  }
+  // 天井灯を映す濡れたツヤ
+  g.globalCompositeOperation = 'lighter';
+  path3(g, c, FOOT_SHAPE.map(([u, v]) => W(u * 0.7 + 0.01, v * 0.45 + 0.012))); g.fillStyle = col(c, 220, c.key === 'park' ? 0.32 : 0.16); g.fill();
+  const h = P(c, ...W(0.06, 0.02)); g.fillStyle = col(c, 235, 0.35); g.fillRect(h[0] - 0.6, h[1] - 0.4, 1.2, 0.8);
+  g.restore();
 }
 function anomalyDepth(c, a) {
   if (a.type === 'hand') return -10;
@@ -745,16 +772,20 @@ function postProcess(c, now) {
     for (let k = 0; k < n; k++) { const bw = pick([8, 16, 16, 32]), bh = 8, sx = randi(0, (CW - bw) / 8) * 8, sy = randi(0, (CH - bh) / 8) * 8; g.drawImage(c.canvas, sx, sy, bw, bh, sx + randi(-4, 4), sy + randi(-2, 2), bw, bh); }
   }
   if (Math.random() < CONFIG.TEAR_CHANCE || lock > 0 && Math.random() < 0.25) { const y = randi(0, CH - 20), h = randi(4, 20); g.drawImage(c.canvas, 0, y, CW, h, randi(-12, 12), y, CW, h); }
-  // 進行した異変のあるカメラは映像が乱れる
-  if (anomalies.some(a => a.cam === CAMS.indexOf(c) && a.stage >= 2) && Math.random() < 0.18) { for (let j = 0; j < 3; j++) { const y = randi(0, CH - 30), h = randi(6, 30); g.drawImage(c.canvas, 0, y, CW, h, randi(-20, 20), y, CW, h); } g.globalAlpha = 0.35; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1; }
+  // 異変の進行度に応じてノイズを強くする
+  const ci = CAMS.indexOf(c); let pm = 0; for (const a of anomalies) if (a.cam === ci) pm = Math.max(pm, prog(a));
+  c.danger = pm; c.final = anomalies.some(a => a.cam === ci && a.stage >= CONFIG.FINAL_STAGE - 1);
+  if (snapMode) { pm = 0; c.final = false; }
+  if (pm > 0) { g.globalAlpha = pm * 0.45; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1; if (Math.random() < pm * 0.5) { const y = randi(0, CH - 20), h = randi(3, 18); g.drawImage(c.canvas, 0, y, CW, h, randi(-14, 14) * pm, y, CW, h); } }
+  if (c.final && Math.random() < 0.18) { for (let j = 0; j < 3; j++) { const y = randi(0, CH - 30), h = randi(6, 30); g.drawImage(c.canvas, 0, y, CW, h, randi(-20, 20), y, CW, h); } g.globalAlpha = 0.35; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1; }
   // グレイン
   g.globalCompositeOperation = 'overlay'; g.globalAlpha = CONFIG.GRAIN; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63));
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = CONFIG.GRAIN_LIFT; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63));
   g.globalAlpha = 1;
   // 誤報後の回線不調
-  if (lock > 0) { g.globalAlpha = 0.28; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1; }
+  if (lock > 0 && !snapMode) { g.globalAlpha = 0.28; g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1; }
   // 報告時のノイズ
-  if (c.staticT > 0 || c.missT > 0) {
+  if (!snapMode && (c.staticT > 0 || c.missT > 0)) {
     const k = Math.max(c.staticT / CONFIG.REPORT_STATIC_TIME, c.missT / 0.4);
     g.globalAlpha = clamp(0.55 + k * 0.4, 0, 0.95); g.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63)); g.globalAlpha = 1;
     for (let j = 0; j < 6; j++) { const y = randi(0, CH), h = randi(2, 14); g.fillStyle = `rgba(230,230,225,${rand(0.05, 0.25) * k})`; g.fillRect(0, y, CW, h); }
@@ -765,8 +796,10 @@ function postProcess(c, now) {
   // 文字
   const fs = Math.round(14 * SC / 1.2); g.font = `${fs}px ${FONT_MONO}`; g.textBaseline = 'top';
   const txt = (t, x, y, al) => { g.textAlign = al; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(t, x + 1, y + 1); g.fillStyle = 'rgba(225,228,222,0.85)'; g.fillText(t, x, y); };
-  txt(stamp(), 10, 8, 'left'); txt(c.code, CW - 10, 8, 'right');
-  g.font = `${fs}px ${FONT_JP}`; txt(c.name, 10, CH - fs - 10, 'left');
+  txt(stamp(), 10, 8, 'left');
+  const fl = c.final && Math.random() < 0.45, fo = c.final ? randi(-3, 3) : 0;
+  if (!fl) txt(c.code, CW - 10 + fo, 8, 'right');
+  g.font = `${fs}px ${FONT_JP}`; if (!(c.final && Math.random() < 0.45)) txt(c.name, 10 + fo, CH - fs - 10, 'left');
   g.font = `${fs}px ${FONT_MONO}`; txt('REC', CW - 10, CH - fs - 10, 'right');
   if (Math.floor(now * 1.2) % 2 === 0) { const w = g.measureText('REC').width; g.fillStyle = 'rgba(200,200,195,0.85)'; g.beginPath(); g.arc(CW - 18 - w, CH - fs / 2 - 10, fs * 0.28, 0, TAU); g.fill(); }
 }
@@ -873,8 +906,21 @@ function startNight() {
   bannerT = CONFIG.NIGHT_BANNER; addLog(`第${night}夜 勤務開始`);
   for (const c of CAMS) c.staticT = 0.4;
 }
-function fail(ci) {
+const PLACE = { hall: '東廊下', stairs: '東階段', elev: 'EVホール', park: '駐車場' };
+function anomalyLabel(a) {
+  const k = CAMS[a.cam].key;
+  return { stand: '人影', approach: '近づいてくる人影', door: '開いた扉', moved: k === 'park' ? '動いたコーン' : k === 'elev' ? '動いたベンチ' : '向きの変わった椅子', added: k === 'park' ? '増えたコーン' : '増えた段ボール', face: k === 'elev' ? '鏡の顔' : '窓の顔', hand: 'カメラに近づく手', clock: '逆回転する時計', foot: '濡れた足跡', elevator: '誰もいないエレベーター', car: '点いた車のライト', shadow: '動く影' }[a.type];
+}
+let cause = null, snapMode = false;
+function makeSnapshot(a) {
+  const c = CAMS[a.cam]; snapMode = true; renderCam(a.cam, performance.now() / 1000, 0); snapMode = false;
+  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const x = cv.getContext('2d'); x.drawImage(c.canvas, 0, 0);
+  if (a.hit) { const hx = a.hit.x * SC, hy = a.hit.y * SC, rr = (a.hit.r + 8) * SC; x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineWidth = 7; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(240,240,235,0.95)'; x.lineWidth = 3.5; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); }
+  return { cv, code: c.code.replace(' ', ''), place: PLACE[c.key], label: anomalyLabel(a) };
+}
+function fail(ci, why) {
   if (state !== 'playing') return;
+  cause = why ? { kind: why.kind, items: why.list.map(makeSnapshot) } : null;
   state = 'dying'; dieT = 0; dieCam = ci; zoomCam = null; zoomOwner = null;
   final = { nights: night - 1, night, time: fmtTime(false), reports };
   dieSteps = []; for (let i = 0; i < 8; i++) dieSteps.push({ x: rand(-0.12, 0.12), lean: rand(-0.04, 0.04) });
@@ -917,7 +963,7 @@ function update(dt, now) {
       a.t += dt;
       if (a.t >= a.dur) {
         a.stage++; a.t = 0; a.dur = stageDur() * (a.tutorial ? CONFIG.TUTORIAL_STAGE_MULT : 1);
-        if (a.stage >= CONFIG.FINAL_STAGE) { fail(a.cam); return; }
+        if (a.stage >= CONFIG.FINAL_STAGE) { fail(a.cam, { kind: 'stage', list: [a] }); return; }
         SFX.stage();
         if (a.stage === 2) addLog(`${CAMS[a.cam].code} 映像に乱れ`);
       }
@@ -991,10 +1037,28 @@ window.addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDef
 document.addEventListener('visibilitychange', () => { if (AC) { if (document.hidden) AC.suspend(); else AC.resume(); } });
 
 /* ---------------- 画面描画 ---------------- */
-function wrapText(t, maxW) { const out = []; let line = ''; for (const ch of t) { if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch; } else line += ch; } if (line) out.push(line); return out; }
+const NO_HEAD = '、。，．）」』！？ーぁぃぅぇぉっゃゅょァィゥェォッャュョ';
+function charWrap(t, maxW) { const out = []; let line = ''; for (const ch of t) { if (ctx.measureText(line + ch).width > maxW && line) { if (NO_HEAD.includes(ch)) { const last = line.slice(-1); out.push(line.slice(0, -1)); line = last + ch; } else { out.push(line); line = ch; } } else line += ch; } if (line) out.push(line); return out; }
+function wrapText(t, maxW) {
+  const out = [];
+  for (const para of t.split('\n')) {
+    let line = '';
+    for (const chunk of para.split('|')) {
+      if (ctx.measureText(line + chunk).width <= maxW) { line += chunk; continue; }
+      if (line) out.push(line);
+      if (ctx.measureText(chunk).width <= maxW) line = chunk;
+      else { const cw = charWrap(chunk, maxW); line = cw.pop(); out.push(...cw); }
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
 function drawCamTo(i, r) {
   ctx.imageSmoothingEnabled = true; ctx.drawImage(CAMS[i].canvas, r.x, r.y, r.w, r.h);
-  ctx.strokeStyle = 'rgba(200,205,200,0.10)'; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1);
+  if (state === 'playing' && CAMS[i].final) {
+    const on = Math.random() < 0.5; ctx.strokeStyle = `rgba(225,228,222,${on ? rand(0.35, 0.8) : 0.04})`; ctx.lineWidth = on ? 2 : 1;
+    const j = on ? rand(-1.5, 1.5) : 0; ctx.strokeRect(r.x + 1 + j, r.y + 1, r.w - 2, r.h - 2);
+  } else { ctx.strokeStyle = 'rgba(200,205,200,0.10)'; ctx.lineWidth = 1; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1); }
 }
 function drawTutorial(now) {
   const a = anomalies.find(x => x.tutorial); if (!a || !a.hit || state !== 'playing') return;
@@ -1061,8 +1125,11 @@ function drawTitle(now) {
   ctx.font = `600 ${ts}px ${FONT_JP}`; ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.fillText('夜勤監視', cx, y + ts);
   y += ts + 12; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.8)'; ctx.fillText('NIGHT SHIFT SURVEILLANCE', cx, y + 10);
   y += 40; ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(200,206,198,0.85)';
-  const rules = ['夜の建物を4台の監視カメラで見張る仕事。', '映像に「さっきまで無かったもの」「おかしな動き」が出たら、それが異変。', '異変の場所を直接タップして報告する。違う場所をタップすると誤報で、しばらく報告できない。', '異変は放っておくと進む。最後まで進むか、3つ同時に起きたら終わり。', '午前6時まで耐えれば1夜クリア。'];
-  for (const r of rules) { for (const ln of wrapText(r, p.w - 20)) { ctx.fillText(ln, cx, y); y += 20; } y += 8; }
+  const rules = ['夜の建物を|4台の監視カメラで|見張る仕事。', '映像に|「さっきまで無かったもの」|「おかしな動き」が出たら、|それが異変。', '異変の場所を|直接タップして|報告する。\n違う場所をタップすると|誤報になり、|しばらく報告できない。', '異変は|放っておくと進む。\n最後まで進むか、|3つ同時に起きたら|勤務終了。', '午前6時まで|耐えれば|1夜クリア。'];
+  { const bw = ctx.measureText('・').width, lx = p.x + 8, tw = p.w - 16 - bw;
+    ctx.textAlign = 'left';
+    for (const r of rules) { ctx.fillText('・', lx, y); for (const ln of wrapText(r, tw)) { ctx.fillText(ln, lx + bw, y); y += 20; } y += 8; }
+    ctx.textAlign = 'center'; }
   if (best.nights > 0 || best.reports > 0) { y += 6; ctx.font = `11px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.8)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, cx, y); }
   ctx.font = `600 15px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`;
   ctx.fillText('タップで勤務開始', cx, p.y + p.h - 30);
@@ -1109,24 +1176,43 @@ function drawDying(now) {
   ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
 }
 function drawResult(now) {
-  const vw = L.vw, vh = L.vh, cx = vw / 2;
+  const vw = L.vw, vh = L.vh, cx = vw / 2, gw = L.gw, x0 = L.ox + 16, w = gw - 32;
   ctx.fillStyle = '#040505'; ctx.fillRect(0, 0, vw, vh);
   ctx.globalAlpha = 0.06; ctx.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63), vw + 128, vh + 128); ctx.globalAlpha = 1;
   const k = clamp(resultT / 0.8, 0, 1); ctx.globalAlpha = k;
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  const big = Math.min(120, L.gw * 0.3);
-  let y = vh * 0.16;
+  const big = Math.min(96, gw * 0.24);
+  let y = Math.max(34, vh * 0.05);
   ctx.font = `12px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText(`${CAMS[dieCam].code}  SIGNAL LOST`, cx, y);
-  y += 40; ctx.font = `14px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('生き延びた夜', cx, y);
-  y += big * 0.95; ctx.font = `300 ${big}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(236,238,232,0.97)'; ctx.fillText(String(final.nights), cx - big * 0.18, y);
-  const nw = ctx.measureText(String(final.nights)).width; ctx.font = `600 ${big * 0.3}px ${FONT_JP}`; ctx.textAlign = 'left'; ctx.fillText('夜', cx - big * 0.18 + nw / 2 + 6, y); ctx.textAlign = 'center';
-  y += 50; ctx.font = `14px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('到達時刻', cx, y);
-  y += big * 0.5; ctx.font = `300 ${big * 0.45}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(236,238,232,0.97)'; ctx.fillText(`第${final.night}夜 ${final.time}`, cx, y);
-  y += 46; ctx.font = `14px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('報告した異変', cx, y);
-  y += big * 0.62; ctx.font = `300 ${big * 0.6}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(236,238,232,0.97)'; ctx.fillText(String(final.reports), cx, y);
-  y += 40; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, cx, y);
+  y += 30; ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('生き延びた夜', cx, y);
+  y += big * 0.95; ctx.font = `300 ${big}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(236,238,232,0.97)';
+  const ns = String(final.nights), nw = ctx.measureText(ns).width; ctx.fillText(ns, cx - big * 0.15, y);
+  ctx.font = `600 ${big * 0.3}px ${FONT_JP}`; ctx.textAlign = 'left'; ctx.fillText('夜', cx - big * 0.15 + nw / 2 + 6, y);
+  // 到達時刻と報告数を横並び
+  y += 34; const colW = w / 2;
+  ctx.textAlign = 'center'; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)';
+  ctx.fillText('到達時刻', x0 + colW * 0.5, y); ctx.fillText('報告した異変', x0 + colW * 1.5, y);
+  y += big * 0.42; ctx.fillStyle = 'rgba(236,238,232,0.97)';
+  ctx.font = `300 ${big * 0.3}px ${FONT_MONO}`; ctx.fillText(`第${final.night}夜 ${final.time}`, x0 + colW * 0.5, y);
+  ctx.font = `300 ${big * 0.42}px ${FONT_MONO}`; ctx.fillText(String(final.reports), x0 + colW * 1.5, y);
+  // 敗因
+  y += 26; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x0, y, w, 1);
+  y += 24; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText('敗因', cx, y);
+  if (cause) {
+    const lines = cause.kind === 'stage'
+      ? [`${cause.items[0].code} ${cause.items[0].place}の${cause.items[0].label}を見落とした`]
+      : ['異変が同時に3つ発生した', ...cause.items.map(it => `${it.code} ${it.place}：${it.label}`)];
+    y += 24;
+    lines.forEach((ln, i) => { ctx.font = i === 0 ? `600 15px ${FONT_JP}` : `13px ${FONT_JP}`; ctx.fillStyle = i === 0 ? 'rgba(236,238,232,0.97)' : 'rgba(200,206,198,0.9)'; for (const l of wrapText(ln, w)) { ctx.fillText(l, cx, y); y += i === 0 ? 22 : 19; } });
+    y += 6;
+    const n = cause.items.length, gap = 6, tw = n === 1 ? Math.min(w * 0.62, 240) : (w - gap * (n - 1)) / n, th = tw * 0.75;
+    const sx = cx - (tw * n + gap * (n - 1)) / 2;
+    cause.items.forEach((it, i) => { const tx = sx + i * (tw + gap); ctx.drawImage(it.cv, tx, y, tw, th); ctx.strokeStyle = 'rgba(200,205,200,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, y + 0.5, tw - 1, th - 1); });
+    y += th + 24;
+  } else y += 30;
+  ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, cx, Math.min(y, vh - 80));
   ctx.globalAlpha = 1;
-  if (resultT > CONFIG.RESULT_TAP_DELAY) { ctx.font = `600 15px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`; ctx.fillText('タップで再勤務', cx, vh - 50); }
+  if (resultT > CONFIG.RESULT_TAP_DELAY) { ctx.font = `600 15px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`; ctx.fillText('タップで再勤務', cx, vh - 40); }
 }
 function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
