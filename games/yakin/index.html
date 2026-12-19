@@ -5,6 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#050605">
 <title>夜勤監視</title>
+<meta name="description" content="深夜0時から6時まで、4台の監視カメラに現れる異変を見つけて報告するホラーゲーム。見落とせば、それは近づいてくる。">
+<meta property="og:title" content="夜勤監視">
+<meta property="og:description" content="深夜0時から6時まで、4台の監視カメラに現れる異変を見つけて報告するホラーゲーム。見落とせば、それは近づいてくる。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://zirihinit.github.io/games/yakin/">
+<meta property="og:image" content="https://zirihinit.github.io/games/yakin/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="夜勤監視">
+<meta name="twitter:description" content="深夜0時から6時まで、4台の監視カメラに現れる異変を見つけて報告するホラーゲーム。見落とせば、それは近づいてくる。">
+<meta name="twitter:image" content="https://zirihinit.github.io/games/yakin/ogp.png">
 <style>
 html,body{margin:0;height:100%;background:#050605;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;touch-action:none}
@@ -478,8 +490,10 @@ const baseDate = (() => { const d = new Date(); if (d.getHours() >= 12) d.setDat
 
 function hourNow() { return nightT / CONFIG.NIGHT_REAL_SECONDS * 6; }
 function fmtTime(withSec) { const h = clamp(hourNow(), 0, 6); const hh = Math.floor(h), mm = Math.floor((h % 1) * 60), ss = Math.floor((h * 3600) % 60); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0') + (withSec ? ':' + String(ss).padStart(2, '0') : ''); }
+let camStamp = '';
 function stamp() { const d = new Date(baseDate); d.setDate(d.getDate() + night - 1); return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}  ${fmtTime(true)}`; }
-function addLog(text) { logs.push({ t: fmtTime(false), text }); if (logs.length > 30) logs.shift(); }
+const LOG_MAX = 5;
+function addLog(text) { logs.push({ t: fmtTime(false), text }); while (logs.length > LOG_MAX) logs.shift(); }
 function stageDur() { const v = Math.max(CONFIG.STAGE_TIME_MIN, CONFIG.STAGE_TIME_BASE * Math.pow(CONFIG.STAGE_NIGHT_MULT, night - 1)); return v * rand(1 - CONFIG.STAGE_JITTER, 1 + CONFIG.STAGE_JITTER); }
 function spawnInterval() { let v = CONFIG.SPAWN_INTERVAL_BASE * Math.pow(CONFIG.SPAWN_NIGHT_MULT, night - 1) * Math.pow(CONFIG.SPAWN_HOUR_MULT, hourNow()); v = Math.max(CONFIG.SPAWN_INTERVAL_MIN, v); return v * rand(1 - CONFIG.SPAWN_JITTER, 1 + CONFIG.SPAWN_JITTER); }
 function prog(a) { return clamp((a.stage + a.t / a.dur) / CONFIG.FINAL_STAGE, 0, 1); }
@@ -795,12 +809,14 @@ function postProcess(c, now) {
   const ry = ((now * 18) % (CH + 40)) - 20; g.fillStyle = 'rgba(255,255,255,0.025)'; g.fillRect(0, ry, CW, 14);
   // 文字
   const fs = Math.round(14 * SC / 1.2); g.font = `${fs}px ${FONT_MONO}`; g.textBaseline = 'top';
-  const txt = (t, x, y, al) => { g.textAlign = al; g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillText(t, x + 1, y + 1); g.fillStyle = 'rgba(225,228,222,0.85)'; g.fillText(t, x, y); };
-  txt(stamp(), 10, 8, 'left');
+  const txt = (t, x, y, al) => { g.textAlign = al; const tw = g.measureText(t).width, bx = al === 'right' ? x - tw : x; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(bx - 5, y - 3, tw + 10, fs + 6); g.fillStyle = 'rgba(232,235,228,0.95)'; g.fillText(t, x, y); };
+  if (snapMode) return;
+  txt(camStamp, 10, 8, 'left');
   const fl = c.final && Math.random() < 0.45, fo = c.final ? randi(-3, 3) : 0;
   if (!fl) txt(c.code, CW - 10 + fo, 8, 'right');
   g.font = `${fs}px ${FONT_JP}`; if (!(c.final && Math.random() < 0.45)) txt(c.name, 10 + fo, CH - fs - 10, 'left');
   g.font = `${fs}px ${FONT_MONO}`; txt('REC', CW - 10, CH - fs - 10, 'right');
+  { const w = g.measureText('REC').width; g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(CW - 26 - w - fs * 0.3, CH - fs - 13, fs * 0.6 + 8, fs + 6); }
   if (Math.floor(now * 1.2) % 2 === 0) { const w = g.measureText('REC').width; g.fillStyle = 'rgba(200,200,195,0.85)'; g.beginPath(); g.arc(CW - 18 - w, CH - fs / 2 - 10, fs * 0.28, 0, TAU); g.fill(); }
 }
 
@@ -915,8 +931,8 @@ let cause = null, snapMode = false;
 function makeSnapshot(a) {
   const c = CAMS[a.cam]; snapMode = true; renderCam(a.cam, performance.now() / 1000, 0); snapMode = false;
   const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; const x = cv.getContext('2d'); x.drawImage(c.canvas, 0, 0);
-  if (a.hit) { const hx = a.hit.x * SC, hy = a.hit.y * SC, rr = (a.hit.r + 8) * SC; x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineWidth = 7; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(240,240,235,0.95)'; x.lineWidth = 3.5; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); }
-  return { cv, code: c.code.replace(' ', ''), place: PLACE[c.key], label: anomalyLabel(a) };
+  if (a.hit) { const rr = Math.min((a.hit.r + 8) * SC, CH / 2 - 8), hx = clamp(a.hit.x * SC, rr + 6, CW - rr - 6), hy = clamp(a.hit.y * SC, rr + 6, CH - rr - 6); x.strokeStyle = 'rgba(0,0,0,0.7)'; x.lineWidth = 7; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); x.strokeStyle = 'rgba(240,240,235,0.95)'; x.lineWidth = 3.5; x.beginPath(); x.arc(hx, hy, rr, 0, TAU); x.stroke(); }
+  return { cv, code: c.code.replace(' ', ''), place: PLACE[c.key], label: anomalyLabel(a), time: fmtTime(true) };
 }
 function fail(ci, why) {
   if (state !== 'playing') return;
@@ -990,7 +1006,7 @@ function layout() {
   const cw = (gw - pad * 2 - gap) / 2, ch = cw * 0.75, top = 8;
   const cells = [0, 1, 2, 3].map(i => ({ x: ox + pad + (i % 2) * (cw + gap), y: top + Math.floor(i / 2) * (ch + gap), w: cw, h: ch }));
   const grid = { x: ox + pad, y: top, w: cw * 2 + gap, h: ch * 2 + gap };
-  const zh = grid.w * 0.75; const zoom = { x: grid.x, y: grid.y + (grid.h - zh) / 2, w: grid.w, h: zh };
+  const zhd = 28, zh = Math.min(grid.w * 0.75, grid.h - zhd), zw = zh / 0.75; const zoom = { x: grid.x + (grid.w - zw) / 2, y: grid.y + zhd, w: zw, h: zh, head: grid.y };
   const panel = { x: ox + pad + 4, y: grid.y + grid.h + 14, w: grid.w - 8, h: vh - (grid.y + grid.h + 14) - 10 };
   L = { vw, vh, gw, ox, cells, grid, zoom, panel };
 }
@@ -1070,34 +1086,38 @@ function drawTutorial(now) {
   // タップする動き（押し込む点）
   const pk = (now * 0.9) % 1, press = pk < 0.15 ? pk / 0.15 : pk < 0.3 ? 1 - (pk - 0.15) / 0.15 : 0;
   ctx.fillStyle = `rgba(225,228,222,${0.25 + press * 0.5})`; ctx.beginPath(); ctx.arc(x, y, 3 + press * 4, 0, TAU); ctx.fill();
-  ctx.font = `600 12px ${FONT_JP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  const ty = Math.min(y + rr * 1.3, r.y + r.h - 16);
-  ctx.fillStyle = 'rgba(0,0,0,0.65)'; const tw = ctx.measureText('タップして報告').width; ctx.fillRect(x - tw / 2 - 6, ty - 2, tw + 12, 17);
-  ctx.fillStyle = 'rgba(230,232,226,0.95)'; ctx.fillText('タップして報告', x, ty);
+  ctx.font = `600 12px ${FONT_JP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const lx = r.x + r.w / 2, ly = r.y + r.h - (r === L.zoom ? 46 : 30), tw = ctx.measureText('人影をタップして報告').width;
+  ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(lx - tw / 2 - 8, ly - 10, tw + 16, 20);
+  ctx.fillStyle = 'rgba(236,238,232,0.97)'; ctx.fillText('人影をタップして報告', lx, ly);
   ctx.restore();
 }
 function drawPanel(now) {
   const p = L.panel; const x = p.x, w = p.w; let y = p.y;
   ctx.textBaseline = 'alphabetic';
   const big = Math.min(58, w * 0.17);
-  ctx.fillStyle = 'rgba(160,168,160,0.8)'; ctx.font = `13px ${FONT_JP}`; ctx.textAlign = 'left'; ctx.fillText(`第${night}夜`, x, y + 14);
-  ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.font = `300 ${big}px ${FONT_MONO}`; ctx.fillText(fmtTime(false), x - 2, y + 14 + big * 0.95);
-  const tw = ctx.measureText(fmtTime(false)).width; ctx.font = `13px ${FONT_MONO}`; ctx.fillStyle = 'rgba(160,168,160,0.8)'; ctx.fillText('AM', x + tw + 4, y + 14 + big * 0.95);
-  ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(160,168,160,0.8)'; ctx.font = `13px ${FONT_JP}`; ctx.fillText('報告', x + w, y + 14);
-  ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.font = `300 ${big * 0.8}px ${FONT_MONO}`; ctx.fillText(String(reports), x + w, y + 14 + big * 0.95);
-  y += 14 + big * 0.95 + 12;
-  // 夜の進行バー
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, y, w, 2); ctx.fillStyle = 'rgba(220,224,216,0.6)'; ctx.fillRect(x, y, w * clamp(nightT / CONFIG.NIGHT_REAL_SECONDS, 0, 1), 2);
-  ctx.font = `10px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.7)'; ctx.textAlign = 'left'; ctx.fillText('0:00', x, y + 14); ctx.textAlign = 'right'; ctx.fillText('6:00', x + w, y + 14);
-  y += 30;
-  // 報告回線
-  ctx.textAlign = 'left'; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(160,168,160,0.85)'; ctx.fillText('報告回線', x, y);
+  ctx.fillStyle = 'rgba(175,182,174,0.9)'; ctx.font = `600 17px ${FONT_JP}`; ctx.textAlign = 'left'; ctx.fillText(`第${night}夜`, x, y + 16);
+  ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.font = `300 ${big}px ${FONT_MONO}`; ctx.fillText(fmtTime(false), x - 2, y + 18 + big * 0.95);
+  const tw = ctx.measureText(fmtTime(false)).width; ctx.font = `14px ${FONT_MONO}`; ctx.fillStyle = 'rgba(175,182,174,0.9)'; ctx.fillText('AM', x + tw + 4, y + 18 + big * 0.95);
+  ctx.textAlign = 'right'; ctx.font = `600 17px ${FONT_JP}`; ctx.fillText('報告', x + w, y + 16);
+  ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.font = `300 ${big * 0.8}px ${FONT_MONO}`; ctx.fillText(String(reports), x + w, y + 18 + big * 0.95);
+  y += 18 + big * 0.95 + 12;
+  // 夜の進行バー（時計の直下）
+  ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x, y, w, 2); ctx.fillStyle = 'rgba(220,224,216,0.7)'; ctx.fillRect(x, y, w * clamp(nightT / CONFIG.NIGHT_REAL_SECONDS, 0, 1), 2);
+  y += 36;
+  // 報告回線（ラベル付きバー）
+  ctx.textAlign = 'left'; ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(175,182,174,0.9)'; ctx.fillText('報告回線', x, y);
   const ok = lock <= 0; ctx.textAlign = 'right';
   ctx.fillStyle = ok ? 'rgba(220,224,216,0.9)' : `rgba(235,235,230,${deniedT > 0 ? 1 : 0.75 + Math.sin(now * 12) * 0.2})`;
   ctx.fillText(ok ? '接続中' : `遮断中  ${lock.toFixed(1)}s`, x + w, y);
-  y += 8; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, y, w, 3);
-  if (!ok) { ctx.fillStyle = 'rgba(220,222,214,0.7)'; ctx.fillRect(x, y, w * (1 - lock / lockMax), 3); } else { ctx.fillStyle = 'rgba(220,222,214,0.35)'; ctx.fillRect(x, y, w, 3); }
+  y += 8; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x, y, w, 4);
+  if (!ok) { ctx.fillStyle = 'rgba(220,222,214,0.75)'; ctx.fillRect(x, y, w * (1 - lock / lockMax), 4); } else { ctx.fillStyle = 'rgba(220,222,214,0.35)'; ctx.fillRect(x, y, w, 4); }
   y += 26;
+  // 操作説明（HUD直下）
+  ctx.textAlign = 'left'; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(150,158,150,0.85)';
+  ctx.fillText('タップ：異変を報告　長押し：カメラを拡大', x, y);
+  ctx.fillText('拡大中は別の指でタップ（マウスは右クリック）で報告', x, y + 18);
+  y += 40;
   if (tutStep >= 0) {
     ctx.font = `600 14px ${FONT_JP}`; const lns = wrapText(TUT_TEXT[tutStep], w - 24), bh = lns.length * 21 + 34;
     const pulse = 0.35 + 0.25 * Math.sin(now * 3);
@@ -1106,17 +1126,21 @@ function drawPanel(now) {
     ctx.font = `600 14px ${FONT_JP}`; ctx.fillStyle = 'rgba(236,238,232,0.97)'; lns.forEach((l, i) => ctx.fillText(l, x + 12, y + 38 + i * 21));
     y += bh + 18;
   }
-  // 記録ログ
-  ctx.textAlign = 'left'; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(130,138,130,0.8)'; ctx.fillText('LOG', x, y); y += 6;
-  ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(x, y, w, 1); y += 16;
-  const hintH = 44, avail = p.y + p.h - hintH - y, lines = Math.max(0, Math.floor(avail / 18));
-  const shown = logs.slice(-lines);
-  shown.forEach((l, i) => { const al = 0.35 + 0.6 * (i + 1) / shown.length; ctx.fillStyle = `rgba(200,206,198,${al})`; ctx.font = `12px ${FONT_MONO}`; ctx.fillText(l.t, x, y + i * 18); ctx.font = `12px ${FONT_JP}`; ctx.fillText(l.text, x + 50, y + i * 18); });
-  // 操作説明
-  ctx.font = `11px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.75)'; ctx.textAlign = 'left';
-  const hy = p.y + p.h - 26;
-  ctx.fillText('タップ：異変を報告　長押し：そのカメラを拡大', x, hy);
-  ctx.fillText('拡大中は別の指でタップ（マウスは右クリック）で報告', x, hy + 16);
+  // 記録ログ（最大 LOG_MAX 行・全幅）
+  ctx.textAlign = 'left'; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText('LOG', x, y); y += 7;
+  const rowH = 22, maxRows = Math.max(0, Math.min(LOG_MAX, Math.floor((p.y + p.h - y) / rowH)));
+  const shown = logs.slice(-maxRows);
+  for (let i = 0; i < maxRows; i++) {
+    const ry = y + i * rowH; ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(x, ry, w, 1);
+    const l = shown[i]; if (!l) continue;
+    const al = 0.4 + 0.55 * (i + 1) / shown.length;
+    ctx.fillStyle = `rgba(205,211,203,${al})`; ctx.font = `12px ${FONT_MONO}`; ctx.textAlign = 'left'; ctx.fillText(l.t, x, ry + 16);
+    const m = l.text.match(/^(CAM \d+) (.*)$/);
+    ctx.font = `13px ${FONT_JP}`;
+    if (m) { ctx.fillText(m[2], x + 56, ry + 16); ctx.textAlign = 'right'; ctx.font = `12px ${FONT_MONO}`; ctx.fillText(m[1], x + w, ry + 16); }
+    else ctx.fillText(l.text, x + 56, ry + 16);
+  }
+  if (maxRows) { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(x, y + maxRows * rowH, w, 1); }
 }
 function drawTitle(now) {
   const p = L.panel, cx = p.x + p.w / 2; let y = p.y + Math.min(40, p.h * 0.08);
@@ -1126,13 +1150,13 @@ function drawTitle(now) {
   y += ts + 12; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.8)'; ctx.fillText('NIGHT SHIFT SURVEILLANCE', cx, y + 10);
   y += 40; ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(200,206,198,0.85)';
   const rules = ['夜の建物を|4台の監視カメラで|見張る仕事。', '映像に|「さっきまで無かったもの」|「おかしな動き」が出たら、|それが異変。', '異変の場所を|直接タップして|報告する。\n違う場所をタップすると|誤報になり、|しばらく報告できない。', '異変は|放っておくと進む。\n最後まで進むか、|3つ同時に起きたら|勤務終了。', '午前6時まで|耐えれば|1夜クリア。'];
-  { const bw = ctx.measureText('・').width, lx = p.x + 8, tw = p.w - 16 - bw;
+  const blockW = Math.min(p.w - 8, 330), lx = cx - blockW / 2;
+  { const bw = ctx.measureText('・').width, tw = blockW - bw;
     ctx.textAlign = 'left';
-    for (const r of rules) { ctx.fillText('・', lx, y); for (const ln of wrapText(r, tw)) { ctx.fillText(ln, lx + bw, y); y += 20; } y += 8; }
-    ctx.textAlign = 'center'; }
-  if (best.nights > 0 || best.reports > 0) { y += 6; ctx.font = `11px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.8)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, cx, y); }
-  ctx.font = `600 15px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`;
-  ctx.fillText('タップで勤務開始', cx, p.y + p.h - 30);
+    for (const r of rules) { ctx.fillText('・', lx, y); for (const ln of wrapText(r, tw)) { ctx.fillText(ln, lx + bw, y); y += 20; } y += 8; } }
+  if (best.nights > 0 || best.reports > 0) { y += 8; ctx.textAlign = 'left'; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(150,158,150,0.85)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, lx, y); y += 8; }
+  ctx.textAlign = 'center'; ctx.font = `600 16px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`;
+  ctx.fillText('タップで勤務開始', cx, Math.min(y + 44, p.y + p.h - 20));
 }
 function drawDawn() {
   const k = clamp(dawnT / 0.8, 0, 1) * clamp((CONFIG.NIGHT_INTERLUDE - dawnT) / 0.6, 0, 1);
@@ -1148,10 +1172,10 @@ function drawBanner() {
   if (bannerT <= 0 || state !== 'playing') return;
   const k = clamp(bannerT / 0.6, 0, 1) * clamp((CONFIG.NIGHT_BANNER - bannerT) / 0.3, 0, 1);
   const g = L.grid, cx = g.x + g.w / 2, cy = g.y + g.h / 2;
-  ctx.fillStyle = `rgba(0,0,0,${0.55 * k})`; ctx.fillRect(g.x, cy - 34, g.w, 68);
-  ctx.globalAlpha = k; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  ctx.font = `600 22px ${FONT_JP}`; ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.fillText(`第${night}夜`, cx, cy + 2);
-  ctx.font = `12px ${FONT_MONO}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('AM 00:00 — 06:00', cx, cy + 22);
+  ctx.globalAlpha = k; ctx.fillStyle = '#050605'; ctx.fillRect(g.x, cy - 36, g.w, 72);
+  ctx.fillStyle = 'rgba(225,228,222,0.25)'; ctx.fillRect(g.x, cy - 36, g.w, 1); ctx.fillRect(g.x, cy + 35, g.w, 1); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `600 22px ${FONT_JP}`; ctx.fillStyle = 'rgba(232,234,228,0.95)'; ctx.fillText(`第${night}夜`, cx, cy + 4);
+  ctx.font = `13px ${FONT_MONO}`; ctx.fillStyle = 'rgba(190,196,188,0.95)'; ctx.fillText('AM 00:00 — 06:00', cx, cy + 24);
   ctx.globalAlpha = 1;
 }
 function drawDying(now) {
@@ -1176,43 +1200,50 @@ function drawDying(now) {
   ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgb(128,128,128)'; ctx.fillRect(0, 0, vw, vh); ctx.globalCompositeOperation = 'source-over';
 }
 function drawResult(now) {
-  const vw = L.vw, vh = L.vh, cx = vw / 2, gw = L.gw, x0 = L.ox + 16, w = gw - 32;
+  const vw = L.vw, vh = L.vh, gw = L.gw, x0 = L.ox + 20, w = gw - 40;
   ctx.fillStyle = '#040505'; ctx.fillRect(0, 0, vw, vh);
   ctx.globalAlpha = 0.06; ctx.drawImage(pick(NOISE), -randi(0, 63), -randi(0, 63), vw + 128, vh + 128); ctx.globalAlpha = 1;
-  const k = clamp(resultT / 0.8, 0, 1); ctx.globalAlpha = k;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  const big = Math.min(96, gw * 0.24);
-  let y = Math.max(34, vh * 0.05);
-  ctx.font = `12px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText(`${CAMS[dieCam].code}  SIGNAL LOST`, cx, y);
-  y += 30; ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)'; ctx.fillText('生き延びた夜', cx, y);
+  const k = clamp(resultT / 0.8, 0, 1);
+  const big = Math.min(88, gw * 0.22);
+  // 敗因テキスト
+  const lines = !cause ? [] : cause.kind === 'stage'
+    ? [`${cause.items[0].code} ${cause.items[0].place}の|${cause.items[0].label}を|見落とした`]
+    : ['異変が|同時に3つ|発生した', ...cause.items.map(it => `${it.code} ${it.place}：${it.label}`)];
+  ctx.font = `600 16px ${FONT_JP}`; const wrapped = lines.map((ln, i) => { ctx.font = i === 0 ? `600 16px ${FONT_JP}` : `14px ${FONT_JP}`; return wrapText(ln, w); });
+  const n = cause ? cause.items.length : 0, gap = 8;
+  const tw = n === 1 ? Math.min(w * 0.72, 280) : n ? (w - gap * (n - 1)) / n : 0, th = tw * 0.75, capH = 34;
+  // 全体の高さを先に計算して縦中央に置く
+  const H = 16 + 26 + big * 0.95 + 26 + 20 + big * 0.4 + 30 + 1 + 28
+    + wrapped.reduce((s2, ls, i) => s2 + ls.length * (i === 0 ? 24 : 21), 0) + (n ? 10 + capH + th + 28 : 10) + 18 + 48;
+  let y = Math.max(28, (vh - H) / 2);
+  ctx.globalAlpha = k; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.font = `12px ${FONT_MONO}`; ctx.fillStyle = 'rgba(150,158,150,0.85)'; ctx.fillText(`${CAMS[dieCam].code}  SIGNAL LOST`, x0, y += 16);
+  ctx.font = `14px ${FONT_JP}`; ctx.fillStyle = 'rgba(185,191,183,0.9)'; ctx.fillText('生き延びた夜', x0, y += 26);
   y += big * 0.95; ctx.font = `300 ${big}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(236,238,232,0.97)';
-  const ns = String(final.nights), nw = ctx.measureText(ns).width; ctx.fillText(ns, cx - big * 0.15, y);
-  ctx.font = `600 ${big * 0.3}px ${FONT_JP}`; ctx.textAlign = 'left'; ctx.fillText('夜', cx - big * 0.15 + nw / 2 + 6, y);
-  // 到達時刻と報告数を横並び
-  y += 34; const colW = w / 2;
-  ctx.textAlign = 'center'; ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(180,186,178,0.9)';
-  ctx.fillText('到達時刻', x0 + colW * 0.5, y); ctx.fillText('報告した異変', x0 + colW * 1.5, y);
-  y += big * 0.42; ctx.fillStyle = 'rgba(236,238,232,0.97)';
-  ctx.font = `300 ${big * 0.3}px ${FONT_MONO}`; ctx.fillText(`第${final.night}夜 ${final.time}`, x0 + colW * 0.5, y);
-  ctx.font = `300 ${big * 0.42}px ${FONT_MONO}`; ctx.fillText(String(final.reports), x0 + colW * 1.5, y);
-  // 敗因
-  y += 26; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(x0, y, w, 1);
-  y += 24; ctx.font = `11px ${FONT_MONO}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText('敗因', cx, y);
-  if (cause) {
-    const lines = cause.kind === 'stage'
-      ? [`${cause.items[0].code} ${cause.items[0].place}の${cause.items[0].label}を見落とした`]
-      : ['異変が同時に3つ発生した', ...cause.items.map(it => `${it.code} ${it.place}：${it.label}`)];
-    y += 24;
-    lines.forEach((ln, i) => { ctx.font = i === 0 ? `600 15px ${FONT_JP}` : `13px ${FONT_JP}`; ctx.fillStyle = i === 0 ? 'rgba(236,238,232,0.97)' : 'rgba(200,206,198,0.9)'; for (const l of wrapText(ln, w)) { ctx.fillText(l, cx, y); y += i === 0 ? 22 : 19; } });
-    y += 6;
-    const n = cause.items.length, gap = 6, tw = n === 1 ? Math.min(w * 0.62, 240) : (w - gap * (n - 1)) / n, th = tw * 0.75;
-    const sx = cx - (tw * n + gap * (n - 1)) / 2;
-    cause.items.forEach((it, i) => { const tx = sx + i * (tw + gap); ctx.drawImage(it.cv, tx, y, tw, th); ctx.strokeStyle = 'rgba(200,205,200,0.18)'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, y + 0.5, tw - 1, th - 1); });
-    y += th + 24;
-  } else y += 30;
-  ctx.font = `12px ${FONT_JP}`; ctx.fillStyle = 'rgba(140,148,140,0.85)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, cx, Math.min(y, vh - 80));
+  const ns = String(final.nights), nw = ctx.measureText(ns).width; ctx.fillText(ns, x0 - big * 0.04, y);
+  ctx.font = `600 ${big * 0.3}px ${FONT_JP}`; ctx.fillText('夜', x0 + nw + 6, y);
+  y += 26; const c2 = x0 + w / 2;
+  ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(185,191,183,0.9)'; y += 20; ctx.fillText('到達時刻', x0, y); ctx.fillText('報告した異変', c2, y);
+  y += big * 0.4; ctx.fillStyle = 'rgba(236,238,232,0.97)';
+  ctx.font = `300 ${big * 0.3}px ${FONT_MONO}`; ctx.fillText(`第${final.night}夜 ${final.time}`, x0, y);
+  ctx.font = `300 ${big * 0.4}px ${FONT_MONO}`; ctx.fillText(String(final.reports), c2, y);
+  y += 30; ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x0, y, w, 1); y += 1;
+  ctx.font = `12px ${FONT_MONO}`; ctx.fillStyle = 'rgba(150,158,150,0.85)'; ctx.fillText('敗因', x0, y += 28);
+  wrapped.forEach((ls, i) => { ctx.font = i === 0 ? `600 16px ${FONT_JP}` : `14px ${FONT_JP}`; ctx.fillStyle = i === 0 ? 'rgba(236,238,232,0.97)' : 'rgba(205,211,203,0.92)'; for (const l of ls) { y += i === 0 ? 24 : 21; ctx.fillText(l, x0, y); } });
+  y += 10;
+  if (n) {
+    cause.items.forEach((it, i) => {
+      const tx = x0 + i * (tw + gap);
+      ctx.font = `600 ${n === 1 ? 13 : 12}px ${FONT_MONO}`; ctx.fillStyle = 'rgba(225,228,222,0.95)'; ctx.fillText(it.code, tx, y + 14);
+      ctx.font = `${n === 1 ? 12 : 11}px ${FONT_JP}`; ctx.fillStyle = 'rgba(175,182,174,0.9)';
+      ctx.fillText(n === 1 ? `${it.place}　第${final.night}夜 ${it.time}` : it.place, tx, y + 30);
+      ctx.drawImage(it.cv, tx, y + capH, tw, th); ctx.strokeStyle = 'rgba(200,205,200,0.2)'; ctx.lineWidth = 1; ctx.strokeRect(tx + 0.5, y + capH + 0.5, tw - 1, th - 1);
+    });
+    y += capH + th + 28;
+  } else y += 10;
+  ctx.font = `13px ${FONT_JP}`; ctx.fillStyle = 'rgba(150,158,150,0.88)'; ctx.fillText(`最長記録　生存 ${best.nights}夜 ／ 報告 ${best.reports}件`, x0, y += 4);
   ctx.globalAlpha = 1;
-  if (resultT > CONFIG.RESULT_TAP_DELAY) { ctx.font = `600 15px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`; ctx.fillText('タップで再勤務', cx, vh - 40); }
+  if (resultT > CONFIG.RESULT_TAP_DELAY) { ctx.font = `600 16px ${FONT_JP}`; ctx.fillStyle = `rgba(232,234,228,${0.45 + 0.45 * (0.5 + 0.5 * Math.sin(now * 2.4))})`; ctx.fillText('タップで再勤務', x0, y + 44); }
 }
 function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -1221,9 +1252,8 @@ function draw(now) {
   if (state === 'dying') { drawDying(now); return; }
   if (zoomCam !== null) {
     drawCamTo(zoomCam, L.zoom);
-    ctx.font = `11px ${FONT_JP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = 'rgba(0,0,0,0.6)';
-    const tx = '拡大中 ― 別の指でタップして報告', tw = ctx.measureText(tx).width;
-    ctx.fillRect(L.zoom.x + L.zoom.w / 2 - tw / 2 - 6, L.zoom.y + L.zoom.h - 34, tw + 12, 17); ctx.fillStyle = 'rgba(225,228,222,0.85)'; ctx.fillText(tx, L.zoom.x + L.zoom.w / 2, L.zoom.y + L.zoom.h - 21);
+    ctx.font = `600 14px ${FONT_JP}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(232,234,228,0.95)';
+    ctx.fillText(`${CAMS[zoomCam].code} 拡大中 ― 別の指でタップして報告`, L.grid.x + L.grid.w / 2, L.zoom.head + 12);
   } else for (let i = 0; i < 4; i++) drawCamTo(i, L.cells[i]);
   drawTutorial(now);
   if (state === 'playing' && (tutStep === 0 || tutStep === 2) && zoomCam === null) {
@@ -1243,6 +1273,7 @@ let lastT = performance.now() / 1000;
 function frame() {
   const now = performance.now() / 1000, dt = Math.min(0.1, now - lastT); lastT = now;
   update(dt, now);
+  { const sk = Math.floor(now); if (sk !== frame.sk || !camStamp) { frame.sk = sk; camStamp = stamp(); } }
   for (let i = 0; i < 4; i++) {
     const c = CAMS[i];
     if (now >= c.nextFrame) {
